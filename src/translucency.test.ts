@@ -105,6 +105,7 @@ test("both Rust and the page start off on Linux only", () => {
 // worst is that material over a black or white desktop. These are cautious guesses at it
 // (macOS's sidebar material and Windows 11's Mica are lighter than this in light mode and darker
 // in dark mode), so the real window should do better than what's checked here.
+// On a Mac, tools/glass/measure-macos-backdrop.swift measures the real thing (tools/glass/README.md).
 const WORST_BACKDROP = {
   light: { blur: 0x99 / 255, plain: 0 },
   dark: { blur: 0x73 / 255, plain: 1 },
