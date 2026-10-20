@@ -12,8 +12,10 @@ from fixed data. No Rust build is needed.
 From the project folder:
 
 ```sh
-node tools/screens/shoot.mjs [--root <dir>] [--label <name>] [--only <pattern>]
+npm run screens -- [--root <dir>] [--label <name>] [--only <pattern>]
 ```
+
+`npm run screens` runs `node tools/screens/shoot.mjs`, so either form works.
 
 - `--root <dir>`: the checkout to shoot. The default is this one. Another worktree works too,
   such as one of an older commit. It needs its own `node_modules`; a link to this checkout's
@@ -31,8 +33,8 @@ To shoot an older commit next to the current one:
 ```sh
 git worktree add ../fontface-old <commit>
 ln -s "$PWD/node_modules" ../fontface-old/node_modules
-node tools/screens/shoot.mjs --root ../fontface-old
-node tools/screens/shoot.mjs
+npm run screens -- --root ../fontface-old
+npm run screens
 ```
 
 Two runs of the same code give byte-identical files, so `cmp` or any image diff tool shows what
