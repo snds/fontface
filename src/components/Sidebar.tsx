@@ -113,8 +113,8 @@ export function currentSidebarRow(): HTMLElement | null {
 interface RowProps {
   label: string;
   /** Its icon, in the row's text color: a Material Symbols name (outlined), or a service's mark. */
-  /** A Material Symbols name, or a letter for a monogram (an online service, Monogram). */
-  icon: string | { letter: string };
+  /** A Material Symbols name, or the letters for a monogram (an online service, Monogram). */
+  icon: string | { letters: string };
   /** Can't be found: a red icon. */
   missing?: boolean;
   scan?: ScanProgress;
@@ -131,7 +131,7 @@ interface RowProps {
  * A row in Sources. No chevrons: a source's folders are picked in the toolbar instead. The button
  * covers the whole row (its ::after), so a click on the count, the "n new" badge or the padding
  * opens the source too, like the rest of the row; the hover actions sit above it. Its icon is in
- * the row's text color (an outline, or a letter in a square for an online service: Monogram): location colors
+ * the row's text color (an outline, or letters in a square for an online service: Monogram): location colors
  * show as the dots on fonts, not here. Its count shows only while the row is the place being
  * viewed, or is hovered or has keyboard focus with no buttons of its own to show (sidebar.ts,
  * countShown); screen readers always hear it. Its name shows, so it has no tooltip.
@@ -151,7 +151,7 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
         ) : typeof icon === "string" ? (
           <Icon name={icon} size={18} className={missing ? "text-destructive" : "text-muted-foreground"} />
         ) : (
-          <Monogram letter={icon.letter} size={18} className="text-muted-foreground" />
+          <Monogram letters={icon.letters} size={18} className="text-muted-foreground" />
         )}
         <span className="truncate">{label}</span>
         <span className="sr-only">
@@ -286,7 +286,7 @@ export function Sidebar(props: Props) {
         <LocationMenu key={source} location={ADOBE_LOCATION} color={locations.colorOf(ADOBE_LOCATION)} defaultColor={locations.defaultOf(ADOBE_LOCATION)}>
           <SourceRow
             label="Adobe Fonts"
-            icon={{ letter: "A" }}
+            icon={{ letters: "A" }}
             count={adobeCount || null}
             selected={selected}
             onOpen={open}
@@ -310,7 +310,7 @@ export function Sidebar(props: Props) {
         >
           <SourceRow
             label={name}
-            icon={google ? { letter: "G" } : "shopping_bag"}
+            icon={google ? { letters: "G" } : "shopping_bag"}
             scan={scan}
             count={folder ? (folderCounts.get(folder.id) ?? 0) : 0}
             badge={!google && newPurchases > 0 ? { text: `${n(newPurchases)} new`, said: `${n(newPurchases)} new ${newPurchases === 1 ? "download" : "downloads"} to review` } : undefined}
