@@ -20,7 +20,7 @@ tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 walkdir = "2"
 # gvar-alloc: without it, outlines fail for variable fonts with many variation tuples (SF Pro,
 # Roboto Flex), and previews would wrongly decide those fonts can't draw their names.
@@ -29,7 +29,7 @@ thiserror = "2"
 tokio = { version = "1", features = ["sync"] }
 ureq = "2"
 notify = "8"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 # Unicode normalisation, so a name written with accents as separate marks (as file names from
 # older Mac disks are) matches the same name written with accented letters. Already in
 # Cargo.lock (URL handling uses it); listed so the name matcher can use it directly.
