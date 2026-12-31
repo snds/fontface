@@ -155,9 +155,9 @@ export function ChoiceGroup<T extends string>({ label, labelledBy, describedBy, 
             onClick={() => !disabled && onChange(o.value)}
             className={cn(
               "text-xs whitespace-nowrap aria-disabled:opacity-50",
-              look === "segments" ? "h-6 rounded-md px-2.5" : "h-7 rounded-full border px-3",
+              look === "segments" ? "h-6 rounded-sm px-2.5" : "h-7 rounded-full border px-3",
               checked
-                ? cn("bg-secondary font-medium text-secondary-foreground", look === "chips" && "border-transparent")
+                ? cn("bg-surface-selected font-medium text-secondary-foreground", look === "chips" && "border-transparent")
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

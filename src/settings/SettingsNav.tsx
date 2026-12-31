@@ -5,7 +5,7 @@ import { SECTION_LIST, type SectionId } from "./parts";
 
 const itemClass = (selected: boolean) =>
   cn(
-    "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+    "flex h-7 w-full items-center gap-2 rounded-sm px-2 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
     selected ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "hover:bg-sidebar-accent/60",
   );
 

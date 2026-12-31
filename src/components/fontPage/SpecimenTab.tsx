@@ -230,8 +230,8 @@ function StyleLine({
         aria-describedby={described}
         onClick={() => onChoose(face.key)}
         className={cn(
-          "flex min-w-0 flex-1 flex-col items-stretch gap-0.5 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-          chosen ? "bg-accent" : "hover:bg-muted/50",
+          "flex min-w-0 flex-1 flex-col items-stretch gap-0.5 rounded-sm px-2 py-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+          chosen ? "bg-surface-selected" : "hover:bg-surface-hover",
         )}
       >
         <span className="flex min-w-0 items-center gap-2 text-xs">

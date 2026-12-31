@@ -198,7 +198,7 @@ function PickerOption({
       role="option"
       aria-selected={multiple ? selected : highlighted}
       aria-label={`${family.name}, ${styles}`}
-      className={cn("flex cursor-default items-center gap-2 rounded-md px-2 py-1", highlighted && "bg-accent")}
+      className={cn("flex cursor-default items-center gap-2 rounded-sm px-2 py-1", highlighted && "bg-accent")}
       onMouseEnter={onHover}
       onClick={onChoose}
     >

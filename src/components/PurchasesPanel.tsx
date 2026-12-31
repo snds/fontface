@@ -89,7 +89,7 @@ function StoreSelect({
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-7 rounded-md border bg-background px-2 text-xs"
+      className="h-7 rounded-sm border bg-background px-2 text-xs"
     >
       <option value="">Store unknown: choose…</option>
       {stores.map((s) => (
@@ -283,7 +283,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
           </p>
         )}
         {watchNote && (
-          <div role="status" className="flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 rounded-md border bg-muted/40 px-3 py-2 text-xs">
+          <div role="status" className="flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border bg-surface-raised px-3 py-2 text-xs">
             <Icon name="lock" size={16} className="text-muted-foreground" />
             <p className="min-w-0 flex-1 text-pretty">{watchNote}</p>
             {IS_MAC && (

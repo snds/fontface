@@ -309,7 +309,7 @@ function BlockGroup({
           aria-expanded={open}
           aria-controls={open ? `${id}-cells` : undefined}
           onClick={() => onOpenChange(block.name, !open)}
-          className="flex h-7 w-full min-w-0 items-center gap-2 rounded-md pr-1 pl-0.5 text-left text-sm outline-none select-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm pr-1 pl-0.5 text-left text-sm outline-none select-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <Icon name="chevron_right" size={18} className={cn("shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="min-w-0 truncate font-medium">{block.name}</span>
@@ -494,7 +494,7 @@ const Cell = memo(function Cell({ cp, index, name, tabbable, glyphStyle, onFocus
       aria-label={`${hex(cp)}${name ? `, glyph ${name}` : ""}. Copy`}
       onFocus={() => onFocusCell(index)}
       onClick={() => onCopy(cp, name)}
-      className="overflow-hidden rounded-md bg-muted/30 p-0 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="overflow-hidden rounded-sm bg-surface-hover p-0 outline-none hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-ring/50"
       style={{ height: CELL }}
     >
       {/* A block as tall as the cell, so the button's own centring can't move the baseline

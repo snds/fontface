@@ -86,8 +86,8 @@ export function Toolbar({
             aria-label="Variable fonts only"
             onClick={() => onVariableOnly(!variableOnly)}
             className={cn(
-              "flex size-7.5 shrink-0 items-center justify-center rounded-lg border outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-              variableOnly ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
+              "flex size-7.5 shrink-0 items-center justify-center rounded-sm border outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+              variableOnly ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             <Icon name="line_weight" size={16} filled={variableOnly} />

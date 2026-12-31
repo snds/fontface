@@ -306,7 +306,7 @@ export function DragLayer() {
         place();
       }}
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[100] flex max-w-72 flex-col gap-0.5 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+      className="pointer-events-none fixed top-0 left-0 z-[100] flex max-w-72 flex-col gap-0.5 rounded-sm border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-popover"
     >
       <span className="flex items-center gap-1.5 font-medium">
         {payload.kind === "tag" ? (

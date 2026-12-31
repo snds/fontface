@@ -23,7 +23,7 @@ const n = (v: number) => v.toLocaleString();
 
 const rowClass = (selected: boolean, dropping: boolean) =>
   cn(
-    "group/item flex h-7 w-full items-center gap-1.5 rounded-md pr-1 text-left text-sm",
+    "group/item flex h-7 w-full items-center gap-1.5 rounded-sm pr-1 text-left text-sm",
     selected ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/60",
     dropping && "bg-primary/10 ring-2 ring-primary ring-inset",
   );
@@ -226,7 +226,7 @@ function TopLevelTarget() {
     <div
       {...dropTarget("top")}
       className={cn(
-        "mx-1 mb-1 flex h-7 items-center gap-2 rounded-md border border-dashed px-2 text-xs text-muted-foreground",
+        "mx-1 mb-1 flex h-7 items-center gap-2 rounded-sm border border-dashed px-2 text-xs text-muted-foreground",
         drag.over === "top" && "border-primary bg-primary/10 text-foreground",
       )}
     >

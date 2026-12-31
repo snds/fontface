@@ -79,8 +79,8 @@ export function LayoutSwitch({
               tabIndex={checked ? 0 : -1}
               onClick={() => !off && onChange(l.id)}
               className={cn(
-                "flex h-6 w-7 items-center justify-center rounded-md",
-                checked ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
+                "flex h-6 w-7 items-center justify-center rounded-sm",
+                checked ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
                 off && "opacity-40 hover:text-muted-foreground",
               )}
             >

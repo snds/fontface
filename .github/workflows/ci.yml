@@ -1,7 +1,7 @@
 # Checks every push to main and every pull request on macOS, the platform Fontface ships on:
-# types, the UI tests, the front-end build, the design-system ratchet, then the Rust tests. Windows
-# and Linux jobs come once their code first compiles (docs/FEATURES.md lists them as designed for,
-# not built).
+# types, the UI tests, the front-end build, the accent's contrast, the design-system ratchet, then
+# the Rust tests. Windows and Linux jobs come once their code first compiles (docs/FEATURES.md
+# lists them as designed for, not built).
 name: CI
 
 on:
@@ -31,6 +31,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:ui
       - run: npm run build
+      - name: Accent contrast
+        run: npm run contrast
       - name: Design-system ratchet
         run: npm run ds:ratchet
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable

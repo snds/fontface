@@ -105,7 +105,7 @@ export function SettingGroup({ id, title, children }: { id: string; title?: stri
           {title}
         </h3>
       )}
-      <div className="divide-y rounded-xl border bg-muted/40">{children}</div>
+      <div className="divide-y rounded-xl border bg-surface-raised">{children}</div>
     </section>
   );
 }

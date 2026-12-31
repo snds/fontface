@@ -30,10 +30,10 @@ const { Monogram } = await import("./components/Monogram.tsx");
 
 const render = (props: Parameters<typeof Monogram>[0]) => renderToStaticMarkup(createElement(Monogram, props));
 const attr = (markup: string, tag: string, name: string) => markup.match(new RegExp(`<${tag}\\b[^>]*\\b${name}="([^"]*)"`))?.[1];
-/** IBM Plex Sans SemiBold's cap height, and the ink width of "MW", its widest common pair of
+/** Geist SemiBold's cap height, and the ink width of "MW", its widest common pair of
  *  capitals, as shares of the font size. */
-const CAP_HEIGHT = 0.698;
-const WIDE_PAIR = 1.657;
+const CAP_HEIGHT = 0.71;
+const WIDE_PAIR = 1.777;
 /** Inside the square's 2-unit stroke: 16 units less a unit each side. */
 const INSIDE = 14;
 

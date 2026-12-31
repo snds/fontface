@@ -39,7 +39,7 @@ export function SyncFontMenuItems({ faces }: { faces: Face[] }) {
           <Icon name="sync" size={16} />
           {HERE}
         </ContextMenuSubTrigger>
-        <ContextMenuSubContent className="min-w-52 shadow-lg">
+        <ContextMenuSubContent className="min-w-52 shadow-popover">
           <ContextMenuRadioGroup value={current} onValueChange={(v) => choose(v as Exception)}>
             <ContextMenuRadioItem value="follow">Follow sync</ContextMenuRadioItem>
             <ContextMenuRadioItem value="on">Always on here</ContextMenuRadioItem>

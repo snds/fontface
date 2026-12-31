@@ -1,7 +1,7 @@
 //! The fixed color palette for tags and library locations.
 //!
 //! Colors are stored by name. The UI draws each one from a CSS token (`--tag-<name>`) with a
-//! light and a dark value, both checked for at least 3:1 contrast against the app's backgrounds
+//! light and a dark value, checked for 3:1 contrast against the app's backgrounds
 //! (src/tags/colors.css).
 
 /// Every color a tag or location can have, in picker order.

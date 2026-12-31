@@ -524,7 +524,7 @@ export function LibraryPane({ ref, layout, families, allFamilies, resetKey, orde
 function BulkBar({ faces, rows, target, onClear }: { faces: Face[]; rows: number; target: FontTarget | null; onClear: () => void }) {
   const actions = useFontActions();
   return (
-    <div className="flex shrink-0 items-center gap-2 border-b bg-muted/40 px-4 py-1.5 text-sm" role="region" aria-label="Selection">
+    <div className="flex shrink-0 items-center gap-2 border-b bg-surface-raised px-4 py-1.5 text-sm" role="region" aria-label="Selection">
       <span className="flex-1">
         {rows.toLocaleString()} selected · {faces.length.toLocaleString()} {faces.length === 1 ? "style" : "styles"}
       </span>

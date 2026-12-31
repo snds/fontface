@@ -15,7 +15,7 @@ import { openTagDialog } from "./dialogs";
 import { tagCoverage, type TagIndex } from "./model";
 import { applyTags } from "./TagPicker";
 
-const subContent = "max-h-[min(26rem,var(--available-height))] min-w-52 overflow-y-auto shadow-lg";
+const subContent = "max-h-[min(26rem,var(--available-height))] min-w-52 overflow-y-auto shadow-popover";
 // A submenu trigger has no greyed-out look of its own.
 const disabledTrigger = "data-disabled:opacity-50";
 

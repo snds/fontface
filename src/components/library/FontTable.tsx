@@ -431,7 +431,7 @@ function TableRow(props: RowProps) {
       data-row-key={key}
       onClick={(e) => actions.onRowClick(e, key)}
       onDoubleClick={(e) => actions.onRowDoubleClick(e, row)}
-      className={cn("group/row absolute left-0 grid cursor-default border-b text-sm", selected ? "bg-accent" : "bg-background hover:bg-muted")}
+      className={cn("group/row absolute left-0 grid cursor-default border-b text-sm", selected ? "bg-row-selected" : "bg-background hover:bg-row-hover")}
       style={{ transform: `translateY(${top}px)`, height, gridTemplateColumns: template, width: "100%" }}
     >
       {columns.map((c) => (

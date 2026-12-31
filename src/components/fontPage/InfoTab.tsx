@@ -203,7 +203,7 @@ export function InfoTab({ face, detail, characters, profile, locations, onReveal
                   <span className="size-2 shrink-0 rounded-full" style={{ background: colorVar(locations.colorOfCopy(c)) }} aria-hidden />
                   <span className="truncate">{locations.describeCopy(c)}</span>
                   {face.copies.length > 1 && (
-                    <span className={cn("flex shrink-0 items-center gap-1", c.osActive ? "text-active" : "text-muted-foreground")}>
+                    <span className={cn("flex shrink-0 items-center gap-1", c.osActive ? "text-primary-text" : "text-muted-foreground")}>
                       <Icon name={c.osActive ? "check_circle" : "radio_button_unchecked"} size={14} filled={c.osActive} />
                       {copyWords(c, wording)}
                     </span>

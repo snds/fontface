@@ -62,7 +62,7 @@ interface Props {
 
 const itemClass = (selected: boolean) =>
   cn(
-    "group/item flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-sm",
+    "group/item flex h-7 w-full items-center gap-2 rounded-sm px-2 text-left text-sm",
     selected ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/60",
   );
 
@@ -141,7 +141,7 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
   return (
     <div className={cn(itemClass(selected), "relative")}>
       <button
-        className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 after:rounded-md"
+        className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 after:rounded-sm"
         aria-current={selected ? "page" : undefined}
         data-source-link=""
         onClick={onOpen}
@@ -162,7 +162,7 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
         </span>
       </button>
       {badge && (
-        <span aria-hidden className="shrink-0 rounded-full bg-primary px-1.5 font-mono text-xs text-primary-foreground tabular-nums">
+        <span aria-hidden className="shrink-0 rounded-full bg-info-fill px-1.5 font-mono text-xs text-info-on-fill tabular-nums">
           {badge.text}
         </span>
       )}
@@ -419,7 +419,7 @@ export function Sidebar(props: Props) {
                     Cancel
                   </Button>
                 </div>
-                <div className="h-1 overflow-hidden rounded-full bg-muted">
+                <div className="h-1 overflow-hidden rounded-full bg-surface-selected">
                   {determinate ? (
                     <div className="h-full bg-primary transition-[width]" style={{ width: `${(p.done / p.found) * 100}%` }} />
                   ) : (

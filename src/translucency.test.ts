@@ -1,5 +1,5 @@
 // Run with `npm run test:ui`. The see-through window: its words, when it's greyed out
-// (translucency.ts), and whether its tints keep text readable (src/index.css).
+// (translucency.ts), and whether its tints keep text readable (src/app-extension.css).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,8 @@ import {
   TRANSLUCENCY_OPTIONS,
   type Platform,
 } from "./translucency.ts";
-import { THEME_COLORS, luminance } from "./previewStyle.ts";
+import { contrastRatio, luminance, THEME_COLORS } from "./previewStyle.ts";
+import { APP_CSS, color, hex, over, tokens, type Mode, type Rgba } from "./theme.testkit.ts";
 
 const t = (over: Partial<TranslucencyState> = {}): TranslucencyState => ({
   look: null,
@@ -99,7 +100,7 @@ test("both Rust and the page start off on Linux only", () => {
 
 // ---------------------------------------------------------------------------------- contrast
 
-// The tints in src/index.css, checked against the worst desktop each look can sit on: with
+// The tints in src/app-extension.css, checked against the worst desktop each look can sit on: with
 // "plain" (Linux) the raw desktop, so pure black under the light theme and pure white under the
 // dark one. With "blur" the OS's own material sits between the desktop and the page, so the
 // worst is that material over a black or white desktop. These are cautious guesses at it
@@ -115,64 +116,53 @@ const WORST_BACKDROP = {
 const FAINT_TEXT = 4.5;
 const MAIN_TEXT = 7;
 
-type Gray = { l: number; alpha: number };
+const gray = (v: number): Rgba => ({ r: v, g: v, b: v, a: 1 });
+const ratio = (a: Rgba, b: Rgba) => contrastRatio(hex(a), hex(b));
 
-/** Every custom property in the `:root` blocks, then (for dark) the `.dark` blocks over them. */
-function tokens(css: string, theme: "light" | "dark"): Map<string, string> {
-  const out = new Map<string, string>();
-  const blocks = [...css.matchAll(/(^|\n)(:root|\.dark) \{([^}]*)\}/g)];
-  for (const wanted of theme === "light" ? [":root"] : [":root", ".dark"]) {
-    for (const [, , selector, body] of blocks) {
-      if (selector !== wanted) continue;
-      for (const [, name, value] of body.matchAll(/(--[\w-]+):\s*([^;]+);/g)) out.set(name, value.trim());
-    }
-  }
-  return out;
+/** The colors in the see-through window: `<html>`'s, then the sidebar's and the content's own. */
+function seeThrough(mode: Mode, look: "blur" | "plain") {
+  const html = [`[data-translucent="${look}"]`, `[data-translucent="${look}"][data-translucent-window]`];
+  const sidebar = tokens(mode, [...html, "[data-translucent] aside"]);
+  const content = tokens(mode, [...html, "[data-translucent][data-translucent-window] main"]);
+  const back = gray(WORST_BACKDROP[mode][look]);
+  const sidebarPaint = over(color(sidebar, "--sidebar"), back);
+  const pane = over(color(content, "--pane"), back);
+  return { sidebar, content, sidebarPaint, pane };
 }
-
-/** A grey oklch(L 0 0) or oklch(L 0 0 / A%). The theme is all greys, so that's all there is. */
-function gray(map: Map<string, string>, name: string): Gray {
-  const value = map.get(name);
-  const m = value?.match(/^oklch\(([\d.]+) 0 0(?: \/ ([\d.]+)%)?\)$/);
-  assert.ok(m, `${name} should be a grey oklch() in index.css, not ${value}`);
-  return { l: Number(m[1]), alpha: m[2] === undefined ? 1 : Number(m[2]) / 100 };
-}
-
-// A grey's OKLab lightness L gives linear sRGB L³ on each channel; the page blends in encoded sRGB.
-const encode = (y: number) => (y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055);
-const decode = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-const encoded = (g: Gray) => encode(g.l ** 3);
-const over = (top: Gray, back: number) => top.alpha * encoded(top) + (1 - top.alpha) * back;
-const ratio = (a: number, b: number) => {
-  const [hi, lo] = [decode(a), decode(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-};
 
 test("faint text stays at WCAG AA, and main text at AAA, wherever the desktop shows through", () => {
-  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
-  for (const theme of ["light", "dark"] as const) {
-    const map = tokens(css, theme);
-    const faint = encoded(gray(map, "--muted-foreground-glass"));
-    const faintInPane = encoded(gray(map, "--muted-foreground-pane-glass"));
-    const main = encoded(gray(map, "--foreground"));
-    const sidebarText = encoded(gray(map, "--sidebar-foreground"));
+  for (const mode of ["light", "dark"] as const) {
     for (const look of ["blur", "plain"] as const) {
-      const back = WORST_BACKDROP[theme][look];
-      const suffix = look === "plain" ? "-plain" : "";
-      const sidebar = over(gray(map, `--sidebar-glass${suffix}`), back);
-      const selected = over(gray(map, "--sidebar-glass-accent"), sidebar);
-      const pane = over(gray(map, `--pane-glass${suffix}`), back);
-      const where = `${theme}, ${look}`;
-      for (const [place, text, bg] of [
-        ["sidebar", faint, sidebar],
-        ["selected sidebar row", faint, selected],
-        ["font lists and pages", faintInPane, pane],
-      ] as const) {
-        assert.ok(ratio(text, bg) >= FAINT_TEXT, `${where}: faint text on the ${place} is ${ratio(text, bg).toFixed(2)}:1`);
-      }
-      assert.ok(ratio(sidebarText, sidebar) >= MAIN_TEXT, `${where}: sidebar text is ${ratio(sidebarText, sidebar).toFixed(2)}:1`);
-      assert.ok(ratio(sidebarText, selected) >= MAIN_TEXT, `${where}: selected row text is ${ratio(sidebarText, selected).toFixed(2)}:1`);
-      assert.ok(ratio(main, pane) >= MAIN_TEXT, `${where}: text in font lists is ${ratio(main, pane).toFixed(2)}:1`);
+      const { sidebar, content, sidebarPaint, pane } = seeThrough(mode, look);
+      const where = `${mode}, ${look}`;
+      const check = (place: string, map: Map<string, string>, text: string, back: Rgba, floor: number) => {
+        const r = ratio(color(map, text), back);
+        assert.ok(r >= floor, `${where}: ${text} on the ${place} is ${r.toFixed(2)}:1`);
+      };
+      const selectedRow = over(color(sidebar, "--sidebar-accent"), sidebarPaint);
+      const selectedInPane = over(color(content, "--surface-selected"), pane);
+      check("sidebar", sidebar, "--muted-foreground", sidebarPaint, FAINT_TEXT);
+      check("selected sidebar row", sidebar, "--muted-foreground-on-fill", selectedRow, FAINT_TEXT);
+      check("font lists and pages", content, "--muted-foreground", pane, FAINT_TEXT);
+      check("selected font row", content, "--muted-foreground-on-fill", selectedInPane, FAINT_TEXT);
+      check("sidebar", sidebar, "--sidebar-foreground", sidebarPaint, MAIN_TEXT);
+      check("selected sidebar row", sidebar, "--sidebar-accent-foreground", selectedRow, MAIN_TEXT);
+      check("font lists and pages", content, "--foreground", pane, MAIN_TEXT);
+    }
+  }
+});
+
+test("the solid window's text holds the same floors", () => {
+  for (const mode of ["light", "dark"] as const) {
+    const map = tokens(mode);
+    for (const [text, surface, floor] of [
+      ["--muted-foreground", "--surface-ground", FAINT_TEXT],
+      ["--muted-foreground", "--sidebar", FAINT_TEXT],
+      ["--foreground", "--surface-ground", MAIN_TEXT],
+      ["--sidebar-foreground", "--sidebar", MAIN_TEXT],
+    ] as const) {
+      const r = ratio(color(map, text), color(map, surface));
+      assert.ok(r >= floor, `${mode}: ${text} on ${surface} is ${r.toFixed(2)}:1`);
     }
   }
 });
@@ -180,27 +170,18 @@ test("faint text stays at WCAG AA, and main text at AAA, wherever the desktop sh
 test("the see-through font lists stay within the surfaces preview colors are checked against", () => {
   // previewStyle.ts warns about an ink that's hard to read on the theme's surfaces. The pane,
   // even at its worst, must look like one of them, so those warnings still hold.
-  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
-  const hex = (v: number) => `#${Math.round(v * 255).toString(16).padStart(2, "0").repeat(3)}`;
-  for (const theme of ["light", "dark"] as const) {
-    const map = tokens(css, theme);
-    const surfaces = THEME_COLORS[theme].surfaces.map(luminance);
+  for (const mode of ["light", "dark"] as const) {
+    const surfaces = THEME_COLORS[mode].surfaces.map(luminance);
     const [lo, hi] = [Math.min(...surfaces), Math.max(...surfaces)];
     for (const look of ["blur", "plain"] as const) {
-      const pane = hex(over(gray(map, `--pane-glass${look === "plain" ? "-plain" : ""}`), WORST_BACKDROP[theme][look]));
-      assert.ok(luminance(pane) >= lo && luminance(pane) <= hi, `${theme}, ${look}: the pane at worst is ${pane}`);
+      const pane = hex(seeThrough(mode, look).pane);
+      assert.ok(luminance(pane) >= lo && luminance(pane) <= hi, `${mode}, ${look}: the pane at worst is ${pane}`);
     }
   }
 });
 
-test("the faint text color only changes where the desktop shows through", () => {
-  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
-  assert.match(css, /\[data-translucent\] aside \{\s*--muted-foreground: var\(--muted-foreground-glass\);/);
-  assert.match(css, /\[data-translucent\]\[data-translucent-window\] main \{\s*--muted-foreground: var\(--muted-foreground-pane-glass\);/);
-});
-
-test("the contrast check itself: solid white under the theme's own faint grey is just over AA", () => {
-  // Today's solid light theme: oklch(0.556) on white. A known value keeps the math honest.
-  const r = ratio(encoded({ l: 0.556, alpha: 1 }), encoded({ l: 1, alpha: 1 }));
-  assert.ok(r > 4.6 && r < 4.8, `got ${r}`);
+test("text only gets stronger where the desktop shows through", () => {
+  const strong = (selector: string) => APP_CSS.includes(`${selector} {`);
+  assert.ok(strong("[data-translucent] aside") && strong("[data-translucent][data-translucent-window] main"));
+  assert.equal(tokens("light").get("--muted-foreground"), "var(--text-label)");
 });

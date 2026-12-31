@@ -506,12 +506,11 @@ pub fn title_bar_double_click(app: AppHandle) -> AppResult<()> {
 
 // ------------------------------------------------------------------------------ background
 
-/// The page's background (`--background` in src/index.css) as sRGB, for the window behind it.
-/// Light is oklch(1 0 0): white, #FFFFFF. Dark is oklch(0.145 0 0), a grey: with no chroma,
-/// OKLab gives linear R = G = B = L³ = 0.00305. That's under sRGB's linear limit (0.0031308),
-/// so it encodes as 12.92 × 0.00305 = 0.0394, which is 10 of 255: #0A0A0A.
+/// The page's background (Unicron's `--surface-ground`), for the window behind it: white, or
+/// #171717 in dark. The same as `THEME_COLORS`' paper in src/previewStyle.ts, whose test checks
+/// it against Unicron's tokens.
 pub const LIGHT_BACKGROUND: [u8; 3] = [0xFF, 0xFF, 0xFF];
-pub const DARK_BACKGROUND: [u8; 3] = [0x0A, 0x0A, 0x0A];
+pub const DARK_BACKGROUND: [u8; 3] = [0x17, 0x17, 0x17];
 
 /// The background for an Appearance setting. With "system", `system_dark` says what macOS uses.
 pub fn background(theme: Theme, system_dark: bool) -> [u8; 3] {

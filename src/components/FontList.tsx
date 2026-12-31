@@ -124,7 +124,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
 const rowClass = (selected: boolean, inSelection: boolean, ring: boolean) =>
   cn(
     "group/row cursor-default border-b px-4 pt-2.5 pb-3",
-    selected ? "bg-accent" : "hover:bg-muted/50",
+    selected ? "bg-surface-selected" : "hover:bg-surface-hover",
     // Several rows selected: a bar at the left edge, since the highlight alone is faint.
     inSelection && "shadow-[inset_3px_0_0_var(--primary)]",
     ring && "outline-2 -outline-offset-2 outline-ring/60",

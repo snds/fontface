@@ -1,0 +1,99 @@
+/*
+ * Fontface's layer on Unicron, loaded after it (src/index.css).
+ *
+ * A theme is the accent only: every other color, size and corner is Unicron's, the same in all of
+ * Sean's apps. Roles that only Fontface has are below it. They point at Unicron's roles, never at
+ * a raw color, so they follow light and dark by themselves.
+ *
+ * index.html sets data-theme="fontface" on <html>. The `dark` class picks dark ("graphite"), no
+ * class light ("stone").
+ *
+ * `npm run contrast` measures the accent against contrast-exceptions.json, and
+ * src/translucency.test.ts the see-through window.
+ */
+[data-theme="fontface"] {
+  --g-theme-graphite-primary-fill: #0F766E;
+  --g-theme-graphite-primary-on-fill: #FFFFFF;
+  --g-theme-graphite-primary-text: #5EC4B6;
+  --g-theme-graphite-primary-soft: #0F766E2E;
+  --g-theme-graphite-primary-display: #5EC4B6;
+  --g-theme-stone-primary-fill: #0F766E;
+  --g-theme-stone-primary-on-fill: #FFFFFF;
+  --g-theme-stone-primary-text: #0F766E;
+  --g-theme-stone-primary-soft: #0F766E1A;
+  --g-theme-stone-primary-display: #0F766E;
+}
+
+/* Roles that only point at Unicron's: declared once, on the selectors Unicron's own roles use. */
+:root, .light, .dark, [data-theme] {
+  /* The font lists, pages and settings: the only content that can go see-through (below). */
+  --pane: var(--surface-ground);
+  /* Table rows. Unicron's hover and selected fills are see-through, but a table's pinned cells
+     cover what scrolls under them, so a row needs the same colors solid. */
+  --row-hover: color-mix(in srgb, var(--text-body) 5%, var(--surface-ground));
+  --row-selected: color-mix(in srgb, var(--text-body) 8%, var(--surface-ground));
+}
+
+@theme inline {
+  --color-pane: var(--pane);
+  --color-row-hover: var(--row-hover);
+  --color-row-selected: var(--row-selected);
+}
+
+/* The see-through window: Settings › General › Translucent window. The window is see-through and
+   the OS blurs what's behind it (src-tauri/src/translucency.rs); src/settings/translucent.ts puts
+   data-translucent (and, for Whole window, data-translucent-window) on <html> while it does.
+   The page behind everything goes clear. The sidebars (bg-sidebar) take a light tint; with Whole
+   window, the font lists, pages and settings (bg-pane) take a heavy one, so only a faint wash of
+   the desktop shows. Dialogs, menus, cards and the Table keep their solid backgrounds.
+   "blur": the OS softens what's behind (macOS, Windows 11). "plain": nothing does (Linux), so
+   the tints are heavier.
+   Contrast: sidebar and faint text get stronger wherever the desktop shows through.
+   src/translucency.test.ts checks every tint here keeps text at WCAG AA or better against a
+   worst-case desktop; change these values and it says if they still do.
+   Unicron has no see-through window yet, so this stays Fontface's (a recorded gap). */
+:root {
+  --sidebar-tint: 62%;
+  --sidebar-tint-plain: 90%;
+  --pane-tint: 92%;
+  --pane-tint-plain: 97%;
+}
+
+.dark {
+  --sidebar-tint: 60%;
+  --sidebar-tint-plain: 90%;
+  --pane-tint: 92%;
+  --pane-tint-plain: 96%;
+}
+
+[data-translucent="blur"] {
+  --sidebar: color-mix(in srgb, var(--surface-sunken) var(--sidebar-tint), transparent);
+}
+
+[data-translucent="plain"] {
+  --sidebar: color-mix(in srgb, var(--surface-sunken) var(--sidebar-tint-plain), transparent);
+}
+
+[data-translucent="blur"][data-translucent-window] {
+  --pane: color-mix(in srgb, var(--surface-ground) var(--pane-tint), transparent);
+}
+
+[data-translucent="plain"][data-translucent-window] {
+  --pane: color-mix(in srgb, var(--surface-ground) var(--pane-tint-plain), transparent);
+}
+
+[data-translucent] body {
+  background-color: transparent;
+}
+
+/* --muted-foreground-on-fill is what Unicron gives faint text on a selected or hovered row. */
+[data-translucent] aside {
+  --sidebar-foreground: var(--text-body);
+  --muted-foreground: var(--text-secondary);
+  --muted-foreground-on-fill: var(--text-secondary);
+}
+
+[data-translucent][data-translucent-window] main {
+  --muted-foreground: var(--text-secondary);
+  --muted-foreground-on-fill: var(--text-secondary);
+}
