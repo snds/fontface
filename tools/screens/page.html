@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fontface</title>
+    <!-- The screenshot bench's page (shoot.mjs): the app's build, with the stand-in back end. -->
+    <style>
+      /* The desktop behind the window. A browser can't show the real one, so this stands in: bold
+         shapes, light and dark, with saturated color, so the see-through sidebar and window show
+         what they let through. It only shows where the app is see-through (the page behind the
+         app is solid otherwise). Blurred, as macOS blurs the desktop behind the window. The same
+         every run: change it and every translucent shot changes. */
+      html {
+        background-color: #1e3a8a;
+      }
+      html::before {
+        content: "";
+        position: fixed;
+        inset: -64px;
+        z-index: -1;
+        background:
+          radial-gradient(circle at 12% 34%, #ffffff 0 150px, transparent 151px),
+          radial-gradient(circle at 70% 64%, #0a0a0a 0 210px, transparent 211px),
+          linear-gradient(112deg, transparent 0 41%, #ff2d78 41% 49%, transparent 49%),
+          linear-gradient(0deg, #ffd23f 0 16%, transparent 16%),
+          linear-gradient(90deg, transparent 0 88%, #16a34a 88%),
+          linear-gradient(160deg, #1e3a8a 0%, #0ea5e9 45%, #f97316 100%);
+        filter: blur(24px);
+      }
+
+      /* Nothing moves while a shot is taken: no transitions, animations, smooth scrolling or
+         blinking text cursor. */
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+        scroll-behavior: auto !important;
+        caret-color: transparent !important;
+      }
+    </style>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

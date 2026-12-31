@@ -1,6 +1,7 @@
 # Checks every push to main and every pull request on macOS, the platform Fontface ships on:
-# types, the UI tests, the front-end build, then the Rust tests. Windows and Linux jobs come once
-# their code first compiles (docs/FEATURES.md lists them as designed for, not built).
+# types, the UI tests, the front-end build, the design-system ratchet, then the Rust tests. Windows
+# and Linux jobs come once their code first compiles (docs/FEATURES.md lists them as designed for,
+# not built).
 name: CI
 
 on:
@@ -22,10 +23,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # @snds/dsa installs from git, and its prepare step runs pnpm through corepack.
+      - run: corepack enable
       - run: npm ci
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
       - run: npm run typecheck
       - run: npm run test:ui
       - run: npm run build
+      - name: Design-system ratchet
+        run: npm run ds:ratchet
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
@@ -50,6 +57,8 @@ jobs:
       # Fontface ships on macOS only for now (docs/FEATURES.md).
       platforms: '["macos-universal"]'
       package-manager: npm
+      # As in the macos job: @snds/dsa builds itself with pnpm on install, through corepack.
+      install-command: export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 && corepack enable && npm ci
       kit-ref: 717320098ab34d67f36f85794ba6fb0b91bd8fd7
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

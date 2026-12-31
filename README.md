@@ -7,9 +7,12 @@ account and no paywall.
 
 ## Run it
 
-Needs Node 20+ and Rust (`rustup`).
+Needs Node 22+ and Rust (`rustup`). `npm install` builds one dev tool, dsa, with pnpm. Corepack
+supplies pnpm, so run `corepack enable` once. Node 25 and later leave corepack out: install it first
+with `npm install -g corepack`.
 
 ```bash
+corepack enable          # once per machine
 npm install
 npm run tauri dev        # development, with hot reload
 npm run tauri build      # produces src-tauri/target/release/bundle/macos/Fontface.app
@@ -21,6 +24,7 @@ npm run tauri build      # produces src-tauri/target/release/bundle/macos/Fontfa
 cd src-tauri && cargo test                                              # parsing + collection extraction
 cd src-tauri && cargo test activation_round_trip -- --ignored --nocapture  # real CoreText on/off
 npm run typecheck
+npm run ds:ratchet       # design-system checks (docs/ARCHITECTURE.md, Front end)
 ```
 
 ## Updates
