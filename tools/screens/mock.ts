@@ -32,6 +32,7 @@ import type {
   ServiceInfo,
   TranslucencySetting,
   TranslucencyState,
+  UpdateStatus,
 } from "@/api";
 import type { Organize, Tag } from "@/tags/api";
 import type { SyncStatus } from "@/sync/api";
@@ -486,6 +487,21 @@ const adobe: AdobeStatus = {
 
 const purchases: PurchasesStatus = { watching: false, folders: [], finds: [], imported: [], stores: [] };
 
+const updates: UpdateStatus = {
+  version: "0.1.0",
+  channel: "local",
+  enabled: false,
+  off: "This build was made on this computer, so it doesn't update itself.",
+  auto_check: true,
+  state: "idle",
+  percent: null,
+  offered: null,
+  error: null,
+  link: null,
+  link_why: null,
+  asked: false,
+};
+
 const sync: SyncStatus = {
   enabled: false,
   folder: null,
@@ -605,6 +621,7 @@ let settings: AppSettings = {
   preview: { align: "left", case: "asTyped", outline: false, underline: false, ink: null, paper: null, features: [] },
   googlePreviews: true,
   catalogYoursFirst: true,
+  updateAutoCheck: true,
 };
 const DEFAULTS = settings;
 
@@ -700,6 +717,14 @@ mockIPC(
         return changeSettings(DEFAULTS);
       case "translucency_get":
         return translucency(settings.translucency);
+
+      // Updates: a build that doesn't check, so nothing about them changes between runs
+      case "update_status":
+      case "update_check":
+        return updates;
+      case "update_restart":
+      case "app_reload":
+        return null;
 
       // Tags
       case "tags_list":

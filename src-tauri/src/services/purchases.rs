@@ -348,7 +348,7 @@ fn read_capped(path: &Path, max: u64) -> Option<Vec<u8>> {
 }
 
 /// Usable entries of a zip, skipping macOS metadata and anything that would escape on extraction.
-fn archive_entry_name(entry: &zip::read::ZipFile) -> Option<String> {
+fn archive_entry_name<R: std::io::Read + ?Sized>(entry: &zip::read::ZipFile<'_, R>) -> Option<String> {
     if entry.is_dir() || entry.is_symlink() {
         return None;
     }
@@ -360,7 +360,7 @@ fn archive_entry_name(entry: &zip::read::ZipFile) -> Option<String> {
 
 /// Reads one zip entry. Its declared size is the hard limit: an entry that inflates past what
 /// it declares is refused, so the archive budget really bounds what's read.
-fn read_entry(entry: &mut zip::read::ZipFile, budget: &mut u64) -> Option<Vec<u8>> {
+fn read_entry<R: std::io::Read + ?Sized>(entry: &mut zip::read::ZipFile<'_, R>, budget: &mut u64) -> Option<Vec<u8>> {
     let want = entry.size();
     if want > MAX_FONT_BYTES || want > *budget || *budget == 0 {
         return None;
