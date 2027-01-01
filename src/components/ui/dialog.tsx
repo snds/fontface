@@ -1,168 +1,50 @@
-import * as React from "react"
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { cn } from "@/lib/utils"
-
+import {
+  DialogClose,
+  DialogContent as UnicronDialogContent,
+  DialogHeader as UnicronDialogHeader,
+} from "@unicron/ui/dialog"
 import { Button } from "@unicron/ui/button"
 import { Icon } from "@unicron/ui/icon"
-import { DialogDragStrip } from "@/components/TitleBar"
+import { DialogDragStrip, useTitleBar } from "@/components/TitleBar"
 import { Tip } from "@/components/Tip"
+import { cn } from "@/lib/utils"
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
-}
+export { Dialog, DialogDescription, DialogFooter, DialogTitle } from "@unicron/ui/dialog"
 
-function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />
-}
-
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />
-}
-
-function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
-}
-
-function DialogOverlay({
-  className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
+/**
+ * Unicron's dialog in Fontface's window. On macOS the app's top row is the title bar, so the
+ * dialog keeps clear of it and the row still moves the window while the backdrop covers it
+ * (Unicron docs/05-consuming.md → Desktop title bar). Its close button is an icon with no words,
+ * so it has a tooltip with its name and key (Tip.tsx), which Unicron's own doesn't (a recorded gap).
+ */
+function DialogContent({ className, children, showCloseButton = true, size = "question", ...props }: React.ComponentProps<typeof UnicronDialogContent>) {
+  const titleBar = useTitleBar()
   return (
-    <DialogPrimitive.Backdrop
-      data-slot="dialog-overlay"
-      className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  ...props
-}: DialogPrimitive.Popup.Props & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <DialogPortal>
-      <DialogOverlay />
-      {/* macOS: the top row still moves the window while the backdrop covers it. */}
-      <DialogDragStrip />
-      {/* Never taller than the window: 3.5rem clear above and below keeps the top edge below the
-          52px drag strip. A dialog that can grow past that is a flex column whose middle part
-          scrolls (min-h-0 overflow-y-auto), so its header and buttons stay in view. Any other
-          dialog scrolls as a whole. */}
-      <DialogPrimitive.Popup
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100vh-7rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-lg bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-          className
-        )}
-        {...props}
-      >
-        {children}
-        {/* An icon with no words, so it has a tooltip with its name (Tip.tsx). */}
-        {showCloseButton && (
-          <Tip tip="Close" shortcut="Esc">
-            <DialogPrimitive.Close
-              data-slot="dialog-close"
-              aria-label="Close"
-              render={
-                <Button
-                  variant="ghost"
-                  className="absolute top-2 right-2"
-                  size="icon-sm"
-                />
-              }
-            >
-              <Icon name="close" size={18} />
-            </DialogPrimitive.Close>
-          </Tip>
-        )}
-      </DialogPrimitive.Popup>
-    </DialogPortal>
-  )
-}
-
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
-    />
-  )
-}
-
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-lg border-t p-4 sm:flex-row sm:justify-end",
-        className
-      )}
+    <UnicronDialogContent
+      beforeContent={<DialogDragStrip />}
+      showCloseButton={false}
+      size={size}
+      className={cn(titleBar && "[--c-dialog-titlebar-inset:--spacing(13)]", className)}
       {...props}
     >
       {children}
+      {/* Last, so focus starts in the content. Where Unicron puts its own: centred on the title's line. */}
       {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
-        </DialogPrimitive.Close>
+        <span className="absolute top-5 right-4.5 flex h-(--type-title-leading) items-center">
+          <Tip tip="Close" shortcut="Esc">
+            <DialogClose render={<Button variant="ghost" size="icon" aria-label="Close" />}>
+              <Icon name="close" />
+            </DialogClose>
+          </Tip>
+        </span>
       )}
-    </div>
+    </UnicronDialogContent>
   )
 }
 
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn(
-        "font-heading text-base leading-none font-medium",
-        className
-      )}
-      {...props}
-    />
-  )
+/** Unicron's header, keeping clear of the close button above. */
+function DialogHeader({ className, ...props }: React.ComponentProps<typeof UnicronDialogHeader>) {
+  return <UnicronDialogHeader className={cn("pr-[calc(var(--c-dialog-padding)+--spacing(12))]", className)} {...props} />
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: DialogPrimitive.Description.Props) {
-  return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogOverlay,
-  DialogPortal,
-  DialogTitle,
-  DialogTrigger,
-}
+export { DialogContent, DialogHeader }

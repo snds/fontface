@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { viewKey, type Face, type Family, type LibraryView } from "@/library";
 import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { SectionDivider } from "@/components/SectionDivider";
@@ -199,7 +199,7 @@ function TagRow({
                 <Icon name="overflow-menu--horizontal" size={16} />
               </DropdownMenuTrigger>
             </Tip>
-            <DropdownMenuContent className="w-auto min-w-44">
+            <DropdownMenuContent width="auto" className="min-w-44">
               <TagMenuItems kit={DROPDOWN} tag={node.tag} set={set} />
             </DropdownMenuContent>
           </DropdownMenu>

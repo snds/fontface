@@ -31,8 +31,8 @@ import { shortcutAria } from "@/tips";
 import { sizeShortcut } from "@/viewOptions";
 import { Icon, type IconName } from "@unicron/ui/icon";
 import { Input } from "@unicron/ui/input";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@unicron/ui/popover";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger } from "@unicron/ui/select";
 import { cn } from "@/lib/utils";
 import { ColorChoice, colorName, ContrastNote, INKS, PAPERS } from "./PreviewOptions";
 import { Tip, TipShortcut } from "./Tip";
@@ -239,8 +239,8 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
       <TextPanel panel={textPanel} text={previewText} onText={onPreviewText} />
 
       <Popover handle={casePanel.handle} onOpenChange={casePanel.setOpen}>
-        <PopoverContent side="top" sideOffset={8} className="w-auto gap-2 p-2.5">
-          <PopoverTitle className="text-xs font-medium text-muted-foreground">Case</PopoverTitle>
+        <PopoverContent side="top" sideOffset={8} className="w-auto">
+          <PopoverTitle>Case</PopoverTitle>
           <div role="group" aria-label="Case" className="flex gap-1">
             {PREVIEW_CASES.map((c) => {
               const toggle = (
@@ -269,8 +269,8 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
       </Popover>
 
       <Popover handle={featuresPanel.handle} onOpenChange={featuresPanel.setOpen}>
-        <PopoverContent side="top" sideOffset={8} className="w-auto gap-2 p-2.5">
-          <PopoverTitle className="text-xs font-medium text-muted-foreground">OpenType features</PopoverTitle>
+        <PopoverContent side="top" sideOffset={8} className="w-auto">
+          <PopoverTitle>OpenType features</PopoverTitle>
           <div role="group" aria-label="OpenType features" className="grid grid-cols-2 gap-1">
             {PREVIEW_FEATURES.map((f) => (
               <Toggle
@@ -290,7 +290,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
       </Popover>
 
       <Popover handle={inkPanel.handle} onOpenChange={inkPanel.setOpen}>
-        <PopoverContent side="top" sideOffset={8} className="w-auto gap-3 p-3">
+        <PopoverContent side="top" sideOffset={8} className="w-auto">
           <PopoverTitle className="sr-only">Ink</PopoverTitle>
           <ColorChoice label="Ink" value={preview.ink} theme={theme.ink} presets={INKS} onChange={(ink) => onPreview({ ink })} />
           <div className="max-w-64">
@@ -300,7 +300,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
       </Popover>
 
       <Popover handle={paperPanel.handle} onOpenChange={paperPanel.setOpen}>
-        <PopoverContent side="top" sideOffset={8} className="w-auto gap-3 p-3">
+        <PopoverContent side="top" sideOffset={8} className="w-auto">
           <PopoverTitle className="sr-only">Paper</PopoverTitle>
           <ColorChoice label="Paper" value={preview.paper} theme={theme.paper} presets={PAPERS} onChange={(paper) => onPreview({ paper })} />
           <div className="max-w-64">
@@ -326,7 +326,7 @@ function TextPanel({ panel, text, onText }: { panel: Panel; text: string; onText
   const hintId = useId();
   return (
     <Popover handle={panel.handle} onOpenChange={panel.setOpen}>
-      <PopoverContent side="top" sideOffset={8} initialFocus={inputRef} className="w-80 gap-2 p-2.5">
+      <PopoverContent side="top" sideOffset={8} initialFocus={inputRef}>
         <PopoverTitle className="sr-only">Preview text</PopoverTitle>
         <div className="relative">
           <Icon name="text--creation" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />

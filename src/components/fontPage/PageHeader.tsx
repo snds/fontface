@@ -3,10 +3,10 @@ import type { ActivationMode } from "@/api";
 import { newTagsAsk, pageTarget, type FontActionId } from "@/fontActions";
 import { activationIds, type Face, type Family } from "@/library";
 import { Button } from "@unicron/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@unicron/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Tip } from "@/components/Tip";
 import { summarize } from "@/fontState";
 import { StateControl } from "@/components/ActivationSwitch";
@@ -145,7 +145,7 @@ export function FontPageHeader({ family, face, placeName, headingRef, busy, onBa
             <span className="@max-[640px]/pagehead:hidden">Tags</span>
           </PopoverTrigger>
         </Tip>
-        <PopoverContent align="end" className="w-80">
+        <PopoverContent align="end">
           <TagPicker faces={family.faces} />
         </PopoverContent>
       </Popover>
@@ -156,7 +156,7 @@ export function FontPageHeader({ family, face, placeName, headingRef, busy, onBa
             <Icon name="overflow-menu--horizontal" size={18} />
           </DropdownMenuTrigger>
         </Tip>
-        <DropdownMenuContent align="end" className="min-w-56">
+        <DropdownMenuContent align="end" width="auto" className="min-w-56">
           <FontActionItems kind="dropdown" target={pageTarget(family, face)} only={MORE} returnTo={FONT_PAGE_MORE_ID} />
         </DropdownMenuContent>
       </DropdownMenu>

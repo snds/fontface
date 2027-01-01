@@ -1,23 +1,21 @@
 import { focusBack } from "@/focusReturn";
 import type { Face } from "@/library";
 import {
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+} from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { colorVar } from "./api";
 import { openTagDialog } from "./dialogs";
 import { tagCoverage, type TagIndex } from "./model";
 import { applyTags } from "./TagPicker";
 
-const subContent = "max-h-[min(26rem,var(--available-height))] min-w-52 overflow-y-auto shadow-popover";
-// A submenu trigger has no greyed-out look of its own.
-const disabledTrigger = "data-disabled:opacity-50";
+const subContent = "max-h-[min(26rem,var(--available-height))] min-w-52";
 
 /** "Sci-Fi/Star Trek" as "Sci-Fi › Star Trek", for lists that don't show the tree. */
 const pathLabel = (name: string) => name.split("/").join(" › ");
@@ -32,9 +30,9 @@ export function describeFaces(faces: Face[]): string {
 /** What a font's right-click menu is about: one style by name, else a count. */
 export function FontMenuLabel({ faces }: { faces: Face[] }) {
   return (
-    <ContextMenuGroup>
-      <ContextMenuLabel className="max-w-72 truncate">{describeFaces(faces)}</ContextMenuLabel>
-    </ContextMenuGroup>
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className="max-w-72 truncate">{describeFaces(faces)}</DropdownMenuLabel>
+    </DropdownMenuGroup>
   );
 }
 
@@ -51,50 +49,50 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
   const has = index.ordered.filter((node) => !node.tag.builtin && count(node.tag.id) > 0);
   return (
     <>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger>
           <Icon name="tag--add" size={16} />
           Add to tag
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className={subContent}>
-          <ContextMenuItem onClick={() => openTagDialog({ kind: "pick", faces, returnFocus: focusBack() })}>
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className={subContent}>
+          <DropdownMenuItem onClick={() => openTagDialog({ kind: "pick", faces, returnFocus: focusBack() })}>
             <Icon name="search" size={16} />
             Find a tag…
-          </ContextMenuItem>
-          <ContextMenuItem onClick={() => openTagDialog({ kind: "create", faces })}>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => openTagDialog({ kind: "create", faces })}>
             <Icon name="add" size={16} />
             New tag…
-          </ContextMenuItem>
-          {own.length > 0 && <ContextMenuSeparator />}
+          </DropdownMenuItem>
+          {own.length > 0 && <DropdownMenuSeparator />}
           {own.flatMap((g) =>
             g.nodes.map((node) => {
               const all = count(node.tag.id) === faces.length;
               return (
-                <ContextMenuItem
+                <DropdownMenuItem
                   key={node.tag.id}
                   disabled={all}
-                  style={{ paddingLeft: 6 + node.depth * 14 }}
+                  style={{ paddingLeft: 10 + node.depth * 14 }}
                   onClick={() => applyTags([node.tag.id], faces, true)}
                 >
                   <Icon name="tag--filled" size={16} style={{ color: colorVar(node.tag.color) }} />
                   <span className="flex-1 truncate">{node.label}</span>
                   {all && <Icon name="checkmark" size={16} aria-label="already added" />}
-                </ContextMenuItem>
+                </DropdownMenuItem>
               );
             }),
           )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger disabled={!has.length} className={disabledTrigger}>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger disabled={!has.length}>
           <Icon name="tag--off" size={16} />
           Remove from tag
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className={subContent}>
+        </DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className={subContent}>
           {has.map((node) => {
             const n = count(node.tag.id);
             return (
-              <ContextMenuItem key={node.tag.id} onClick={() => applyTags([node.tag.id], faces, false)}>
+              <DropdownMenuItem key={node.tag.id} onClick={() => applyTags([node.tag.id], faces, false)}>
                 <Icon name="tag--filled" size={16} style={{ color: colorVar(node.tag.color) }} />
                 <span className="flex-1 truncate">{pathLabel(node.tag.name)}</span>
                 {n < faces.length && (
@@ -102,13 +100,13 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
                     {n}/{faces.length}
                   </span>
                 )}
-              </ContextMenuItem>
+              </DropdownMenuItem>
             );
           })}
           {has.length > 1 && (
             <>
-              <ContextMenuSeparator />
-              <ContextMenuItem
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
                 onClick={() =>
                   applyTags(
                     has.map((node) => node.tag.id),
@@ -119,11 +117,11 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
               >
                 <Icon name="clear-all" size={16} />
                 Remove all tags
-              </ContextMenuItem>
+              </DropdownMenuItem>
             </>
           )}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+        </DropdownMenuSubContent>
+      </DropdownMenuSub>
     </>
   );
 }

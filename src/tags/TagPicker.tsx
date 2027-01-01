@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { Face } from "@/library";
 import { Icon } from "@unicron/ui/icon";
 import { Input } from "@unicron/ui/input";

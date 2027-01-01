@@ -24,7 +24,7 @@ export function SkippedFilesDialog({ request, onClose }: { request: SkippedReque
   return (
     <Dialog open={!!request} onOpenChange={(open) => !open && onClose()}>
       {/* A flex column whose list scrolls, so the heading and Done stay in view in a short window. */}
-      <DialogContent className="flex flex-col sm:max-w-md" finalFocus={() => shown?.returnFocus?.() ?? true}>
+      <DialogContent finalFocus={() => shown?.returnFocus?.() ?? true}>
         <DialogHeader>
           <DialogTitle>Files skipped in {shown?.name}</DialogTitle>
           <DialogDescription>The last scan found these files but didn't add them to your library. They stay where they are.</DialogDescription>

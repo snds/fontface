@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";

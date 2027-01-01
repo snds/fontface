@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { Button } from "@unicron/ui/button";
 import { Checkbox } from "@unicron/ui/checkbox";
@@ -260,9 +260,9 @@ export function ImportDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       {/* Header, one middle part, footer: the middle gives way and scrolls when the window is short. */}
-      <DialogContent className={cn("flex flex-col", (preview || restoring) && "sm:max-w-2xl")}>
+      <DialogContent size={preview || restoring ? "form" : "question"}>
         <DialogHeader>
-          <DialogTitle className="leading-snug">{restoring ? `Restore tags from ${backupName}` : "Import tags"}</DialogTitle>
+          <DialogTitle>{restoring ? `Restore tags from ${backupName}` : "Import tags"}</DialogTitle>
           <DialogDescription>
             {restoring
               ? "It holds your tags and location colors as they were then. Nothing changes until you restore."

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open } from "@tauri-apps/plugin-dialog";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import {
   api,
   type ActivationMode,
@@ -82,10 +82,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@unicron/ui/button";
+import { Button, buttonVariants } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@unicron/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Sidebar, currentSidebarRow, scanStatus } from "@/components/Sidebar";
@@ -527,19 +527,7 @@ export default function App() {
                     <span className="mt-1 block">{skippedNews}</span>
                   </>
                 ),
-                action: (
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    className="shrink-0 self-center"
-                    onClick={() => {
-                      toast.dismiss(toastId);
-                      showSkipped(name, r.skipped);
-                    }}
-                  >
-                    Details
-                  </Button>
-                ),
+                action: { label: "Details", onClick: () => showSkipped(name, r.skipped) },
               }
             : { description: text };
         if (r.cancelled) {
@@ -2016,10 +2004,10 @@ export default function App() {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Remove “{pendingRemoval?.label}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                Its fonts will be turned off and removed from the library. The files on disk are not touched.
-              </AlertDialogDescription>
             </AlertDialogHeader>
+            <AlertDialogDescription>
+              Its fonts will be turned off and removed from the library. The files on disk are not touched.
+            </AlertDialogDescription>
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
@@ -2035,7 +2023,14 @@ export default function App() {
           </AlertDialogContent>
         </AlertDialog>
 
-        <Toaster position="bottom-right" offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} theme={dark ? "dark" : "light"} />
+        <Toaster
+          position="bottom-right"
+          offset={TOAST_OFFSET}
+          mobileOffset={TOAST_OFFSET}
+          theme={dark ? "dark" : "light"}
+          // A question's second answer (toasts.tsx), as quiet as the first.
+          toastOptions={{ classNames: { cancelButton: buttonVariants({ variant: "ghost", size: "sm" }) } }}
+        />
         {/* One calm, always-present live region for screen readers. */}
         <div role="status" aria-live="polite" className="sr-only">
           {announcement}

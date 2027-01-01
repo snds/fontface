@@ -3,7 +3,7 @@
 //! The window is see-through behind the page, and the OS draws its own blur there. The page then
 //! decides where it shows (`data-translucent` and `data-translucent-window` on <html>,
 //! src/app-extension.css): the sidebars, and with Whole window, faintly behind the font lists and pages
-//! too, under a tint heavy enough to keep text readable. Dialogs, menus, cards and the Table stay
+//! too, under a tint heavy enough to keep text readable. Dialogs, cards and the Table stay
 //! solid. src/translucency.test.ts checks the text contrast that leaves, against a worst-case
 //! desktop.
 //!

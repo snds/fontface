@@ -1,6 +1,6 @@
 import { useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { ActivationMode, FontSummary, GoogleFamily, GoogleInstallResult, PreviewInfo } from "@/api";
 import { faceName, remoteFace, useFontFace, useRemoteFace, type FaceState } from "@/fontLoader";
 import { LIBRARY_LIST_ATTR } from "@/focusReturn";
@@ -60,7 +60,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@unicron/ui/badge";
 import { Button } from "@unicron/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { DropdownMenuItem } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -888,11 +889,11 @@ export function GoogleFontsPanel({
               <div className="p-6 text-center text-sm text-muted-foreground">{noMatchText(view.filters)}</div>
             )}
           </ContextMenuTrigger>
-          <ContextMenuContent className="max-h-[min(32rem,var(--available-height))] min-w-56">
+          <ContextMenuContent className="min-w-56">
             {menuTarget ? (
               <FontActionItems kind="context" target={menuTarget} index={tagIndex} />
             ) : (
-              <ContextMenuItem disabled>Get this family to use its menu</ContextMenuItem>
+              <DropdownMenuItem disabled>Get this family to use its menu</DropdownMenuItem>
             )}
           </ContextMenuContent>
         </ContextMenu>
@@ -903,10 +904,10 @@ export function GoogleFontsPanel({
         <AlertDialogContent finalFocus={() => (removeConfirmed.current ? scrollRef.current : null) ?? true}>
           <AlertDialogHeader>
             <AlertDialogTitle>Uninstall {removingShown?.family}?</AlertDialogTitle>
-            <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
-              {removingShown && uninstallWords(removingShown.family, holdings.get(removingShown.id)).map((w) => <p key={w}>{w}</p>)}
-            </AlertDialogDescription>
           </AlertDialogHeader>
+          <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
+            {removingShown && uninstallWords(removingShown.family, holdings.get(removingShown.id)).map((w) => <p key={w}>{w}</p>)}
+          </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { api, type FactsAnswer, type FontDetail } from "@/api";
 import { cssText, type CssStyle } from "@/cssExport";
 import { unreadWords } from "@/fontInfo";

@@ -8,7 +8,7 @@ import type { CompareMode, ComparePageEntry, PagePatch } from "@/nav";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
 import { Input } from "@unicron/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { ChoiceGroup } from "./ChoiceGroup";

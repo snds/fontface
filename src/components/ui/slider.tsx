@@ -1,6 +1,7 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "@/lib/utils"
 
+/** A slider in Unicron's look: Unicron has none yet (a recorded gap). Focus is its one ring for every control. */
 function Slider({
   className,
   defaultValue,
@@ -20,7 +21,7 @@ function Slider({
 
   return (
     <SliderPrimitive.Root
-      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
+      className={cn("w-full data-vertical:h-full data-vertical:w-auto", className)}
       data-slot="slider"
       defaultValue={defaultValue}
       value={value}
@@ -44,7 +45,7 @@ function Slider({
             data-slot="slider-thumb"
             key={index}
             aria-describedby={describedBy}
-            className="relative block size-3 shrink-0 rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] select-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+            className="relative block size-4 shrink-0 rounded-full border-2 border-primary bg-surface-raised select-none after:absolute after:-inset-2 disabled:pointer-events-none disabled:opacity-50"
           />
         ))}
       </SliderPrimitive.Control>

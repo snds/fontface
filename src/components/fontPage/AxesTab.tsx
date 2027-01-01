@@ -5,7 +5,7 @@ import { Button } from "@unicron/ui/button";
 import { Checkbox } from "@unicron/ui/checkbox";
 import { Icon } from "@unicron/ui/icon";
 import { Input } from "@unicron/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { CopyCssButton, FactsMessage, type FactsState } from "./parts";
@@ -166,7 +166,6 @@ function AxisRow({
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <span id={`${id}-follow`}>Follow text size</span>
             <Switch
-              size="sm"
               checked={following}
               onCheckedChange={(on) => {
                 setDraft(null);

@@ -7,7 +7,7 @@ import { fittingText, PANGRAM } from "@/sampleText";
 import { featureSampleText, groupFeatures, isOn, languageChoices, scriptsLine, type FeatureView, type Toggles } from "@/openType";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tip } from "@/components/Tip";

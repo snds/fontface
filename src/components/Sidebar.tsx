@@ -5,7 +5,7 @@ import { smartRows, sourceFolders, sourceOf, sourceRows, sourceView, type Source
 import { addMenu, countClass, countShown, dividerMenu, ROW_ACTIONS_CLASS, SECTION_STARTS_OPEN, SECTIONS, sourceRevealed, stylesSaid, type SidebarCommand } from "@/sidebar";
 import { skippedTotal, sumSkipped } from "@/skippedFiles";
 import { Button } from "@unicron/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon, type IconName } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { ScrollArea } from "@unicron/ui/scroll-area";
@@ -452,7 +452,7 @@ export function Sidebar(props: Props) {
               <Icon name="add" size={16} />
             </DropdownMenuTrigger>
           </Tip>
-          <DropdownMenuContent side="top" align="start" className="w-auto min-w-52">
+          <DropdownMenuContent side="top" align="start" width="auto" className="min-w-52">
             <MenuLines kit={DROPDOWN} lines={addLines} run={run} />
           </DropdownMenuContent>
         </DropdownMenu>

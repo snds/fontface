@@ -5,9 +5,10 @@ import type { FontTarget, TargetItem } from "@/fontActions";
 import { LIBRARY_LIST_ATTR } from "@/focusReturn";
 import { listKeyCommand, type Selection } from "@/selection";
 import { Button } from "@unicron/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent } from "@/components/ui/context-menu";
+import { DropdownMenuItem } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@unicron/ui/popover";
 import { fontsPayload, pressToDrag } from "@/tags/drag";
 import { isMenuKey, openMenuFromKeyboard } from "@/tags/menus";
 import type { Locations } from "@/tags/locations";
@@ -507,11 +508,11 @@ export function LibraryPane({ ref, layout, families, allFamilies, resetKey, orde
         ) : (
           <FontList view={view} {...display} />
         )}
-        <ContextMenuContent className="max-h-[min(32rem,var(--available-height))] min-w-56">
+        <ContextMenuContent className="min-w-56">
           {menuTarget ? (
             <FontActionItems kind="context" target={menuTarget} index={index} />
           ) : (
-            <ContextMenuItem disabled>Right-click a font for its menu</ContextMenuItem>
+            <DropdownMenuItem disabled>Right-click a font for its menu</DropdownMenuItem>
           )}
         </ContextMenuContent>
       </ContextMenu>
@@ -540,7 +541,7 @@ function BulkBar({ faces, rows, target, onClear }: { faces: Face[]; rows: number
           <Icon name="tag" size={16} />
           Tags…
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-80">
+        <PopoverContent align="end">
           <TagPicker faces={faces} />
         </PopoverContent>
       </Popover>
@@ -575,7 +576,7 @@ export function RowTagButton({ rowKey: key, actions, label, tabIndex }: { rowKey
           <Icon name="tag" size={16} />
         </PopoverTrigger>
       </Tip>
-      <PopoverContent align="end" className="w-80" onClick={(e) => e.stopPropagation()}>
+      <PopoverContent align="end" onClick={(e) => e.stopPropagation()}>
         {open && <TagPicker faces={faces} />}
       </PopoverContent>
     </Popover>

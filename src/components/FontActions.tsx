@@ -1,7 +1,6 @@
 import { createContext, Fragment, useContext } from "react";
 import { ACTION_ORDER, shortcutText, type ActionStates, type FontActionId, type FontTarget } from "@/fontActions";
-import { ContextMenuShortcut } from "@/components/ui/context-menu";
-import { DropdownMenuShortcut } from "@/components/ui/dropdown-menu";
+import { DropdownMenuShortcut } from "@unicron/ui/dropdown-menu";
 import { Icon, type IconName } from "@unicron/ui/icon";
 import { SyncFontMenuItems } from "@/sync/SyncFontMenu";
 import { FontMenuLabel, TagSubmenus } from "@/tags/FontMenu";
@@ -62,7 +61,6 @@ export function FontActionItems({ kind, target, index, only, returnTo }: Props) 
   const api = useFontActions();
   if (!api) return null;
   const kit = kind === "context" ? CONTEXT : DROPDOWN;
-  const Shortcut = kind === "context" ? ContextMenuShortcut : DropdownMenuShortcut;
   const states = api.states(target);
   const shown = ACTION_ORDER.filter((a) => !only || only.includes(a.id));
   return (
@@ -78,7 +76,7 @@ export function FontActionItems({ kind, target, index, only, returnTo }: Props) 
             <kit.Item disabled={!state.enabled} variant={id === "remove" ? "destructive" : undefined} onClick={() => api.run(id, target, { returnTo })}>
               <Icon name={ICONS[id]} size={16} />
               {state.label}
-              {keys && <Shortcut>{keys}</Shortcut>}
+              {keys && <DropdownMenuShortcut>{keys}</DropdownMenuShortcut>}
             </kit.Item>
             {id === "tags" && kind === "context" && index && target.faces.length > 0 && <TagSubmenus faces={target.faces} index={index} />}
           </Fragment>

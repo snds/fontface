@@ -45,7 +45,8 @@
    data-translucent (and, for Whole window, data-translucent-window) on <html> while it does.
    The page behind everything goes clear. The sidebars (bg-sidebar) take a light tint; with Whole
    window, the font lists, pages and settings (bg-pane) take a heavy one, so only a faint wash of
-   the desktop shows. Dialogs, menus, cards and the Table keep their solid backgrounds.
+   the desktop shows. Dialogs, cards and the Table keep their solid backgrounds; menus are
+   Unicron's frosted ones, over the window's own content.
    "blur": the OS softens what's behind (macOS, Windows 11). "plain": nothing does (Linux), so
    the tints are heavier.
    Contrast: sidebar and faint text get stronger wherever the desktop shows through.

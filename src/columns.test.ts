@@ -25,9 +25,9 @@ test("with nothing saved: the default columns, Preview on, the optional ones off
   assert.ok(!shownColumns(cols).some((c) => ["version", "designer", "file", "size", "glyphs"].includes(c.def.id)));
 });
 
-test("the on/off column always fits a mark (or the spinner) and the small switch", () => {
+test("the on/off column always fits a mark (or the spinner) and the switch", () => {
   const state = COLUMNS.find((c) => c.id === "state")!;
-  assert.equal(STATE_CONTENT_WIDTH, 44, "14px mark, 6px gap, 24px switch");
+  assert.equal(STATE_CONTENT_WIDTH, 64, "14px mark, 6px gap, 44px switch");
   // The cell's padding is 8px each side (px-2 in FontTable.tsx).
   assert.ok(state.min >= STATE_CONTENT_WIDTH + 16, `min ${state.min}`);
   assert.ok(state.width >= state.min);

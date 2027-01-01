@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { undoChange, type UndoEntry } from "./store";
 
 /** Says what a change did, with Undo (toasts are read out by screen readers too). */

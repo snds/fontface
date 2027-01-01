@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
+import { questionToast } from "@/toasts";
 import { api, type PendingRestore } from "@/api";
 
 const TOAST_ID = "restore-pending";
@@ -55,7 +56,7 @@ export function useRestorePrompt(onDone: () => void) {
 
     const ask = (p: PendingRestore) => {
       if (answered || p.count === 0) return;
-      toast(
+      questionToast(
         p.count === 1 ? "1 font was turned off while Fontface was closed." : `${n(p.count)} fonts were turned off while Fontface was closed.`,
         {
           id: TOAST_ID,

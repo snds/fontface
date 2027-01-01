@@ -1,4 +1,4 @@
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Icon, type IconName } from "@unicron/ui/icon";
 import { useStateWording } from "@/components/ActivationSwitch";
@@ -110,7 +110,7 @@ function MoveSub({ kit, tag, state }: { kit: Kit; tag: Tag; state: TagActionStat
         <Icon name="folder--move-to" size={16} />
         {state.label}
       </SubTrigger>
-      <SubContent className="max-h-[min(26rem,var(--available-height))] min-w-48 overflow-y-auto">
+      <SubContent className="max-h-[min(26rem,var(--available-height))] min-w-48">
         {parent && (
           <>
             <Item onClick={() => moveTag(tag, null, { builtinHidden, follow: true })}>
@@ -121,7 +121,7 @@ function MoveSub({ kit, tag, state }: { kit: Kit; tag: Tag; state: TagActionStat
           </>
         )}
         {places.map((n) => (
-          <Item key={n.tag.id} style={{ paddingLeft: 6 + n.depth * 14 }} onClick={() => moveTag(tag, n.tag, { builtinHidden, follow: true })}>
+          <Item key={n.tag.id} style={{ paddingLeft: 10 + n.depth * 14 }} onClick={() => moveTag(tag, n.tag, { builtinHidden, follow: true })}>
             <Icon name="tag--filled" size={16} style={{ color: colorVar(n.tag.color) }} />
             <span className="truncate">{n.label}</span>
           </Item>
@@ -154,7 +154,7 @@ export function TagMenuItems({ kit, tag, set }: { kit: Kit; tag: Tag; set: reado
     <>
       {locked && (
         <Group>
-          <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Label className="flex items-center gap-1.5">
             <Icon name="locked" size={14} />
             Built-in tag, read-only
           </Label>
