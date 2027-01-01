@@ -8,6 +8,7 @@ Parts of the user interface in src/components/ui are derived from shadcn/ui
 is in LICENSES/shadcn-ui.txt.
 
 The app bundles these, installed as packages under their own licences:
-- IBM Plex Sans and IBM Plex Mono, through @fontsource (SIL Open Font License 1.1)
+- Unicron, the design system (@unicron/ui and @unicron/tokens, in vendor/unicron), Apache License 2.0
+- Geist and Geist Mono, through @fontsource-variable (SIL Open Font License 1.1)
 - Google Material Symbols, through the material-symbols package (Apache License 2.0)
 - Base UI (MIT License)

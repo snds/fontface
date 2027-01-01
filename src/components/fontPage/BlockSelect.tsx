@@ -55,7 +55,7 @@ export function BlockSelect({
     <div
       ref={box}
       className={cn(
-        "flex h-8 w-fit max-w-72 min-w-48 items-center rounded-lg border border-input transition-colors dark:bg-input/30",
+        "flex h-8 w-fit max-w-72 min-w-48 items-center rounded-sm border border-input transition-colors dark:bg-input/30",
         "has-[[data-blocks-trigger]:focus-visible]:border-ring has-[[data-blocks-trigger]:focus-visible]:ring-3 has-[[data-blocks-trigger]:focus-visible]:ring-ring/50",
         disabled && "opacity-50",
       )}
@@ -65,14 +65,14 @@ export function BlockSelect({
           ref={trigger}
           data-blocks-trigger
           aria-label={pickerName(picked, blocks.length)}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg py-1 pr-1.5 pl-2.5 text-left text-sm whitespace-nowrap outline-none select-none enabled:hover:bg-muted/60 disabled:cursor-not-allowed data-popup-open:bg-muted/60 dark:enabled:hover:bg-input/50"
+          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm py-1 pr-1.5 pl-2.5 text-left text-sm whitespace-nowrap outline-none select-none enabled:hover:bg-surface-hover disabled:cursor-not-allowed data-popup-open:bg-surface-selected "
         >
           {label ? (
             <>
               <span className="shrink-0 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Blocks</span>
               <span className="min-w-0 truncate">{label.first}</span>
               {label.more > 0 && (
-                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground tabular-nums">
+                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-info-fill px-1.5 text-[11px] font-medium text-info-on-fill tabular-nums">
                   {moreText(label.more)}
                 </span>
               )}
@@ -123,7 +123,7 @@ function BlockItem({ value, name, count }: { value: string; name: string; count:
       // Typing jumps by the name alone.
       label={name}
       aria-label={`${name}, ${n} ${count === 1 ? "character" : "characters"}`}
-      className="group/item flex w-full cursor-default items-center gap-2 rounded-md py-1 pr-2 pl-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+      className="group/item flex w-full cursor-default items-center gap-2 rounded-sm py-1 pr-2 pl-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
     >
       <span
         aria-hidden

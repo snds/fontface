@@ -69,7 +69,7 @@ test("a palette of black shades is redrawn in the dark theme's text color, opaci
   const font = sfnt({ COLR, CPAL: cpal([TWO_TONE]) });
   assert.equal(
     darkPaletteOverride(buffer(font)),
-    "0 rgb(250 250 250 / 0.2), 1 rgb(250 250 250 / 0.298), 2 rgb(250 250 250 / 0.871), 3 rgb(250 250 250 / 0.902), 4 rgb(250 250 250 / 1)",
+    "0 rgb(237 237 237 / 0.2), 1 rgb(237 237 237 / 0.298), 2 rgb(237 237 237 / 0.871), 3 rgb(237 237 237 / 0.902), 4 rgb(237 237 237 / 1)",
   );
   // OpenType (CFF) fonts and collections too.
   assert.ok(darkPaletteOverride(buffer(sfnt({ COLR, CPAL: cpal([TWO_TONE]) }, 0x4f54544f))));
@@ -80,7 +80,7 @@ test("a palette of black shades is redrawn in the dark theme's text color, opaci
 
 test("only the first palette is read", () => {
   const font = sfnt({ COLR, CPAL: cpal([TWO_TONE, TWO_TONE.map(([, , , a]) => [255, 0, 0, a] as Rgba)]) });
-  assert.ok(darkPaletteOverride(buffer(font))?.startsWith("0 rgb(250 250 250 / 0.2), "));
+  assert.ok(darkPaletteOverride(buffer(font))?.startsWith("0 rgb(237 237 237 / 0.2), "));
 });
 
 test("colorful palettes, fonts without color layers and other data are left alone", () => {
@@ -110,8 +110,8 @@ test("damaged tables are refused, never read past", () => {
 });
 
 test("the CSS names the face's own palette and uses it on dark paper only", () => {
-  const css = darkPaletteCss("ff-12-abc", "0 rgb(250 250 250 / 0.2)");
-  assert.match(css, /@font-palette-values --ff-dark-ff-12-abc \{ font-family: "ff-12-abc"; override-colors: 0 rgb\(250 250 250 \/ 0\.2\); \}/);
+  const css = darkPaletteCss("ff-12-abc", "0 rgb(237 237 237 / 0.2)");
+  assert.match(css, /@font-palette-values --ff-dark-ff-12-abc \{ font-family: "ff-12-abc"; override-colors: 0 rgb\(237 237 237 \/ 0\.2\); \}/);
   const rules = css.split("\n").filter((r) => r.includes("font-palette:"));
   assert.equal(rules.length, 2);
   // The dark theme's page, or a dark paper on the preview or around it (navy in the light theme).

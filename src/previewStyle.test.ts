@@ -7,6 +7,7 @@ import {
   applyCase,
   contrastRatio,
   contrastText,
+  luminance,
   DEFAULT_PREVIEW,
   featureSettings,
   paperTone,
@@ -27,6 +28,7 @@ import {
   validTag,
   variationSettings,
 } from "./previewStyle.ts";
+import { color, hex, over, tokens } from "./theme.testkit.ts";
 
 const settingsRs = readFileSync(new URL("../src-tauri/src/settings.rs", import.meta.url), "utf8");
 
@@ -115,44 +117,40 @@ test("the theme's colors by default; one chosen color gets a readable partner", 
   assert.equal(resolveColors({ ink: "red", paper: null }, false).ink, undefined);
 });
 
-/** "#rrggbb" for a gray `oklch(L 0 0)`: its linear luminance is L³. */
-function oklchGray(l: number): string {
-  const y = l ** 3;
-  const v = y <= 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055;
-  return `#${Math.round(v * 255).toString(16).padStart(2, "0").repeat(3)}`;
-}
-
-test("the theme's colors and surfaces are index.css's", () => {
-  const css = readFileSync(new URL("./index.css", import.meta.url), "utf8");
-  const block = (selector: string) => css.slice(css.indexOf(`${selector} {`)).split("}")[0];
-  const color = (b: string, name: string) => {
-    const m = b.match(new RegExp(`--${name}: oklch\\(([\\d.]+) 0 0\\)`));
-    assert.ok(m, name);
-    return oklchGray(Number(m[1]));
-  };
-  for (const [selector, theme] of [[":root", THEME_COLORS.light], [".dark", THEME_COLORS.dark]] as const) {
-    const b = block(selector);
-    assert.equal(theme.ink, color(b, "foreground"), selector);
-    assert.equal(theme.paper, color(b, "background"), selector);
-    const surfaces = new Set(["background", "card", "accent", "muted"].map((n) => color(b, n)));
-    assert.deepEqual([...theme.surfaces].sort(), [...surfaces].sort(), `${selector}: the page, cards, selected and hovered rows`);
+test("the theme's colors and surfaces are Unicron's tokens", () => {
+  for (const mode of ["light", "dark"] as const) {
+    const map = tokens(mode);
+    const [ground, raised] = [color(map, "--surface-ground"), color(map, "--surface-raised")];
+    const on = (name: string) => [ground, raised].map((back) => hex(over(color(map, name), back)));
+    assert.equal(THEME_COLORS[mode].ink, hex(color(map, "--text-body")), mode);
+    assert.equal(THEME_COLORS[mode].paper, hex(ground), mode);
+    const surfaces = new Set([hex(ground), hex(raised), ...on("--surface-selected")]);
+    assert.deepEqual([...THEME_COLORS[mode].surfaces].sort(), [...surfaces].sort(), `${mode}: the page, cards and selected rows`);
+    // Hovered rows are between the page and a selected row, so they need no entry of their own.
+    const lums = [...surfaces].map(luminance);
+    for (const h of on("--surface-hover")) assert.ok(luminance(h) >= Math.min(...lums) && luminance(h) <= Math.max(...lums), `${mode}: hovered ${h}`);
+    // The Table's rows are the same colors, solid (5% and 8%, where the tokens round to a byte).
+    for (const name of ["hover", "selected"]) {
+      const [row, fill] = [color(map, `--row-${name}`), over(color(map, `--surface-${name}`), ground)];
+      for (const c of ["r", "g", "b"] as const) assert.ok(Math.abs(row[c] - fill[c]) < 1.5 / 255, `${mode} ${name}: ${hex(row)}, not ${hex(fill)}`);
+    }
   }
 });
 
 test("a lone ink must read on every surface previews sit on, not just the page", () => {
-  // Dark theme: #606060 reads on the page (3.1:1) but not on a card or a selected row.
-  assert.ok(contrastRatio("#606060", THEME_COLORS.dark.paper) >= READABLE_CONTRAST);
-  assert.ok(contrastRatio("#606060", "#262626") < READABLE_CONTRAST);
-  const gray = resolveColors({ ink: "#606060", paper: null }, true);
+  // Dark theme: #666666 reads on the page (3.1:1) but not on a card or a selected row.
+  assert.ok(contrastRatio("#666666", THEME_COLORS.dark.paper) >= READABLE_CONTRAST);
+  assert.ok(contrastRatio("#666666", "#2d2d2d") < READABLE_CONTRAST);
+  const gray = resolveColors({ ink: "#666666", paper: null }, true);
   assert.deepEqual([gray.paper, gray.adapted, gray.low], [THEME_COLORS.dark.ink, true, false], "drawn on a paper it reads on");
   assert.ok(gray.contrast >= READABLE_CONTRAST);
   // Light theme: #949494 reads on white, not on a selected row's light gray.
-  assert.ok(contrastRatio("#949494", "#ffffff") >= READABLE_CONTRAST && contrastRatio("#949494", "#f5f5f5") < READABLE_CONTRAST);
+  assert.ok(contrastRatio("#949494", "#ffffff") >= READABLE_CONTRAST && contrastRatio("#949494", "#ededed") < READABLE_CONTRAST);
   assert.equal(resolveColors({ ink: "#949494", paper: null }, false).paper, THEME_COLORS.light.ink);
   // Reads everywhere: no paper, and the contrast shown is the lowest one, on a selected row.
   const white = resolveColors({ ink: "#ffffff", paper: null }, true);
   assert.deepEqual([white.paper, white.adapted], [undefined, false]);
-  assert.equal(white.contrast, contrastRatio("#ffffff", "#262626"));
+  assert.equal(white.contrast, contrastRatio("#ffffff", "#2d2d2d"));
 });
 
 test("the paper drawn is marked dark or light, for color fonts' palettes", () => {

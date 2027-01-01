@@ -1052,18 +1052,17 @@ fn double_clicking_the_title_bar_follows_the_macos_setting() {
 #[test]
 fn the_window_background_matches_the_page_for_each_appearance() {
     assert_eq!(window::background(Theme::Light, true), [0xFF, 0xFF, 0xFF]);
-    assert_eq!(window::background(Theme::Dark, false), [0x0A, 0x0A, 0x0A]);
+    assert_eq!(window::background(Theme::Dark, false), [0x17, 0x17, 0x17]);
     assert_eq!(window::background(Theme::System, true), window::DARK_BACKGROUND);
     assert_eq!(window::background(Theme::System, false), window::LIGHT_BACKGROUND);
 
-    // The dark value is src/index.css's oklch(0.145 0 0): a grey, so linear sRGB is L³ on each
-    // channel, then the sRGB transfer curve.
-    let linear = 0.145f64.powi(3);
-    let encoded = if linear <= 0.003_130_8 { 12.92 * linear } else { 1.055 * linear.powf(1.0 / 2.4) - 0.055 };
-    assert_eq!((encoded * 255.0).round() as u8, window::DARK_BACKGROUND[0]);
-    let css = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/index.css")).unwrap();
-    assert!(css.contains("--background: oklch(1 0 0);"), "light background changed in index.css: update window.rs");
-    assert!(css.contains("--background: oklch(0.145 0 0);"), "dark background changed in index.css: update window.rs");
+    // The page's own colors: src/previewStyle.ts, checked against Unicron's tokens by its test.
+    let page = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/previewStyle.ts")).unwrap();
+    for (mode, [r, g, b]) in [("light", window::LIGHT_BACKGROUND), ("dark", window::DARK_BACKGROUND)] {
+        let paper = format!("paper: \"#{r:02x}{g:02x}{b:02x}\"");
+        let line = page.lines().find(|l| l.trim_start().starts_with(&format!("{mode}: {{ ink:"))).unwrap();
+        assert!(line.contains(&paper), "the {mode} page isn't {paper} in previewStyle.ts: update window.rs");
+    }
 }
 
 // ----------------------------------------------------------------- View and Font menus

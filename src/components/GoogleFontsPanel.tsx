@@ -814,7 +814,7 @@ export function GoogleFontsPanel({
                       data-index={item.index}
                       ref={virtualizer.measureElement}
                       aria-hidden
-                      className="absolute top-0 left-0 flex w-full items-end border-b bg-muted/40 px-4 pb-1.5"
+                      className="absolute top-0 left-0 flex w-full items-end border-b bg-surface-raised px-4 pb-1.5"
                       style={{ transform: `translateY(${item.start}px)`, height: HEADING_HEIGHT }}
                     >
                       <h3 className="text-xs font-medium text-muted-foreground">
@@ -849,7 +849,7 @@ export function GoogleFontsPanel({
                     data-current={active && focused ? "" : undefined}
                     className={cn(
                       "group/row absolute top-0 left-0 flex w-full cursor-default items-center gap-3 border-b px-4 py-2.5",
-                      isSelected ? "bg-accent" : "hover:bg-muted/50",
+                      isSelected ? "bg-surface-selected" : "hover:bg-surface-hover",
                       active && focused && keyboard && "outline-2 -outline-offset-2 outline-ring/60",
                     )}
                     style={{ transform: `translateY(${item.start}px)` }}

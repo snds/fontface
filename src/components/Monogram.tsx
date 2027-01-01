@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 /*
  * A brand-free mark for a source that is an online service: one or two letters ("G" for Google
  * Fonts, "A" for Adobe Fonts; two only to tell apart sources that start with the same letter) in a
- * rounded square, drawn in the app's own type (IBM Plex Sans) on the 24-unit grid Material Symbols
+ * rounded square, drawn in the app's own type (Geist) on the 24-unit grid Material Symbols
  * uses, with the same 2-unit stroke as the outlined icons around it, in the text color. No
  * company's logo: plain letters name the service without borrowing its mark.
  *
@@ -13,12 +13,12 @@ import { cn } from "@/lib/utils";
  * see-through window too.
  */
 
-/** IBM Plex Sans' cap height, as a share of the font size: the letters' baseline is placed so their
+/** Geist's cap height, as a share of the font size: the letters' baseline is placed so their
  *  capitals sit in the middle of the square. */
-const CAP_HEIGHT = 0.698;
+const CAP_HEIGHT = 0.71;
 const LETTER_SIZE = 11;
-/** Two letters share the 14 units inside the stroke: at 8 a wide pair such as "MW" still fits. */
-const TWO_LETTER_SIZE = 8;
+/** Two letters share the 14 units inside the stroke: at 7.75 a wide pair such as "MW" still fits. */
+const TWO_LETTER_SIZE = 7.75;
 
 interface MonogramProps {
   /** 1 or 2 characters. */

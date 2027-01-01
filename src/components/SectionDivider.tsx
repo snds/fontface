@@ -8,7 +8,7 @@ import { openMenuFromKeyboard } from "@/tags/menus";
 
 /** The divider's icon button: a square centred on the line, one size up from the rows' icons. */
 const ICON_BUTTON =
-  "relative flex size-6 shrink-0 items-center justify-center rounded-md leading-none text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground";
+  "relative flex size-6 shrink-0 items-center justify-center rounded-sm leading-none text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground";
 
 /** A menu's lines (sidebar.ts) as items of a dropdown or right-click menu. Their words show, so
  *  they have no tooltips. */

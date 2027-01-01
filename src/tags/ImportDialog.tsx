@@ -297,7 +297,7 @@ export function ImportDialog({
                 key={s.kind}
                 aria-disabled={loading || undefined}
                 onClick={() => !loading && choose(s.kind)}
-                className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-muted aria-disabled:opacity-50"
+                className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-surface-hover aria-disabled:opacity-50"
               >
                 <Icon name={loading && source?.kind === s.kind ? "progress_activity" : s.icon} size={20} className={cn("mt-0.5 text-muted-foreground", loading && source?.kind === s.kind && "animate-spin")} />
                 <span className="flex flex-col gap-0.5">

@@ -72,7 +72,7 @@ const ITEM =
 const ON = "bg-foreground/10 text-foreground";
 /** A choice in a panel: a toggle button with room for its check, so pressing it moves nothing. */
 const CHOICE =
-  "flex h-7 items-center gap-1 rounded-md border px-2 text-xs whitespace-nowrap text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-pressed:border-transparent data-pressed:bg-foreground/10 data-pressed:text-foreground";
+  "flex h-7 items-center gap-1 rounded-sm border px-2 text-xs whitespace-nowrap text-muted-foreground outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-pressed:border-transparent data-pressed:bg-foreground/10 data-pressed:text-foreground";
 
 interface Props {
   /** Your own text for every preview ("" shows each font's name). */
@@ -118,7 +118,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
         aria-label="Preview"
         // About 450px wide; a list area narrower than that scrolls the bar sideways rather than
         // painting it past the edges.
-        className="absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border bg-popover p-1 text-popover-foreground shadow-lg [scrollbar-width:none]"
+        className="absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border bg-popover p-1 text-popover-foreground shadow-popover [scrollbar-width:none]"
         // Keys from a select's list (portaled, but React still passes its events up) aren't the bar's.
         onKeyDown={(e) => {
           if (!e.currentTarget.contains(e.target as Node)) e.preventBaseUIHandler();
@@ -357,7 +357,7 @@ function TextPanel({ panel, text, onText }: { panel: Panel; text: string; onText
                 onText("");
                 inputRef.current?.focus();
               }}
-              className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
+              className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
             >
               <Icon name="close" size={14} />
             </button>

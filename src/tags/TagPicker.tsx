@@ -112,7 +112,7 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
           id={optionId(pos)}
           role="option"
           aria-selected={state === true}
-          className={cn("flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-sm", pos === at && "bg-accent")}
+          className={cn("flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-sm", pos === at && "bg-accent")}
           style={{ paddingLeft: q ? undefined : 8 + node.depth * 14 }}
           onMouseEnter={() => setActive(pos)}
           onClick={() => toggle(node.tag.id)}
@@ -161,7 +161,7 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
               id={optionId(createAt)}
               role="option"
               aria-selected={false}
-              className={cn("flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-sm", at === createAt && "bg-accent")}
+              className={cn("flex h-7 cursor-default items-center gap-2 rounded-sm px-2 text-sm", at === createAt && "bg-accent")}
               onMouseEnter={() => setActive(createAt)}
               onClick={create}
             >

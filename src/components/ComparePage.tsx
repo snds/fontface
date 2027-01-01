@@ -180,7 +180,7 @@ export function ComparePage({ page, faceOf, placeName, previewText, onBack, onCh
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {page.left > 0 && (
-          <p className="mx-6 mt-4 flex items-start gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm" role="note">
+          <p className="mx-6 mt-4 flex items-start gap-2 rounded-lg border bg-surface-raised px-3 py-2 text-sm" role="note">
             <Icon name="info" size={16} className="mt-0.5 text-muted-foreground" />
             <span>
               Compare shows up to {COMPARE_MAX} fonts at once, so {page.left.toLocaleString()} of the fonts you chose {page.left === 1 ? "isn't" : "aren't"} shown. Remove one to make room.

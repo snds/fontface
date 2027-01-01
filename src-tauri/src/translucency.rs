@@ -2,7 +2,7 @@
 //!
 //! The window is see-through behind the page, and the OS draws its own blur there. The page then
 //! decides where it shows (`data-translucent` and `data-translucent-window` on <html>,
-//! src/index.css): the sidebars, and with Whole window, faintly behind the font lists and pages
+//! src/app-extension.css): the sidebars, and with Whole window, faintly behind the font lists and pages
 //! too, under a tint heavy enough to keep text readable. Dialogs, menus, cards and the Table stay
 //! solid. src/translucency.test.ts checks the text contrast that leaves, against a worst-case
 //! desktop.
@@ -403,11 +403,11 @@ mod tests {
     }
 
     #[test]
-    fn index_css_has_see_through_parts_for_each_look() {
-        let css = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/index.css")).unwrap();
+    fn app_extension_css_has_see_through_parts_for_each_look() {
+        let css = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/app-extension.css")).unwrap();
         for look in ["blur", "plain"] {
-            assert!(css.contains(&format!("[data-translucent=\"{look}\"]")), "index.css has no sidebar for the {look} look");
-            assert!(css.contains(&format!("[data-translucent=\"{look}\"][data-translucent-window]")), "index.css has no content for the {look} look");
+            assert!(css.contains(&format!("[data-translucent=\"{look}\"]")), "app-extension.css has no sidebar for the {look} look");
+            assert!(css.contains(&format!("[data-translucent=\"{look}\"][data-translucent-window]")), "app-extension.css has no content for the {look} look");
         }
     }
 }

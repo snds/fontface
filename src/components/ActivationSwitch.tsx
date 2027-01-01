@@ -104,7 +104,7 @@ export function ActivationSwitch({ state, label, busy = false, tabIndex, compact
           // would leave the font page's switches out of the Tab order.
           {...(tabIndex !== undefined && { tabIndex })}
           size={compact ? "sm" : "default"}
-          className={cn("data-checked:bg-active", partial && "data-unchecked:bg-active/40", dim && "data-checked:bg-active/45")}
+          className={cn("data-checked:bg-primary-fill", partial && "data-unchecked:bg-primary-fill/40 dark:data-unchecked:bg-primary-fill/40", dim && "data-checked:bg-primary-fill/45")}
         />
       </Tip>
     </span>

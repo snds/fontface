@@ -426,8 +426,8 @@ function FamilyTree({ treeRef, families, filter, query, focus, checked, onChecke
                 toggle(row);
               },
               className: cn(
-                "absolute inset-x-0 top-0 flex cursor-default items-center gap-2 border-b border-border/50 pr-4 text-sm select-none hover:bg-muted/40",
-                isActive && focused && "bg-muted/60 ring-2 ring-ring/60 ring-inset",
+                "absolute inset-x-0 top-0 flex cursor-default items-center gap-2 border-b border-border/50 pr-4 text-sm select-none hover:bg-surface-hover",
+                isActive && focused && "bg-surface-selected ring-2 ring-ring/60 ring-inset",
                 state !== false && "bg-primary/5",
               ),
             } as const;
@@ -452,7 +452,7 @@ function FamilyTree({ treeRef, families, filter, query, focus, checked, onChecke
                         setActiveKey(row.key);
                         toggleOpen(row.family);
                       }}
-                      className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                      className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     >
                       <Icon name={open ? "expand_more" : "chevron_right"} size={18} />
                     </span>
@@ -562,7 +562,7 @@ function SelectionBar({
       return ok;
     });
   return (
-    <div role="region" aria-label="Selected styles" className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-muted/40 px-4 py-2 text-sm">
+    <div role="region" aria-label="Selected styles" className="flex shrink-0 flex-wrap items-center gap-2 border-t bg-surface-raised px-4 py-2 text-sm">
       <form
         className="flex min-w-0 flex-wrap items-center gap-2"
         onSubmit={(e) => {

@@ -130,14 +130,16 @@ export function variationSettings(values: Readonly<Record<string, number>>): str
 // ------------------------------------------------------------------------------- colors
 
 /**
- * The theme's colors (index.css): its text (`--foreground`) and page (`--background`), and every
- * surface a preview without a paper of its own is drawn on: the page, Tiles' cards (`--card`),
- * and selected or hovered rows and tiles (`--accent`, `--muted`). In the dark theme those are
- * lighter than the page, in the light theme darker.
+ * The theme's colors, from Unicron's tokens: its text (`--text-body`) and page
+ * (`--surface-ground`), and every surface a preview without a paper of its own is drawn on: the
+ * page, Tiles' cards (`--surface-raised`), and a selected row or tile on either
+ * (`--surface-selected`; hovered ones are between). In the dark theme those are lighter than the
+ * page, in the light theme darker. previewStyle.test.ts checks them against the tokens, and
+ * src-tauri's settings_tests.rs checks the window's background against `paper`.
  */
 export const THEME_COLORS = {
-  light: { ink: "#0a0a0a", paper: "#ffffff", surfaces: ["#ffffff", "#f5f5f5"] },
-  dark: { ink: "#fafafa", paper: "#0a0a0a", surfaces: ["#0a0a0a", "#171717", "#262626"] },
+  light: { ink: "#1a1b1e", paper: "#ffffff", surfaces: ["#ffffff", "#ededed"] },
+  dark: { ink: "#ededed", paper: "#171717", surfaces: ["#171717", "#1d1d1d", "#282828", "#2d2d2d"] },
 } as const;
 
 /** "#rrggbb" (any case), or null. */

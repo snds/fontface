@@ -1390,7 +1390,7 @@ export default function App() {
       o.value === "updates" && google.counts.updates > 0 ? (
         <span className="flex items-center gap-1">
           {o.label}
-          <span className="rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground tabular-nums">{google.counts.updates.toLocaleString()}</span>
+          <span className="rounded-full bg-info-fill px-1.5 font-mono text-[11px] text-info-on-fill tabular-nums">{google.counts.updates.toLocaleString()}</span>
         </span>
       ) : (
         o.label
@@ -2080,7 +2080,7 @@ function BrowseButton({ newPurchases, onBrowse }: { newPurchases: number; onBrow
           Browse
         </span>
         {fresh && (
-          <span aria-hidden className="rounded-full bg-primary px-1.5 font-mono text-[11px] text-primary-foreground tabular-nums">
+          <span aria-hidden className="rounded-full bg-info-fill px-1.5 font-mono text-[11px] text-info-on-fill tabular-nums">
             {newPurchases.toLocaleString()}
           </span>
         )}

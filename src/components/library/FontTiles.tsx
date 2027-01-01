@@ -244,7 +244,7 @@ function Tile({ row, actions, id, column, height, previewText, size, busy, locat
       style={{ height }}
       className={cn(
         "group/row flex min-w-0 cursor-default flex-col rounded-lg border px-3 py-3",
-        selected ? "border-primary/30 bg-accent" : "bg-card hover:bg-muted/50",
+        selected ? "border-line-strong bg-surface-selected" : "bg-card hover:bg-surface-hover",
         // Several selected: a stronger edge, since the fill alone is faint.
         selected && actions.selection.keys.size > 1 && "ring-2 ring-primary/70",
         active && actions.ring && "outline-2 outline-offset-2 outline-ring/60",
