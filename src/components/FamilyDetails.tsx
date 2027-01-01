@@ -103,7 +103,6 @@ function One({ target, item, previewText, busy, locations, revealLabel, onActiva
   const [all, setAll] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const stylesId = useId();
-  const placeId = useId();
   const { family, face } = item;
   const preview = usePreviewProfile(face.primary);
   const facts = [plural(family.faces.length, "style", "styles"), onText(family.faces), family.faces.some((f) => f.primary.variable) && "variable"]
@@ -111,7 +110,6 @@ function One({ target, item, previewText, busy, locations, revealLabel, onActiva
     .join(" · ");
   const shown = all ? family.faces : family.faces.slice(0, FEW_STYLES);
   const states = actions?.states(target);
-  const copy = face.primary;
   return (
     <div className="min-h-0 flex-1 overflow-y-auto fade-y">
       <div className="flex flex-col gap-5 p-5">
@@ -131,7 +129,7 @@ function One({ target, item, previewText, busy, locations, revealLabel, onActiva
           />
         </header>
 
-        <FacePreview font={copy} preview={preview} typed={previewText} own="family" size={SAMPLE_SIZE} family={family.name} />
+        <FacePreview font={face.primary} preview={preview} typed={previewText} own="family" size={SAMPLE_SIZE} family={family.name} />
 
         <div className="flex items-center gap-2">
           <Button id={OPEN_ID} size="sm" onClick={() => actions?.run("open", target, { returnTo: OPEN_ID })}>
@@ -184,19 +182,43 @@ function One({ target, item, previewText, busy, locations, revealLabel, onActiva
 
         <TagsSection faces={family.faces} name={family.name} />
 
-        <section aria-labelledby={placeId} className="flex flex-col items-start gap-2">
-          <h3 id={placeId} className="type-label text-text-label">
-            Where it lives
-          </h3>
-          <div className="flex w-full flex-col gap-0.5">
-            <span className="type-ui">{locations.describeCopy(copy)}</span>
-            <span className="selectable type-caption break-all text-text-label">{copy.path}</span>
-            {face.copies.length > 1 && <span className="type-caption text-text-label">{plural(face.copies.length, "copy", "copies")} in all. Show Info lists them.</span>}
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => actions?.run("reveal", target)}>
-            {revealLabel}
-          </Button>
-        </section>
+        <PlaceSection target={target} face={face} locations={locations} revealLabel={revealLabel} />
+      </div>
+    </div>
+  );
+}
+
+/** Where the chosen style's file is, and a button that shows it there. */
+function PlaceSection({ target, face, locations, revealLabel }: { target: FontTarget; face: Face; locations: Locations; revealLabel: string }) {
+  const actions = useFontActions();
+  const id = useId();
+  const copy = face.primary;
+  return (
+    <section aria-labelledby={id} className="flex flex-col items-start gap-2">
+      <h3 id={id} className="type-label text-text-label">
+        Where it lives
+      </h3>
+      <div className="flex w-full flex-col gap-0.5">
+        <span className="type-ui">{locations.describeCopy(copy)}</span>
+        <span className="selectable type-caption break-all text-text-label">{copy.path}</span>
+        {face.copies.length > 1 && <span className="type-caption text-text-label">{plural(face.copies.length, "copy", "copies")} in all. Show Info lists them.</span>}
+      </div>
+      <Button variant="secondary" size="sm" onClick={() => actions?.run("reveal", target)}>
+        {revealLabel}
+      </Button>
+    </section>
+  );
+}
+
+/** The font page's panel: what the page around it doesn't show already, its tags and where the
+ *  chosen style lives. */
+export function PageDetails({ target, locations, revealLabel }: { target: FontTarget; locations: Locations; revealLabel: string }) {
+  const { family, face } = target.items[0];
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto fade-y">
+      <div className="flex flex-col gap-5 p-5">
+        <TagsSection faces={family.faces} name={family.name} />
+        <PlaceSection target={target} face={face} locations={locations} revealLabel={revealLabel} />
       </div>
     </div>
   );

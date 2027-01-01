@@ -319,7 +319,7 @@ export function ImportDialog({
           <div className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1">
             {restoring && preview.tags.length > 0 && (
               <ChoiceGroup
-                look="cards"
+                look="list"
                 label="How to restore"
                 value={mode}
                 options={syncOn ? RESTORE_MODES_WITH_SYNC : RESTORE_MODES}

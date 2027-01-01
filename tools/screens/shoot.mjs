@@ -257,27 +257,43 @@ async function openRowMenu(page) {
   await waitFor(page, `document.querySelector("[role=menu]")`, "the font menu");
 }
 
+async function openFontPage(page) {
+  const name = await familyName(page);
+  await page.click(name.x, name.y, { count: 2 });
+  await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
+}
+
+async function openSettings(page) {
+  // Cmd+, as on a Mac.
+  await page.key(",", "Comma", 188, 4);
+  await waitFor(page, `document.getElementById("settings-search")`, "Settings");
+}
+
 /** Each screen: its name, the library layout it starts from, and what opens it. */
 const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
   { name: "library-table", layout: "table" },
+  { name: "font-page", layout: "rows", open: openFontPage },
   {
-    name: "font-page",
+    name: "characters",
     layout: "rows",
     async open(page) {
-      const name = await familyName(page);
-      await page.click(name.x, name.y, { count: 2 });
-      await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
+      await openFontPage(page);
+      const tab = await find(page, "[role=tab]", "Characters");
+      await page.click(tab.x, tab.y);
+      await waitFor(page, `document.querySelector("button[data-cell]")`, "the characters");
     },
   },
+  { name: "settings", layout: "rows", open: openSettings },
   {
-    name: "settings",
+    name: "settings-activation",
     layout: "rows",
     async open(page) {
-      // Cmd+, as on a Mac.
-      await page.key(",", "Comma", 188, 4);
-      await waitFor(page, `document.getElementById("settings-search")`, "Settings");
+      await openSettings(page);
+      const section = await find(page, "nav[aria-label=Settings] button", "Activation");
+      await page.click(section.x, section.y);
+      await waitFor(page, `document.querySelector("nav[aria-label=Settings] [aria-current=page]")?.textContent.includes("Activation")`, "Activation");
     },
   },
   { name: "menu", layout: "rows", open: openRowMenu },

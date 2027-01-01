@@ -65,8 +65,7 @@ export function BlockSelect({
         >
           {label ? (
             <>
-              <span className="shrink-0 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Blocks</span>
-              <span className="min-w-0 truncate">{label.first}</span>
+              <span className="min-w-0 fade-truncate">{label.first}</span>
               {label.more > 0 && (
                 <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-info-fill px-1.5 text-[11px] font-medium text-info-on-fill tabular-nums">
                   {moreText(label.more)}
@@ -129,8 +128,8 @@ function BlockItem({ value, name, count }: { value: string; name: string; count:
           <Icon name="checkmark" size={13} />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      <span aria-hidden className="shrink-0 pl-3 font-mono text-xs text-muted-foreground tabular-nums">
+      <span className="min-w-0 flex-1 fade-truncate">{name}</span>
+      <span aria-hidden className="shrink-0 pl-3 type-caption text-text-label tabular-nums">
         {n}
       </span>
     </SelectPrimitive.Item>

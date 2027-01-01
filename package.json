@@ -15,7 +15,7 @@
     "ds:patterns": "dsa patterns",
     "ds:ratchet": "dsa ratchet",
     "screens": "node tools/screens/shoot.mjs",
-    "unicron:css": "unicron-sources src/unicron.css badge button checkbox dialog dropdown-menu empty icon input kbd popover scroll-area select sonner spinner switch tabs"
+    "unicron:css": "unicron-sources src/unicron.css badge button checkbox dialog dropdown-menu empty icon input kbd popover radio-group scroll-area segmented-toggle select sonner spinner switch tabs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

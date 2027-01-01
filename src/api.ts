@@ -816,6 +816,8 @@ export const api = {
   /** At most 64 ids per call. */
   previewProfiles: (ids: number[]) => invoke<PreviewAnswer[]>("preview_profiles", { ids }),
   fontCharacters: (fontId: number) => invoke<FontCharacters>("font_characters", { fontId }),
+  /** A character's Unicode name, in capitals; null for one the standard doesn't name. */
+  characterName: (code: number) => invoke<string | null>("character_name", { code }),
   /** The font page's OpenType features, named styles, embedding, more names and languages, read
    *  from the file (never an online-only or Creative Cloud one), and when it was last turned on. */
   fontFacts: (fontId: number) => invoke<FactsAnswer>("font_facts", { fontId }),

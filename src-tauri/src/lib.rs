@@ -324,6 +324,7 @@ pub fn run() {
             commands::get_font,
             commands::preview_profiles,
             commands::font_characters,
+            commands::character_name,
             commands::font_facts,
             commands::set_activation,
             commands::reveal_font,

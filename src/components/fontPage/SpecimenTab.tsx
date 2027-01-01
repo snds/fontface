@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { ActivationMode } from "@/api";
+import type { ActivationMode, Axis, FontSummary } from "@/api";
 import type { VariationAt } from "@/axisField";
 import { activationIds, type Face, type Family } from "@/library";
 import { faceName, useFontFace } from "@/fontLoader";
@@ -7,6 +7,7 @@ import { ROW_HEIGHT } from "@/previewFit";
 import { isSampleKind, usePreviewProfile } from "@/previewProfiles";
 import { cn } from "@/lib/utils";
 import { summarize } from "@/fontState";
+import { weightLines } from "@/specimenWeights";
 import { previewCase, styleCss } from "@/previewStyle";
 import { usePreviewStyle } from "@/components/PreviewStyle";
 import { StateControl } from "@/components/ActivationSwitch";
@@ -14,9 +15,14 @@ import { CopiesBadge, FacePreview, SampleBadge, sampleWhy } from "@/components/F
 import { PreviewText } from "@/components/PreviewText";
 import { createTipHandle, TipHost, type TipHandle } from "@/components/Tip";
 import { joinIds } from "@/tips";
+import { fittingText } from "@/sampleText";
 import { FaceStateMessage, paragraphText, SectionTitle, waterfallText } from "./parts";
 
-const WATERFALL = [12, 16, 24, 36, 48, 72, 96];
+const WATERFALL = [12, 16, 24, 36, 48, 64];
+/** The line at the top, and the weights beside the paragraph. */
+const HERO_SIZE = 104;
+const WEIGHT_SIZE = 28;
+const WEIGHT_WORDS = "Handgloves 0123";
 /** The "All styles" preview size. */
 const STYLE_SIZE = 28;
 /** "All styles" lines this far past the edges of the page's scroll area load their font, so
@@ -28,6 +34,8 @@ interface Props {
   /** The chosen style. */
   face: Face;
   previewText: string;
+  /** The chosen style's axes, once read: a variable style's weights come from its own. */
+  axes: readonly Axis[] | undefined;
   /** font-variation-settings from the Axes tab, for each text size: optical size follows the
    *  size unless it's set by hand, so each waterfall line gets its own. */
   variation: VariationAt;
@@ -46,11 +54,11 @@ interface Props {
 const PARAGRAPH_SIZE = 18;
 
 /**
- * The waterfall and a paragraph in the chosen style, then every style with its own switch. The
- * waterfall and paragraph follow the preview bar's preview styling and the OpenType tab's
- * switches; with a paper color, each sits on one sheet of it.
+ * The chosen style, set big; a paragraph beside a few of the family's weights; the waterfall; then
+ * every style with its own switch. All but the last follow the preview bar's preview styling and
+ * the OpenType tab's switches; with a paper color, each sits on one sheet of it.
  */
-export function SpecimenTab({ family, face, previewText, variation, features, slack, lang, busy, onChoose, onActivate }: Props) {
+export function SpecimenTab({ family, face, previewText, axes, variation, features, slack, lang, busy, onChoose, onActivate }: Props) {
   const font = face.primary;
   // The chosen style loads ahead of the "All styles" lines (which may have asked first).
   const state = useFontFace(font, true);
@@ -72,49 +80,44 @@ export function SpecimenTab({ family, face, previewText, variation, features, sl
   const tone = look.colors.paperTone;
   const paragraphSample = paragraph === profile?.familyText && isSampleKind(profile);
   const paragraphShown = previewCase(paragraph, look.options.case, { sample: paragraphSample, missing: profile?.asciiMissing });
+  const weights = weightLines(family.faces, face, axes);
+  const hidden = state === "loading" && "preview-loading";
+  // The typed text, or the family's name (or what the font can draw of it).
+  const hero = previewText || profile?.familyText || font.family;
+  const heroSample = !previewText && isSampleKind(profile);
+  const sheetClass = cn(sheet && "rounded-lg px-4 py-3");
   return (
-    <div className="flex flex-col gap-8 px-6 pt-5 pb-12">
+    <div className="flex max-w-[1040px] flex-col gap-10 px-12 pt-10 pb-14 @max-[720px]/fontpage:px-6">
       <FaceStateMessage state={state} />
-      <section aria-label="Waterfall">
-        <SectionTitle>Waterfall</SectionTitle>
-        <div className={cn(sheet && "rounded-lg px-4 py-3")} style={sheet} data-paper={tone}>
-        {WATERFALL.map((px) => (
-          <div key={px} className="flex items-baseline gap-3 overflow-hidden whitespace-nowrap">
-            <span className={cn("w-6 shrink-0 text-right font-mono text-[10px]", sheet ? "opacity-60" : "text-muted-foreground")}>{px}</span>
-            {/* Never shrunk: a row grows when the font's ink is taller than the line. Hidden only
-                while loading: a face that fails to load draws in the fallback font. */}
-            <PreviewText
-              fontFamily={fontFamily}
-              face={pageFace}
-              text={sample}
-              size={px}
-              ready={state !== "loading"}
-              profile={profile}
-              ownText={!previewText && ownText}
-              typed={!!previewText}
-              sample={sampleOnly}
-              mode="waterfall"
-              features={features}
-              slack={slack}
-              paper={false}
-              lang={lang}
-              className="min-w-0 flex-1"
-              style={{ fontVariationSettings: variation(px) }}
-            />
-          </div>
-        ))}
-        </div>
-      </section>
+      <div className={sheetClass} style={sheet} data-paper={tone}>
+        <p
+          dir="ltr"
+          lang={lang}
+          data-face={pageFace}
+          // The page's heading says the name already.
+          aria-hidden={!previewText || undefined}
+          className={cn("leading-none tracking-[-0.02em] break-words transition-opacity", hidden)}
+          style={{
+            ...styleCss(look.options, look.colors, HERO_SIZE, false),
+            fontFamily,
+            // Smaller where the page is narrow.
+            fontSize: `clamp(56px, 11cqi, ${HERO_SIZE}px)`,
+            fontVariationSettings: variation(HERO_SIZE),
+            fontFeatureSettings: features,
+          }}
+        >
+          {previewCase(hero, look.options.case, { typed: !!previewText, sample: heroSample, missing: profile?.asciiMissing })}
+        </p>
+      </div>
 
-      <section aria-label="Paragraph">
-        <SectionTitle>Paragraph</SectionTitle>
-        <div className={cn(sheet && "rounded-lg px-4 py-3")} style={sheet} data-paper={tone}>
+      <div className={cn("grid gap-10", weights.length > 0 && "grid-cols-2 @max-[720px]/fontpage:grid-cols-1")}>
+        <section aria-label="Paragraph" className={sheetClass} style={sheet} data-paper={tone}>
           <p
             dir="ltr"
             lang={lang}
             data-face={pageFace}
             aria-hidden={paragraphSample ? true : undefined}
-            className={cn("max-w-[68ch] text-lg leading-relaxed break-words transition-opacity", state === "loading" && "preview-loading")}
+            className={cn("max-w-[68ch] text-lg leading-7 break-words transition-opacity", !sheet && "text-text-secondary", hidden)}
             style={{
               ...styleCss(look.options, look.colors, PARAGRAPH_SIZE, false),
               fontFamily,
@@ -124,6 +127,49 @@ export function SpecimenTab({ family, face, previewText, variation, features, sl
           >
             {paragraphShown}
           </p>
+        </section>
+        {weights.length > 0 && (
+          <section aria-label="Weights" className={sheetClass} style={sheet} data-paper={tone}>
+            <ul className="flex flex-col divide-y">
+              {weights.map((w) => (
+                <li key={`${w.face.key}-${w.wght ?? ""}`} className="flex items-baseline gap-4 py-1.5 first:pt-0">
+                  <span className={cn("type-caption w-16 shrink-0 fade-truncate", sheet ? "opacity-70" : "text-text-label")}>{w.name}</span>
+                  <WeightPreview font={w.face.primary} wght={w.wght} variation={variation} features={features} slack={slack} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <section aria-label="Waterfall">
+        <SectionTitle>Waterfall</SectionTitle>
+        <div className={sheetClass} style={sheet} data-paper={tone}>
+          {WATERFALL.map((px) => (
+            <div key={px} className="flex items-baseline gap-4 overflow-hidden whitespace-nowrap">
+              <span className={cn("type-caption w-12 shrink-0 tabular-nums", sheet ? "opacity-70" : "text-text-label")}>{px} px</span>
+              {/* Never shrunk: a row grows when the font's ink is taller than the line. Hidden only
+                  while loading: a face that fails to load draws in the fallback font. */}
+              <PreviewText
+                fontFamily={fontFamily}
+                face={pageFace}
+                text={sample}
+                size={px}
+                ready={state !== "loading"}
+                profile={profile}
+                ownText={!previewText && ownText}
+                typed={!!previewText}
+                sample={sampleOnly}
+                mode="waterfall"
+                features={features}
+                slack={slack}
+                paper={false}
+                lang={lang}
+                className="min-w-0 flex-1"
+                style={{ fontVariationSettings: variation(px) }}
+              />
+            </div>
+          ))}
         </div>
       </section>
 
@@ -147,6 +193,35 @@ export function SpecimenTab({ family, face, previewText, variation, features, sl
         </ul>
       </section>
     </div>
+  );
+}
+
+/** A weight's words. A font that can't draw them shows what it can (sampleText.ts). */
+function WeightPreview({ font, wght, variation, features, slack, lang }: { font: FontSummary; wght?: number; variation: VariationAt } & Pick<Props, "features" | "slack" | "lang">) {
+  const state = useFontFace(font);
+  const { profile } = usePreviewProfile(font);
+  const face = faceName(font);
+  const text = fittingText([WEIGHT_WORDS], profile, font.family);
+  const own = text === profile?.familyText;
+  // The line's own weight over the page's: of two settings for an axis, the last one counts.
+  const settings = wght === undefined ? undefined : [variation(WEIGHT_SIZE), `"wght" ${wght}`].filter(Boolean).join(", ");
+  return (
+    <PreviewText
+      fontFamily={`"${face}"`}
+      face={face}
+      text={text}
+      size={WEIGHT_SIZE}
+      ready={state !== "loading"}
+      profile={profile}
+      ownText={own}
+      sample={own && isSampleKind(profile)}
+      features={features}
+      slack={slack}
+      paper={false}
+      lang={lang}
+      className="min-w-0 flex-1"
+      style={settings ? { fontVariationSettings: settings } : undefined}
+    />
   );
 }
 
@@ -234,9 +309,9 @@ function StyleLine({
           chosen ? "bg-surface-selected" : "hover:bg-surface-hover",
         )}
       >
-        <span className="flex min-w-0 items-center gap-2 text-xs">
-          <span className="truncate font-medium">{label}</span>
-          <span className="shrink-0 font-mono text-muted-foreground">
+        <span className="type-caption flex min-w-0 items-center gap-2">
+          <span className="fade-truncate font-medium">{label}</span>
+          <span className="shrink-0 text-text-label tabular-nums">
             {font.weight}
             {font.italic ? " · italic" : ""}
           </span>

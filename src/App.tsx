@@ -133,7 +133,8 @@ import { temporaryOffMessage } from "@/trayMenu";
 import { useLastView } from "@/settings/lastView";
 import type { SectionId } from "@/settings/parts";
 import { useRestorePrompt } from "@/settings/restorePrompt";
-import { SETTINGS_SEARCH_ID, SettingsScreen } from "@/settings/SettingsView";
+import { SETTINGS_SEARCH_ID } from "@/settings/SettingsNav";
+import { SettingsScreen } from "@/settings/SettingsView";
 import { applyTheme, useDarkTheme } from "@/settings/theme";
 import { DEFAULT_SETTINGS, SettingsContext, useSettingsStore } from "@/settings/useSettings";
 import { useSyncEvents } from "@/sync/store";
@@ -1184,8 +1185,14 @@ export default function App() {
   const { layout, groupStyles, sort: savedSort, tableColumns, tableDensity } = settings ?? DEFAULT_SETTINGS;
   const detailsShown = useDetailsShown(layout);
   toggleDetailsRef.current = () => {
-    // Only where the list shows: not over a page, on the catalogs, or with nothing listed.
-    if (pageOpen || googleView || adobePage) return;
+    // A font page has a panel of its own; its button knows which.
+    if (pageOpen) {
+      const button = document.querySelector<HTMLElement>("[data-page-top] [data-details-toggle] button");
+      if (button?.getClientRects().length) button.click();
+      return;
+    }
+    // Else only where the list shows: not on the catalogs, or with nothing listed.
+    if (googleView || adobePage) return;
     // No room for the panel, so its button is hidden too.
     if (!document.querySelector("[data-details-toggle]")?.getClientRects().length) return;
     announce(toggleDetails(layout) ? "Details shown" : "Details hidden");
@@ -2053,6 +2060,8 @@ export default function App() {
                       }}
                       onActivate={(ids, on, scope) => void setActivation(ids, on, undefined, scope)}
                       onReveal={revealFont}
+                      revealLabel={REVEAL_LABEL}
+                      onAnnounce={announce}
                       // Only the page asked gets the count: a covered font page never opens its Tags.
                       tagsAsk={tagsAsk.page === page.id ? tagsAsk.n : undefined}
                     />

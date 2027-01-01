@@ -23,6 +23,7 @@ import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { createTipHandle, CutShort, TipHost } from "@/components/Tip";
@@ -47,14 +48,22 @@ const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle:
 
 type Flag = { [K in keyof AppSettings]: AppSettings[K] extends boolean ? K : never }[keyof AppSettings];
 
-/** "12 font files are on, and 3 more are set to come back on." `waiting`: files Fontface keeps
- *  on that macOS doesn't have on right now (e.g. on a drive that isn't connected). */
-function onNow(on: number, waiting: number): string {
-  const now = on === 0 ? "None are on right now" : `${n(on)} font ${on === 1 ? "file is" : "files are"} on`;
-  if (waiting === 0) return `${now}.`;
-  const later = on === 0 ? `${n(waiting)} font ${waiting === 1 ? "file is" : "files are"}` : `${n(waiting)} more ${waiting === 1 ? "is" : "are"}`;
-  return `${now}, ${on === 0 ? "but" : "and"} ${later} set to come back on.`;
+/** What Turn Off All covers, in words: what's on now, then what it leaves and what's waiting. */
+const onNow = (on: number) => (on === 0 ? "No fonts on" : `${n(on)} font ${on === 1 ? "file" : "files"} on`);
+function aboutOnNow(on: number, waiting: number): string {
+  const parts = [on > 0 && "Turned on by Fontface."];
+  if (waiting > 0) parts.push(`${n(waiting)} ${on > 0 ? "more " : ""}${waiting === 1 ? "is" : "are"} set to come back on.`);
+  if (on === 0 && waiting === 0) parts.push("Fontface hasn't turned any on.");
+  parts.push(`Fonts installed with ${OS} stay on.`);
+  return parts.filter(Boolean).join(" ");
 }
+
+/** What happens to fonts turned off while Fontface was closed, and what each choice does. */
+const RESTORE_CHOICES = [
+  { value: "always", label: "Turn them back on", does: "Fontface turns them back on without asking." },
+  { value: "ask", label: "Ask me", does: "Fontface lists them and asks once." },
+  { value: "never", label: "Leave them off", does: "They show as off in Fontface too." },
+];
 
 export interface SectionProps {
   /** The library, for counting the fonts Fontface has turned on. */
@@ -680,7 +689,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: "activation mode temporary persistent permanent permanently session until log out logout restart stay on",
             below: (ids) => (
               <ChoiceGroup
-                look="cards"
+                look="list"
                 labelledBy={ids.label}
                 describedBy={ids.description}
                 value={s.activationMode}
@@ -720,39 +729,38 @@ export function useSections(props: SectionProps): SectionDef[] | null {
           {
             id: "restoreOnLaunch",
             label: "Fonts turned off while Fontface was closed",
-            description: "For example by another app, or by a restart. Fonts turned on until you log out always stay off.",
+            description: `${RESTORE_CHOICES.find((c) => c.value === s.restoreOnLaunch)?.does ?? ""} Fonts turned on until you log out always stay off.`,
             keywords: "restore reactivate launch startup ask turn back on leave off",
-            below: (ids) => (
-              <ChoiceGroup
-                look="cards"
-                labelledBy={ids.label}
-                describedBy={ids.description}
-                value={s.restoreOnLaunch}
-                onChange={(restoreOnLaunch) => update({ restoreOnLaunch })}
-                options={[
-                  { value: "always", label: "Turn them back on", description: "Without asking." },
-                  { value: "ask", label: "Ask me", description: "Fontface lists them and asks once." },
-                  { value: "never", label: "Leave them off", description: "They're shown as off in Fontface too." },
-                ]}
-              />
+            control: (ids) => (
+              <Select value={s.restoreOnLaunch} onValueChange={(v) => v && update({ restoreOnLaunch: v as typeof s.restoreOnLaunch })} items={RESTORE_CHOICES}>
+                <SelectTrigger aria-labelledby={ids.label} aria-describedby={ids.description}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {RESTORE_CHOICES.map((c) => (
+                    <SelectItem key={c.value} value={c.value}>
+                      {c.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             ),
           },
         ],
       },
       {
         id: "everything",
+        title: "Right now",
         rows: [
           {
             id: "turnOffAll",
-            label: "Turn off all fonts Fontface turned on",
-            description:
-              fontsWanted === 0 ? onNow(0, 0) : `${onNow(fontsOn, fontsWaiting)} Fonts installed with ${OS} aren't affected.`,
-            keywords: "deactivate disable everything reset",
+            label: onNow(fontsOn),
+            description: aboutOnNow(fontsOn, fontsWaiting),
+            keywords: "turn off all deactivate disable everything reset active",
             control: (ids) => (
               <ConfirmButton
                 variant="ghost-destructive"
                 label="Turn Off All…"
-                icon="toggle--off"
                 aria-describedby={ids.description}
                 disabled={fontsWanted === 0}
                 // Stays focusable when it disables itself after turning everything off.

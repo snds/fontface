@@ -5,16 +5,11 @@ import { cssText, type CssStyle } from "@/cssExport";
 import { unreadWords } from "@/fontInfo";
 import { copyText } from "@/lib/clipboard";
 import type { FaceState } from "@/fontLoader";
-import type { Face } from "@/library";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
-import { Tip } from "@/components/Tip";
-import { colorVar } from "@/tags/api";
-import { leafOf, useTagIndex } from "@/tags/model";
-import { applyTags } from "@/tags/TagPicker";
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{children}</h2>;
+  return <h2 className="type-label mb-2 text-text-label">{children}</h2>;
 }
 
 // The font page's sample texts, and how a font that can't draw them gets text it can.
@@ -142,63 +137,5 @@ export function CopyCssButton({ onCopy, waiting = false }: { onCopy: () => void;
       <Icon name="copy" size={16} />
       Copy as CSS
     </Button>
-  );
-}
-
-/**
- * The family's tags, each with a remove button (a lock for built-in tags, which are read-only).
- * A tag only some styles have is drawn dashed and says how many; removing it takes it off all of
- * them. Nothing shows when there are none (the header's Tags button adds them).
- */
-export function TagChipsRow({ faces }: { faces: Face[] }) {
-  const index = useTagIndex();
-  const counts = new Map<number, number>();
-  for (const face of faces) for (const id of index.tagsOf(face)) counts.set(id, (counts.get(id) ?? 0) + 1);
-  const tags = index.ordered.filter((n) => counts.has(n.tag.id)).map((n) => n.tag);
-  if (!tags.length) return null;
-  return (
-    <ul className="flex flex-wrap items-center gap-1.5" aria-label="Tags">
-      {tags.map((t) => {
-        const n = counts.get(t.id)!;
-        const partial = n < faces.length;
-        const on = faces.filter((f) => index.tagsOf(f).includes(t.id));
-        return (
-          <li
-            key={t.id}
-            className="inline-flex h-6 items-center gap-1 rounded-full pr-0.5 pl-2 text-xs"
-            style={{
-              background: `color-mix(in oklch, ${colorVar(t.color)} var(--tag-tint), transparent)`,
-              border: partial ? `1px dashed ${colorVar(t.color)}` : undefined,
-            }}
-          >
-            <span className="size-2 rounded-full" style={{ background: colorVar(t.color) }} aria-hidden />
-            {/* The full name always shows. A dashed tag is on only some styles (screen readers
-                hear how many in the name). */}
-            <span>
-              {t.name.includes("/") && <span className="text-muted-foreground">{t.name.slice(0, t.name.lastIndexOf("/") + 1)}</span>}
-              {leafOf(t.name)}
-              {partial && <span className="sr-only">, on {n} of {faces.length} styles</span>}
-            </span>
-            {t.builtin ? (
-              // Built-in tags are read-only: a lock where the remove button would be (not a control),
-              // named by its tooltip.
-              <Tip tip="Built-in, read-only">
-                <span className="flex size-5 items-center justify-center text-muted-foreground">
-                  <Icon name="locked" size={12} />
-                  <span className="sr-only">Built-in, read-only</span>
-                </span>
-              </Tip>
-            ) : (
-              // An icon: its tooltip is its name (which, for screen readers, also names the tag).
-              <Tip tip="Remove tag">
-                <Button variant="ghost" size="icon-xs" className="size-5 rounded-full" aria-label={`Remove tag ${t.name}`} onClick={() => applyTags([t.id], on, false)}>
-                  <Icon name="close" className="size-3.5" />
-                </Button>
-              </Tip>
-            )}
-          </li>
-        );
-      })}
-    </ul>
   );
 }

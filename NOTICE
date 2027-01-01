@@ -12,3 +12,4 @@ The app bundles these, installed as packages under their own licences:
 - Geist and Geist Mono, through @fontsource-variable (SIL Open Font License 1.1)
 - Google Material Symbols, drawn by @unicron/ui and in src/appIcons.ts (Apache License 2.0)
 - Base UI (MIT License)
+- Unicode character names, through the unicode_names2 crate (MIT or Apache License 2.0; names under the Unicode License)

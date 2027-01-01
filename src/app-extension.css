@@ -104,3 +104,8 @@
 [data-slot="checkbox"] {
   border-radius: 4px;
 }
+
+/* A caption wraps by balancing its lines, which also undoes the one line `fade-truncate` keeps. */
+.type-caption.fade-truncate {
+  text-wrap: nowrap;
+}
