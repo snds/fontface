@@ -6,8 +6,8 @@ import { faceAddedAt } from "@/familyFacts";
 import { EMBEDDING_NOTE, embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, unreadWords, webAddress } from "@/fontInfo";
 import { copyWords, stateDetails, stateWords, summarize } from "@/fontState";
 import { WEIGHT_NAMES, type Face } from "@/library";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 import { useStateWording } from "@/components/ActivationSwitch";
 import { characterSetLine, type CharactersState } from "@/components/CharacterGrid";
@@ -62,7 +62,7 @@ function WebLink({ raw }: { raw: string }) {
           aria-label={`Open in browser: ${href}`}
           onClick={() => openUrl(href).catch((e) => toast.error("Couldn't open that address", { description: String(e) }))}
         >
-          <Icon name="open_in_new" size={14} />
+          <Icon name="launch" size={14} />
         </Button>
       </Tip>
     </span>
@@ -156,7 +156,7 @@ export function InfoTab({ face, detail, characters, profile, locations, onReveal
       "More details",
       unread && (
         <span className="flex items-start gap-1.5">
-          <Icon name={answer?.unread === "cloud" ? "cloud_download" : "info"} size={16} className="mt-0.5 text-muted-foreground" />
+          <Icon name={answer?.unread === "cloud" ? "cloud--download" : "information"} size={16} className="mt-0.5 text-muted-foreground" />
           <span>
             <span className="font-medium">{unread.title}.</span> {unread.text}{" "}
             <Button variant="link" size="sm" className="h-auto p-0" onClick={retry}>
@@ -204,7 +204,7 @@ export function InfoTab({ face, detail, characters, profile, locations, onReveal
                   <span className="truncate">{locations.describeCopy(c)}</span>
                   {face.copies.length > 1 && (
                     <span className={cn("flex shrink-0 items-center gap-1", c.osActive ? "text-primary-text" : "text-muted-foreground")}>
-                      <Icon name={c.osActive ? "check_circle" : "radio_button_unchecked"} size={14} filled={c.osActive} />
+                      <Icon name={c.osActive ? "checkmark--filled" : "radio-button"} size={14} />
                       {copyWords(c, wording)}
                     </span>
                   )}
@@ -215,7 +215,7 @@ export function InfoTab({ face, detail, characters, profile, locations, onReveal
                 </div>
               </div>
               <Button variant="outline" size="sm" onClick={() => onReveal(c.id)} aria-label={face.copies.length > 1 ? `${REVEAL_LABEL}: ${c.path}` : undefined}>
-                <Icon name="folder_open" size={16} />
+                <Icon name="folder--open" size={16} />
                 {REVEAL_LABEL}
               </Button>
             </li>
@@ -283,7 +283,7 @@ function FamilyGroupNote({ face }: { face: Face }) {
     <section aria-label="Family group" className="flex flex-col gap-2 rounded-lg border px-3 py-2.5 text-sm">
       {text && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Icon name="account_tree" size={16} className="text-muted-foreground" />
+          <Icon name="flow" size={16} className="text-muted-foreground" />
           <span className="min-w-0 flex-1">{text}</span>
           {action && (
             <Button variant="link" size="sm" className="h-auto p-0" onClick={action.run}>
@@ -298,7 +298,7 @@ function FamilyGroupNote({ face }: { face: Face }) {
       )}
       {familyKept && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <Icon name="account_tree" size={16} className="text-muted-foreground" />
+          <Icon name="flow" size={16} className="text-muted-foreground" />
           <span className="min-w-0 flex-1">You chose to keep {face.family} separate: it isn't grouped into another family automatically.</span>
           <Button
             variant="link"

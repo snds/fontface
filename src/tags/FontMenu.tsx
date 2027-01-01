@@ -9,7 +9,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { colorVar } from "./api";
 import { openTagDialog } from "./dialogs";
 import { tagCoverage, type TagIndex } from "./model";
@@ -53,7 +53,7 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
     <>
       <ContextMenuSub>
         <ContextMenuSubTrigger>
-          <Icon name="new_label" size={16} />
+          <Icon name="tag--add" size={16} />
           Add to tag
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className={subContent}>
@@ -76,9 +76,9 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
                   style={{ paddingLeft: 6 + node.depth * 14 }}
                   onClick={() => applyTags([node.tag.id], faces, true)}
                 >
-                  <Icon name="label" size={16} filled style={{ color: colorVar(node.tag.color) }} />
+                  <Icon name="tag--filled" size={16} style={{ color: colorVar(node.tag.color) }} />
                   <span className="flex-1 truncate">{node.label}</span>
-                  {all && <Icon name="check" size={16} aria-label="already added" />}
+                  {all && <Icon name="checkmark" size={16} aria-label="already added" />}
                 </ContextMenuItem>
               );
             }),
@@ -87,7 +87,7 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
       </ContextMenuSub>
       <ContextMenuSub>
         <ContextMenuSubTrigger disabled={!has.length} className={disabledTrigger}>
-          <Icon name="label_off" size={16} />
+          <Icon name="tag--off" size={16} />
           Remove from tag
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className={subContent}>
@@ -95,7 +95,7 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
             const n = count(node.tag.id);
             return (
               <ContextMenuItem key={node.tag.id} onClick={() => applyTags([node.tag.id], faces, false)}>
-                <Icon name="label" size={16} filled style={{ color: colorVar(node.tag.color) }} />
+                <Icon name="tag--filled" size={16} style={{ color: colorVar(node.tag.color) }} />
                 <span className="flex-1 truncate">{pathLabel(node.tag.name)}</span>
                 {n < faces.length && (
                   <span className="font-mono text-[11px] text-muted-foreground tabular-nums" aria-label={`on ${n} of ${faces.length}`}>
@@ -117,7 +117,7 @@ export function TagSubmenus({ faces, index }: { faces: Face[]; index: TagIndex }
                   )
                 }
               >
-                <Icon name="clear_all" size={16} />
+                <Icon name="clear-all" size={16} />
                 Remove all tags
               </ContextMenuItem>
             </>

@@ -15,15 +15,15 @@ export interface SectionInfo {
   /** Its name: what screen readers hear for its group of rows. */
   label: string;
   /** Material Symbols name, drawn outlined on the divider. */
-  icon: string;
+  icon: IconName;
   /** Its open state's id in the sidebar's open-rows store (src/tags/expanded.ts). Sections start
    *  open, so only a collapsed one is remembered. */
   openId: string;
 }
 
 export const SECTIONS: Record<SidebarSection, SectionInfo> = {
-  sources: { label: "Sources", icon: "input", openId: "section:sources" },
-  tags: { label: "Tags", icon: "label", openId: "section:tags" },
+  sources: { label: "Sources", icon: "workspace--import", openId: "section:sources" },
+  tags: { label: "Tags", icon: "tag", openId: "section:tags" },
 };
 
 /** Sections start open. */
@@ -47,6 +47,7 @@ export function dividerLabel(section: SidebarSection, { open, collapsible }: { o
 }
 
 // ------------------------------------------------------------------------------------- counts
+import type { IconName } from "@unicron/ui/icon";
 
 /**
  * Where a row is. Library's rows (All Fonts and the smart entries) and the tag groups' headings
@@ -106,15 +107,15 @@ export interface MenuEntry {
   id: SidebarCommand;
   label: string;
   /** Material Symbols name. */
-  icon: string;
+  icon: IconName;
   disabled?: boolean;
 }
 
 /** A menu: its entries in order, with "-" for a separator. */
 export type MenuLine = MenuEntry | "-";
 
-const NEW_TAG: MenuEntry = { id: "newTag", label: "New Tag…", icon: "new_label" };
-const ADD_FOLDER: MenuEntry = { id: "addFolder", label: "Add Folder…", icon: "create_new_folder" };
+const NEW_TAG: MenuEntry = { id: "newTag", label: "New Tag…", icon: "tag--add" };
+const ADD_FOLDER: MenuEntry = { id: "addFolder", label: "Add Folder…", icon: "folder--add" };
 const IMPORT_TAGS: MenuEntry = { id: "importTags", label: "Import Tags…", icon: "download" };
 
 /** What the sidebar shows, as far as its menus care (Settings › Sidebar). */
@@ -130,7 +131,7 @@ export interface MenuContext {
 export function addMenu({ purchases, tags }: MenuContext): MenuLine[] {
   const make: MenuEntry[] = [...(tags ? [NEW_TAG] : []), ADD_FOLDER];
   const imports: MenuEntry[] = [
-    ...(purchases ? [{ id: "importPurchases", label: "Import Purchased Fonts…", icon: "shopping_bag" } as const] : []),
+    ...(purchases ? [{ id: "importPurchases", label: "Import Purchased Fonts…", icon: "shopping-bag" } as const] : []),
     ...(tags ? [IMPORT_TAGS] : []),
   ];
   return imports.length ? [...make, "-", ...imports] : make;
@@ -139,8 +140,8 @@ export function addMenu({ purchases, tags }: MenuContext): MenuLine[] {
 /** "Collapse Section" or "Expand Section", last in a divider's menu. */
 function toggleEntry(open: boolean): MenuEntry {
   return open
-    ? { id: "toggleSection", label: "Collapse Section", icon: "collapse_content" }
-    : { id: "toggleSection", label: "Expand Section", icon: "expand_content" };
+    ? { id: "toggleSection", label: "Collapse Section", icon: "collapse-all" }
+    : { id: "toggleSection", label: "Expand Section", icon: "expand-all" };
 }
 
 export interface DividerMenuContext {
@@ -159,13 +160,13 @@ export function dividerMenu(section: SidebarSection, ctx: DividerMenuContext): M
   const out: MenuLine[] = [
     NEW_TAG,
     IMPORT_TAGS,
-    { id: "exportTags", label: "Export Tags…", icon: "ios_share", disabled: !ctx.anyTags },
+    { id: "exportTags", label: "Export Tags…", icon: "share", disabled: !ctx.anyTags },
   ];
   if (ctx.anyNested) {
     out.push(
       "-",
-      { id: "openAllTags", label: "Open All Tags", icon: "unfold_more" },
-      { id: "closeAllTags", label: "Close All Tags", icon: "unfold_less" },
+      { id: "openAllTags", label: "Open All Tags", icon: "chevron--sort" },
+      { id: "closeAllTags", label: "Close All Tags", icon: "collapse-rows" },
     );
   }
   return out;

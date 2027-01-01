@@ -5,8 +5,8 @@ import { faceName, useFontFace } from "@/fontLoader";
 import { featureSettings, styleCss, type FeatureValues } from "@/previewStyle";
 import { fittingText, PANGRAM } from "@/sampleText";
 import { featureSampleText, groupFeatures, isOn, languageChoices, scriptsLine, type FeatureView, type Toggles } from "@/openType";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -86,7 +86,7 @@ export function OpenTypeTab(props: Props) {
               </label>
               <span className="flex-1" />
               <div className="flex w-40 items-center gap-2">
-                <Icon name="format_size" size={16} className="text-muted-foreground" />
+                <Icon name="text--scale" size={16} className="text-muted-foreground" />
                 {/* Only an icon beside it, so its tooltip is its name. */}
                 <Tip tip="Test text size">
                   <Slider
@@ -124,8 +124,8 @@ export function OpenTypeTab(props: Props) {
               )}
               <CopyCssButton onCopy={onCopyCss} />
               {/* Stays focusable once it has nothing left to undo, so focus doesn't fall out of the page. */}
-              <Button variant="outline" size="sm" disabled={!changed} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={onReset}>
-                <Icon name="restart_alt" size={16} />
+              <Button variant="outline" size="sm" disabled={!changed} focusableWhenDisabled onClick={onReset}>
+                <Icon name="restart" size={16} />
                 Reset
               </Button>
             </div>
@@ -160,7 +160,7 @@ export function OpenTypeTab(props: Props) {
 
           {data.appleFeatures && (
             <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-              <Icon name="info" size={16} className="mt-0.5 shrink-0" />
+              <Icon name="information" size={16} className="mt-0.5 shrink-0" />
               {data.features.length === 0
                 ? "This font keeps its features in Apple's own format (AAT) rather than OpenType, so they can't be switched here. macOS apps that offer typography settings can use them."
                 : "This font also has features in Apple's own format (AAT). Those can't be switched here, but macOS apps that offer typography settings can use them."}

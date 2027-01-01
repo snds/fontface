@@ -1,9 +1,9 @@
 import { useId, useRef } from "react";
 import type { LibraryLayout, SortKey, SortOrder, TableColumnSetting, TableDensity } from "@/api";
 import { IS_MAC } from "@/components/TitleBar";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Checkbox } from "@unicron/ui/checkbox";
+import { Icon } from "@unicron/ui/icon";
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -84,7 +84,7 @@ export function LayoutSwitch({
                 off && "opacity-40 hover:text-muted-foreground",
               )}
             >
-              <Icon name={l.icon} size={16} filled={checked} />
+              <Icon name={l.icon} size={16} />
             </button>
           </Tip>
         );
@@ -132,7 +132,7 @@ export function ViewOptions(props: Props) {
     <Popover>
       <Tip tip="View options">
         <PopoverTrigger render={<Button variant="ghost" size="icon-sm" aria-label="View options" />}>
-          <Icon name="tune" size={18} />
+          <Icon name="settings--adjust" size={18} />
         </PopoverTrigger>
       </Tip>
       <PopoverContent align="end" className="max-h-[min(44rem,var(--available-height))] w-[22rem] gap-3.5 overflow-y-auto p-3.5">
@@ -194,7 +194,7 @@ export function ViewOptions(props: Props) {
           onClick={onFamilyGroups}
           aria-describedby={`${id}-families-desc`}
         >
-          <Icon name="account_tree" size={16} />
+          <Icon name="flow" size={16} />
           Family groups…
         </PopoverClose>
         <span id={`${id}-families-desc`} className="-mt-2 text-xs text-muted-foreground">
@@ -225,7 +225,7 @@ export function ViewOptions(props: Props) {
               onClick={() => onSort({ ...sort, desc: !sort.desc })}
               aria-label={`Order: ${directionWords(sort)}. Change to ${other}`}
             >
-              <Icon name={sort.desc ? "arrow_downward" : "arrow_upward"} size={14} />
+              <Icon name={sort.desc ? "arrow--down" : "arrow--up"} size={14} />
               {directionWords(sort)}
             </Button>
           </div>

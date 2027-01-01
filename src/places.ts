@@ -1,3 +1,4 @@
+import type { IconName } from "@unicron/ui/icon";
 import type { Folder, ServiceInfo, SidebarSections } from "./api";
 import type { LibraryView, SmartKind } from "./library";
 
@@ -21,17 +22,17 @@ export interface SmartEntry {
   kind: SmartKind;
   label: string;
   /** Material Symbols name. */
-  icon: string;
+  icon: IconName;
   /** Its Settings › Sidebar switch. All Fonts has none: it always shows. */
   setting?: "yours" | "recent" | "active" | "untagged";
 }
 
 export const SMART_ENTRIES: readonly SmartEntry[] = [
-  { kind: "all", label: "All Fonts", icon: "font_download" },
-  { kind: "yours", label: "Your Fonts", icon: "person", setting: "yours" },
-  { kind: "recent", label: "Recently Added", icon: "schedule", setting: "recent" },
-  { kind: "active", label: "Active", icon: "toggle_on", setting: "active" },
-  { kind: "untagged", label: "Not Tagged", icon: "label_off", setting: "untagged" },
+  { kind: "all", label: "All Fonts", icon: "font" },
+  { kind: "yours", label: "Your Fonts", icon: "user", setting: "yours" },
+  { kind: "recent", label: "Recently Added", icon: "time", setting: "recent" },
+  { kind: "active", label: "Active", icon: "toggle--on", setting: "active" },
+  { kind: "untagged", label: "Not Tagged", icon: "tag--off", setting: "untagged" },
 ];
 
 /** The smart entries the sidebar shows (Settings › Sidebar). All Fonts is always there. */

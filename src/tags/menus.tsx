@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
 import { useStateWording } from "@/components/ActivationSwitch";
 import { CONTEXT, type Kit } from "@/components/Tip";
 import type { ActivationMode } from "@/api";
@@ -21,7 +21,7 @@ import { switchTag } from "./switching";
  */
 
 /** A menu item for one of a tag's actions (tagActions.ts says if it can run, and its words). */
-function ActionItem({ kit, state, icon, onClick, variant }: { kit: Kit; state: TagActionState; icon: string; onClick: (e: React.MouseEvent) => void; variant?: "destructive" }) {
+function ActionItem({ kit, state, icon, onClick, variant }: { kit: Kit; state: TagActionState; icon: IconName; onClick: (e: React.MouseEvent) => void; variant?: "destructive" }) {
   const { Item } = kit;
   return (
     <Item disabled={!state.enabled} variant={variant} onClick={onClick}>
@@ -107,14 +107,14 @@ function MoveSub({ kit, tag, state }: { kit: Kit; tag: Tag; state: TagActionStat
   return (
     <Sub>
       <SubTrigger disabled={!state.enabled}>
-        <Icon name="drive_file_move" size={16} />
+        <Icon name="folder--move-to" size={16} />
         {state.label}
       </SubTrigger>
       <SubContent className="max-h-[min(26rem,var(--available-height))] min-w-48 overflow-y-auto">
         {parent && (
           <>
             <Item onClick={() => moveTag(tag, null, { builtinHidden, follow: true })}>
-              <Icon name="vertical_align_top" size={16} />
+              <Icon name="move-to-top" size={16} />
               Top level
             </Item>
             {places.length > 0 && <Separator />}
@@ -122,7 +122,7 @@ function MoveSub({ kit, tag, state }: { kit: Kit; tag: Tag; state: TagActionStat
         )}
         {places.map((n) => (
           <Item key={n.tag.id} style={{ paddingLeft: 6 + n.depth * 14 }} onClick={() => moveTag(tag, n.tag, { builtinHidden, follow: true })}>
-            <Icon name="label" size={16} filled style={{ color: colorVar(n.tag.color) }} />
+            <Icon name="tag--filled" size={16} style={{ color: colorVar(n.tag.color) }} />
             <span className="truncate">{n.label}</span>
           </Item>
         ))}
@@ -138,7 +138,7 @@ function MoveSub({ kit, tag, state }: { kit: Kit; tag: Tag; state: TagActionStat
  * "Built-in tag, read-only", plus "Make it my tag".
  */
 /** Turning on until logout has the clock the font list's mark uses; turning on to stay, a switch. */
-const modeIcon = (mode: ActivationMode) => (mode === "temporary" ? "timer" : "toggle_on");
+const modeIcon = (mode: ActivationMode) => (mode === "temporary" ? "timer" : "toggle--on");
 
 export function TagMenuItems({ kit, tag, set }: { kit: Kit; tag: Tag; set: readonly Face[] }) {
   const { Separator, Group, Label } = kit;
@@ -155,28 +155,28 @@ export function TagMenuItems({ kit, tag, set }: { kit: Kit; tag: Tag; set: reado
       {locked && (
         <Group>
           <Label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Icon name="lock" size={14} />
+            <Icon name="locked" size={14} />
             Built-in tag, read-only
           </Label>
         </Group>
       )}
       <ActionItem kit={kit} state={turn.turnOn} icon={modeIcon(mode)} onClick={() => void switchTag(tag, set, true, null, wording)} />
       <ActionItem kit={kit} state={turn.turnOnOther} icon={modeIcon(otherMode(mode))} onClick={() => void switchTag(tag, set, true, otherMode(mode), wording)} />
-      <ActionItem kit={kit} state={turn.turnOff} icon="toggle_off" onClick={() => void switchTag(tag, set, false, null, wording)} />
+      <ActionItem kit={kit} state={turn.turnOff} icon="toggle--off" onClick={() => void switchTag(tag, set, false, null, wording)} />
       <Separator />
       {locked && (
         <>
-          <ActionItem kit={kit} state={edit.makeMine} icon="lock_open" onClick={() => moveToGroup(tag, "mine", { builtinHidden, follow: true })} />
+          <ActionItem kit={kit} state={edit.makeMine} icon="unlocked" onClick={() => moveToGroup(tag, "mine", { builtinHidden, follow: true })} />
           <Separator />
         </>
       )}
       <ActionItem kit={kit} state={edit.rename} icon="edit" onClick={() => openTagDialog({ kind: "rename", tag })} />
       <ColorSub kit={kit} value={tag.color} disabled={!edit.color.enabled} onPick={(c) => recolorTag(tag.id, c).catch(failed("change the color"))} />
-      <ActionItem kit={kit} state={edit.newInside} icon="new_label" onClick={() => openTagDialog({ kind: "create", parent: tag })} />
+      <ActionItem kit={kit} state={edit.newInside} icon="tag--add" onClick={() => openTagDialog({ kind: "create", parent: tag })} />
       <MoveSub kit={kit} tag={tag} state={edit.moveTo} />
-      <ActionItem kit={kit} state={edit.export} icon="ios_share" onClick={() => openTagDialog({ kind: "export", tag })} />
+      <ActionItem kit={kit} state={edit.export} icon="share" onClick={() => openTagDialog({ kind: "export", tag })} />
       <Separator />
-      <ActionItem kit={kit} state={edit.delete} icon="delete" variant="destructive" onClick={() => openTagDialog({ kind: "delete", tag })} />
+      <ActionItem kit={kit} state={edit.delete} icon="trash-can" variant="destructive" onClick={() => openTagDialog({ kind: "delete", tag })} />
     </>
   );
 }
@@ -186,7 +186,7 @@ function LocateItem({ onLocate }: { onLocate: () => void }) {
   const { Item } = CONTEXT;
   return (
     <Item onClick={onLocate}>
-      <Icon name="folder_open" size={16} />
+      <Icon name="folder--open" size={16} />
       Locate…
     </Item>
   );
@@ -222,7 +222,7 @@ function LocationItems({
         <>
           <Separator />
           <Item onClick={() => setLocationColor(location, null).catch(failed("reset the color"))}>
-            <Icon name="restart_alt" size={16} />
+            <Icon name="restart" size={16} />
             Use default color ({COLOR_NAMES[defaultColor]})
           </Item>
         </>
@@ -233,7 +233,7 @@ function LocationItems({
 
 /** A command in a source row's menu (Rescan, Show in Finder, Remove from Library…). */
 export interface MenuAction {
-  icon: string;
+  icon: IconName;
   label: string;
   onClick: () => void;
   destructive?: boolean;

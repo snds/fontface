@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { tagsApi, type FileExportFormat, type Tag } from "./api";
@@ -116,7 +116,7 @@ export function ExportDialog({ open, tag, onClose }: { open: boolean; tag?: Tag;
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={run} disabled={working} focusableWhenDisabled className="aria-disabled:opacity-50">
+          <Button onClick={run} disabled={working} focusableWhenDisabled>
             {working ? "Exporting…" : format === "finder" ? "Add Finder tags" : format === "fontBook" ? "Add collections" : "Export…"}
           </Button>
         </DialogFooter>

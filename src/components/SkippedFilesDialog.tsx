@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { SkippedFiles } from "@/api";
 import { skippedEntries } from "@/skippedFiles";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /** What Show Skipped Files… shows: a source's name and its latest scan's counts. */

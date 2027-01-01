@@ -1,3 +1,4 @@
+import type { IconName } from "@unicron/ui/icon";
 import type { ActivationOutcome, FontSummary } from "./api";
 import type { Face } from "./library";
 
@@ -122,13 +123,13 @@ export function markOf(s: StateSummary, { compact = false }: { compact?: boolean
 }
 
 /** Each mark's Material Symbols icon. */
-export const MARK_ICONS: Record<StateMark, string> = {
-  macos: "lock",
-  installed: "lock",
+export const MARK_ICONS: Record<StateMark, IconName> = {
+  macos: "locked",
+  installed: "locked",
   temporary: "timer",
-  waiting: "link_off",
-  elsewhere: "info",
-  partial: "radio_button_partial",
+  waiting: "unlink",
+  elsewhere: "information",
+  partial: "radio-button--partial",
 };
 
 /** The lock's short name, on its badge. */

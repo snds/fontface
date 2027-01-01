@@ -4,9 +4,9 @@ import type { Face, Family } from "@/library";
 import type { FontTarget, TargetItem } from "@/fontActions";
 import { LIBRARY_LIST_ATTR } from "@/focusReturn";
 import { listKeyCommand, type Selection } from "@/selection";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { fontsPayload, pressToDrag } from "@/tags/drag";
 import { isMenuKey, openMenuFromKeyboard } from "@/tags/menus";
@@ -530,14 +530,14 @@ function BulkBar({ faces, rows, target, onClear }: { faces: Face[]; rows: number
       </span>
       {actions && target && (
         <Button id={COMPARE_BUTTON_ID} variant="outline" size="sm" onClick={() => actions.run("compare", target, { returnTo: COMPARE_BUTTON_ID })}>
-          <Icon name="compare" size={16} />
+          <Icon name="compare-fonts" size={16} />
           Compare
         </Button>
       )}
       <Popover>
         {/* ⌘T opens the same tag picker for the selection (as a dialog). */}
         <PopoverTrigger render={<Button variant="outline" size="sm" aria-keyshortcuts={shortcutAria("Mod+T", IS_MAC)} />}>
-          <Icon name="sell" size={16} />
+          <Icon name="tag" size={16} />
           Tags…
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80">
@@ -568,11 +568,11 @@ export function RowTagButton({ rowKey: key, actions, label, tabIndex }: { rowKey
               aria-label={`Tags for ${label}`}
               tabIndex={tabIndex}
               onClick={(e) => e.stopPropagation()}
-              className={open ? "opacity-100" : "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"}
+              className={open ? "size-6 opacity-100" : "size-6 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"}
             />
           }
         >
-          <Icon name="sell" size={16} />
+          <Icon name="tag" size={16} />
         </PopoverTrigger>
       </Tip>
       <PopoverContent align="end" className="w-80" onClick={(e) => e.stopPropagation()}>

@@ -2,8 +2,9 @@ import { createContext, useContext, useRef } from "react";
 import type { ActivationMode } from "@/api";
 import { fontShortcut, markName, SWITCH_TIP, switchScope } from "@/fontActions";
 import { LOCK_LABELS, MARK_ICONS, markOf, stateDetails, switchLook, type LockKind, type StateMark as Mark, type StateSummary, type StateWording } from "@/fontState";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icon";
+import { Badge } from "@unicron/ui/badge";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { Tip, type TipHandle } from "./Tip";
@@ -77,7 +78,7 @@ export function ActivationSwitch({ state, label, busy = false, tabIndex, compact
         if (e.detail > 0) alt.current = e.altKey;
       }}
     >
-      {busy && <Icon name="progress_activity" size={14} className="animate-spin text-muted-foreground" aria-hidden />}
+      {busy && <Spinner aria-hidden className="size-3.5 text-muted-foreground" />}
       {partial && !busy && !compact && (
         // The same count the item's name says ("3 of 12 on"); styles set to turn on have their own mark.
         <MarkTip text={markName("partial", state)} handle={tipHandle}>
@@ -133,7 +134,7 @@ export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; c
   if (!compact) {
     return (
       <Badge variant="secondary" className="gap-1">
-        <Icon name="lock" size={12} />
+        <Icon name="locked" size={12} />
         {LOCK_LABELS[kind]}
       </Badge>
     );
@@ -141,7 +142,7 @@ export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; c
   return (
     <MarkTip text={LOCK_LABELS[kind]} handle={handle}>
       <span className="flex items-center text-muted-foreground">
-        <Icon name="lock" size={14} />
+        <Icon name="locked" size={14} />
         <span className="sr-only">{LOCK_LABELS[kind]}</span>
       </span>
     </MarkTip>

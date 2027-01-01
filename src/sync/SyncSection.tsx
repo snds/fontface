@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { IS_MAC } from "@/components/TitleBar";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { ConfirmButton, describe, SECTION_LIST, TextSetting, type GroupDef, type SectionDef } from "@/settings/parts";
 import { syncApi, type SyncStatus } from "./api";
 import { loadSync, setSyncStatus, useSync } from "./store";
@@ -68,11 +68,10 @@ export function useSyncSection(): SectionDef {
                   variant="outline"
                   disabled={!status}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
                   aria-describedby={ids.description}
                   onClick={() => chooseFolder("Choose a folder to sync through")}
                 >
-                  <Icon name="folder_open" size={16} />
+                  <Icon name="folder--open" size={16} />
                   Choose Folder…
                 </Button>
               ),
@@ -116,7 +115,7 @@ export function useSyncSection(): SectionDef {
           keywords: "sync now status last synced",
           control: (ids) => (
             // While it syncs, the row's label says "Syncing…".
-            <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled className="aria-disabled:opacity-50" aria-describedby={ids.description} onClick={syncNow}>
+            <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled aria-describedby={ids.description} onClick={syncNow}>
               <Icon name="sync" size={16} className={busy || status.syncing ? "animate-spin" : undefined} />
               Sync Now
             </Button>
@@ -133,7 +132,7 @@ export function useSyncSection(): SectionDef {
                 Change…
               </Button>
               <ConfirmButton
-                variant="destructive"
+                variant="ghost-destructive"
                 label="Turn Off Sync…"
                 aria-describedby={ids.description}
                 title="Turn off sync?"
@@ -222,7 +221,7 @@ export function useSyncSection(): SectionDef {
               <ul className="flex flex-col divide-y rounded-lg border bg-background text-sm">
                 {status.devices.map((d) => (
                   <li key={d.id} className="flex items-center gap-3 px-3 py-2">
-                    <Icon name={d.problem ? "error" : "computer"} size={18} className={d.problem ? "text-destructive" : "text-muted-foreground"} />
+                    <Icon name={d.problem ? "warning" : "laptop"} size={18} className={d.problem ? "text-destructive" : "text-muted-foreground"} />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate">
                         {d.name}

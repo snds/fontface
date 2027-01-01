@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { contrastText, isColor, readableOn, type PreviewColors } from "@/previewStyle";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 import { Tip } from "./Tip";
 
@@ -38,7 +38,7 @@ export function colorName(value: string | null, presets: readonly { value: strin
 export function ContrastNote({ colors, inkChosen }: { colors: PreviewColors; inkChosen: boolean }) {
   return (
     <p role="status" className={cn("flex items-start gap-1.5 text-xs", colors.low ? "text-destructive" : "text-muted-foreground")}>
-      {colors.low && <Icon name="warning" size={14} className="mt-px shrink-0" />}
+      {colors.low && <Icon name="warning--alt" size={14} className="mt-px shrink-0" />}
       <span>
         {colors.low
           ? `Hard to read: the contrast is ${contrastText(colors.contrast)}. Pick a darker ink or a lighter paper, or the other way round.`

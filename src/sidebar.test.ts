@@ -83,9 +83,9 @@ test("the dividers' icon-only buttons are named in a word or two", () => {
     }
   }
   assert.notEqual(SECTIONS.sources.openId, SECTIONS.tags.openId);
-  // Plain outlined icons from the app's icon font.
-  assert.match(SECTIONS.sources.icon, /^[a-z_0-9]+$/);
-  assert.match(SECTIONS.tags.icon, /^[a-z_0-9]+$/);
+  // Plain outlined icons: a name ending in --filled would be the solid form.
+  assert.match(SECTIONS.sources.icon, /^(?!.*--filled$)[a-z0-9-]+$/);
+  assert.match(SECTIONS.tags.icon, /^(?!.*--filled$)[a-z0-9-]+$/);
 });
 
 test("the view moving to a source opens a collapsed Sources, so it keeps its row", () => {

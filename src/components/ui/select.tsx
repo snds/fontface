@@ -1,6 +1,6 @@
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
-import { Icon } from "@/components/ui/icon"
+import { Icon } from "@unicron/ui/icon"
 
 const Select = SelectPrimitive.Root
 
@@ -31,7 +31,7 @@ function SelectTrigger({
       {...props}
     >
       {children}
-      <SelectPrimitive.Icon render={<Icon name="unfold_more" size={16} className="pointer-events-none text-muted-foreground" />} />
+      <SelectPrimitive.Icon render={<Icon name="chevron--sort" size={16} className="pointer-events-none text-muted-foreground" />} />
     </SelectPrimitive.Trigger>
   )
 }
@@ -86,7 +86,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
     >
       <SelectPrimitive.ItemText className="flex min-w-0 flex-1 items-center gap-2 whitespace-nowrap">{children}</SelectPrimitive.ItemText>
       <SelectPrimitive.ItemIndicator render={<span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center" />}>
-        <Icon name="check" size={16} />
+        <Icon name="checkmark" size={16} />
       </SelectPrimitive.ItemIndicator>
     </SelectPrimitive.Item>
   )

@@ -2,7 +2,7 @@ import { createContext, Fragment, useContext } from "react";
 import { ACTION_ORDER, shortcutText, type ActionStates, type FontActionId, type FontTarget } from "@/fontActions";
 import { ContextMenuShortcut } from "@/components/ui/context-menu";
 import { DropdownMenuShortcut } from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
 import { SyncFontMenuItems } from "@/sync/SyncFontMenu";
 import { FontMenuLabel, TagSubmenus } from "@/tags/FontMenu";
 import type { TagIndex } from "@/tags/model";
@@ -25,19 +25,19 @@ export interface FontActionsApi {
 export const FontActionsContext = createContext<FontActionsApi | null>(null);
 export const useFontActions = () => useContext(FontActionsContext);
 
-const ICONS: Record<FontActionId, string> = {
-  open: "open_in_full",
-  info: "info",
-  turnOn: "toggle_on",
+const ICONS: Record<FontActionId, IconName> = {
+  open: "maximize",
+  info: "information",
+  turnOn: "toggle--on",
   turnOnOther: "timer",
-  turnOff: "toggle_off",
-  tags: "sell",
-  compare: "compare",
+  turnOff: "toggle--off",
+  tags: "tag",
+  compare: "compare-fonts",
   pair: "join",
-  familyGroup: "account_tree",
-  reveal: "folder_open",
-  copyPostScript: "content_copy",
-  remove: "playlist_remove",
+  familyGroup: "flow",
+  reveal: "folder--open",
+  copyPostScript: "copy",
+  remove: "list--remove",
 };
 
 interface Props {

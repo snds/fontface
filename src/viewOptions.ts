@@ -1,3 +1,4 @@
+import type { IconName } from "@unicron/ui/icon";
 import type { LibraryLayout, SortKey, SortOrder } from "./api";
 
 /**
@@ -11,15 +12,15 @@ export interface LayoutInfo {
   id: LibraryLayout;
   label: string;
   /** Material Symbols name. */
-  icon: string;
+  icon: IconName;
   /** Cmd+1, Cmd+2, Cmd+3 (Ctrl on Windows). */
   digit: "1" | "2" | "3";
 }
 
 export const LAYOUTS: readonly LayoutInfo[] = [
-  { id: "tiles", label: "Tiles", icon: "grid_view", digit: "1" },
-  { id: "rows", label: "Rows", icon: "view_agenda", digit: "2" },
-  { id: "table", label: "Table", icon: "table_rows", digit: "3" },
+  { id: "tiles", label: "Tiles", icon: "grid", digit: "1" },
+  { id: "rows", label: "Rows", icon: "show-data--cards", digit: "2" },
+  { id: "table", label: "Table", icon: "table-rows", digit: "3" },
 ];
 
 export const layoutInfo = (id: LibraryLayout): LayoutInfo => LAYOUTS.find((l) => l.id === id) ?? LAYOUTS[1];

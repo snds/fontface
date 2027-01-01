@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, type AdobeFace, type AdobeStatus } from "@/api";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Badge } from "@unicron/ui/badge";
+import { Button } from "@unicron/ui/button";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { libraryCountText } from "@/footerCounts";
 import { cn } from "@/lib/utils";
 import { ListFrame } from "./FooterRail";
@@ -79,8 +80,8 @@ export function AdobeFontsPanel({ previewText, size, bar, onStatus }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PageHeader icon="cloud" title="Adobe Fonts">
-        <Button variant="outline" size="sm" onClick={load} disabled={loading} focusableWhenDisabled className="aria-disabled:opacity-50">
-          <Icon name="refresh" size={16} className={cn(loading && "animate-spin")} />
+        <Button variant="outline" size="sm" onClick={load} disabled={loading} focusableWhenDisabled>
+          <Icon name="renew" size={16} className={cn(loading && "animate-spin")} />
           Refresh
         </Button>
       </PageHeader>
@@ -93,11 +94,11 @@ export function AdobeFontsPanel({ previewText, size, bar, onStatus }: Props) {
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => open(LINKS.browse)}>
-            <Icon name="open_in_new" size={16} />
+            <Icon name="launch" size={16} />
             Browse Adobe Fonts
           </Button>
           <Button size="sm" variant="outline" onClick={() => open(LINKS.mine)}>
-            <Icon name="open_in_new" size={16} />
+            <Icon name="launch" size={16} />
             My Adobe Fonts
           </Button>
         </div>
@@ -109,23 +110,23 @@ export function AdobeFontsPanel({ previewText, size, bar, onStatus }: Props) {
       >
       {!status ? (
         <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Icon name="progress_activity" size={18} className="animate-spin" />
+          <Spinner aria-hidden className="size-4.5" />
           Checking Creative Cloud…
         </div>
       ) : !status.supported ? (
-        <Empty icon="info" title="Not available on this system yet">
+        <Empty icon="information" title="Not available on this system yet">
           Listing Adobe Fonts is built for macOS first.
         </Empty>
       ) : !status.appInstalled && status.faces.length === 0 ? (
-        <Empty icon="cloud_off" title="Creative Cloud isn't installed">
+        <Empty icon="cloud--offline" title="Creative Cloud isn't installed">
           <p>Install the Creative Cloud desktop app and sign in to use Adobe Fonts. Fonts it turns on will show up here.</p>
           <Button className="mt-3" onClick={() => open(LINKS.app)}>
-            <Icon name="open_in_new" size={16} />
+            <Icon name="launch" size={16} />
             Get Creative Cloud
           </Button>
         </Empty>
       ) : status.faces.length === 0 ? (
-        <Empty icon="font_download_off" title="No Adobe Fonts are turned on">
+        <Empty icon="font--off" title="No Adobe Fonts are turned on">
           Turn fonts on at fonts.adobe.com or in the Creative Cloud app. Fonts added for "Adobe apps only" don't show up
           here, because other apps can't use them.
         </Empty>
@@ -145,12 +146,12 @@ export function AdobeFontsPanel({ previewText, size, bar, onStatus }: Props) {
                   {faces.length} {faces.length === 1 ? "style" : "styles"}
                 </span>
                 <Badge variant="secondary" className="gap-1">
-                  <Icon name="lock" size={12} />
+                  <Icon name="locked" size={12} />
                   Creative Cloud
                 </Badge>
                 {/* Its name says which family, as each row's button reads the same. */}
                 <Button size="xs" variant="ghost" aria-label={`Find ${family} on Adobe Fonts`} onClick={() => open(LINKS.search(family))}>
-                  <Icon name="open_in_new" size={14} />
+                  <Icon name="launch" size={14} />
                   Adobe Fonts
                 </Button>
               </div>
@@ -172,10 +173,10 @@ export function AdobeFontsPanel({ previewText, size, bar, onStatus }: Props) {
   );
 }
 
-function Empty({ icon, title, children }: { icon: string; title: string; children: React.ReactNode }) {
+function Empty({ icon, title, children }: { icon: IconName; title: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-      <Icon name={icon} size={36} weight={300} className="text-muted-foreground" />
+      <Icon name={icon} size={36} className="text-muted-foreground" />
       <h3 className="font-semibold">{title}</h3>
       <div className="max-w-md text-sm text-muted-foreground">{children}</div>
     </div>

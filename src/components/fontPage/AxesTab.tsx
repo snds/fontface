@@ -1,10 +1,10 @@
 import { useId, useRef, useState } from "react";
 import type { Axis, NamedInstance } from "@/api";
 import { commitAxis, currentInstance, discardAxis, opticalSize, OPSZ, pickNamedStyle, typeAxis, type AxisDraft } from "@/axisField";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Button } from "@unicron/ui/button";
+import { Checkbox } from "@unicron/ui/checkbox";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -94,8 +94,8 @@ export function AxesTab({ axes, values, onChange, onSet, instances, facts, retry
         <CopyCssButton onCopy={onCopyCss} waiting={copyWait} />
         {/* Stays focusable once every axis is back at its default, so focus doesn't fall out of
             the page. */}
-        <Button variant="outline" size="sm" disabled={!changed} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={() => onSet({})}>
-          <Icon name="restart_alt" size={16} />
+        <Button variant="outline" size="sm" disabled={!changed} focusableWhenDisabled onClick={() => onSet({})}>
+          <Icon name="restart" size={16} />
           Reset
         </Button>
       </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { CONTEXT, DROPDOWN, Tip, type Kit } from "@/components/Tip";
 import { dividerLabel, SECTIONS, type MenuLine, type SidebarCommand, type SidebarSection } from "@/sidebar";
 import { openMenuFromKeyboard } from "@/tags/menus";
@@ -108,7 +108,7 @@ export function SectionDivider({
             >
               <Icon name={SECTIONS[section].icon} size={18} />
               {/* Beside the square, not in it, so the icon stays centred on the line. */}
-              {!open && <Icon name="chevron_right" size={14} className="absolute left-full" aria-hidden />}
+              {!open && <Icon name="chevron--right" size={14} className="absolute left-full" aria-hidden />}
             </button>
           </Tip>
         ) : (

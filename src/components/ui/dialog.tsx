@@ -2,8 +2,8 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 
-import { Button } from "@/components/ui/button"
-import { Icon } from "@/components/ui/icon"
+import { Button } from "@unicron/ui/button"
+import { Icon } from "@unicron/ui/icon"
 import { DialogDragStrip } from "@/components/TitleBar"
 import { Tip } from "@/components/Tip"
 

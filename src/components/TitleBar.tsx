@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api } from "@/api";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -153,7 +153,7 @@ export interface PageBack {
  * The first row of a page in the main column. It's exactly as tall as the library toolbar and
  * the sidebar's top strip (52px), so they line up into one bar. Longer explanations go below it.
  */
-export function PageHeader({ icon, title, back, children }: { icon: string; title: string; back?: PageBack; children?: React.ReactNode }) {
+export function PageHeader({ icon, title, back, children }: { icon: IconName; title: string; back?: PageBack; children?: React.ReactNode }) {
   const titleBar = useTitleBar();
   return (
     <header className={cn("flex h-13 shrink-0 items-center gap-3 border-b select-none", back ? "pr-4 pl-3" : "px-4")} {...dragRegion(titleBar)}>

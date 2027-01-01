@@ -1,3 +1,4 @@
+import type { IconName } from "@unicron/ui/icon";
 import type { PreviewAlign, PreviewCase, PreviewFeature, PreviewOptions } from "./api.ts";
 
 /**
@@ -31,10 +32,10 @@ export const PREVIEW_FEATURES: readonly { id: PreviewFeature; label: string; val
 
 /** The alignments and cases, in the order the preview bar shows them. Must match the choices
  *  `preview_options` accepts in src-tauri/src/settings.rs. */
-export const PREVIEW_ALIGNS: readonly { id: PreviewAlign; label: string; icon: string }[] = [
-  { id: "left", label: "Left", icon: "format_align_left" },
-  { id: "center", label: "Center", icon: "format_align_center" },
-  { id: "right", label: "Right", icon: "format_align_right" },
+export const PREVIEW_ALIGNS: readonly { id: PreviewAlign; label: string; icon: IconName }[] = [
+  { id: "left", label: "Left", icon: "text--align--left" },
+  { id: "center", label: "Center", icon: "text--align--center" },
+  { id: "right", label: "Right", icon: "text--align--right" },
 ];
 export const PREVIEW_CASES: readonly { id: PreviewCase; label: string; short: string }[] = [
   { id: "asTyped", label: "As typed", short: "As typed" },

@@ -5,9 +5,9 @@ import { isSampleKind, usePreviewProfile } from "@/previewProfiles";
 import { sampleFor } from "@/sampleText";
 import type { Face, Family } from "@/library";
 import type { CompareMode, ComparePageEntry, PagePatch } from "@/nav";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -152,14 +152,14 @@ export function ComparePage({ page, faceOf, placeName, previewText, onBack, onCh
           value={mode}
           onChange={(m) => onChange({ mode: m })}
           options={[
-            { value: "lines", label: <span className="flex items-center gap-1"><Icon name="view_agenda" size={14} />Lines</span> },
-            { value: "columns", label: <span className="flex items-center gap-1"><Icon name="view_column" size={14} />Columns</span> },
+            { value: "lines", label: <span className="flex items-center gap-1"><Icon name="show-data--cards" size={14} />Lines</span> },
+            { value: "columns", label: <span className="flex items-center gap-1"><Icon name="columns" size={14} />Columns</span> },
           ]}
         />
         {/* A tooltip only while its words are hidden. Stays focusable while Compare is full, so
             focus doesn't fall out of the page. */}
         <Tip tip="Add Fonts" hide={!narrow}>
-          <Button ref={addRef} variant="outline" size="sm" disabled={full} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={addFonts}>
+          <Button ref={addRef} variant="outline" size="sm" disabled={full} focusableWhenDisabled onClick={addFonts}>
             <Icon name="add" size={16} />
             <span className="@max-[640px]/pagehead:sr-only">Add Fonts…</span>
           </Button>
@@ -167,7 +167,7 @@ export function ComparePage({ page, faceOf, placeName, previewText, onBack, onCh
       </header>
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-2.5">
         <div className="relative min-w-48 flex-1">
-          <Icon name="text_fields" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
+          <Icon name="text--creation" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Text to compare" placeholder={previewText || COMPARE_TEXT[mode]} value={text} onChange={(e) => setText(e.target.value)} className="pl-8" />
         </div>
         <SizeSlider
@@ -181,7 +181,7 @@ export function ComparePage({ page, faceOf, placeName, previewText, onBack, onCh
       <div className="min-h-0 flex-1 overflow-y-auto">
         {page.left > 0 && (
           <p className="mx-6 mt-4 flex items-start gap-2 rounded-lg border bg-surface-raised px-3 py-2 text-sm" role="note">
-            <Icon name="info" size={16} className="mt-0.5 text-muted-foreground" />
+            <Icon name="information" size={16} className="mt-0.5 text-muted-foreground" />
             <span>
               Compare shows up to {COMPARE_MAX} fonts at once, so {page.left.toLocaleString()} of the fonts you chose {page.left === 1 ? "isn't" : "aren't"} shown. Remove one to make room.
             </span>
@@ -276,11 +276,10 @@ function Lane({
             size="icon-xs"
             disabled={first}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
             aria-label={`Move ${name} ${up}`}
             onClick={() => onMove(-1)}
           >
-            <Icon name={lines ? "arrow_upward" : "arrow_back"} size={16} />
+            <Icon name={lines ? "arrow--up" : "arrow--left"} size={16} />
           </Button>
         </Tip>
         <Tip tip={`Move ${down}`}>
@@ -290,11 +289,10 @@ function Lane({
             size="icon-xs"
             disabled={last}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
             aria-label={`Move ${name} ${down}`}
             onClick={() => onMove(1)}
           >
-            <Icon name={lines ? "arrow_downward" : "arrow_forward"} size={16} />
+            <Icon name={lines ? "arrow--down" : "arrow--right"} size={16} />
           </Button>
         </Tip>
         <Tip tip="Remove from Compare">

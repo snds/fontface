@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { open as openFile } from "@tauri-apps/plugin-dialog";
 import { toast } from "sonner";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@unicron/ui/button";
+import { Checkbox } from "@unicron/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
 import { useSync } from "@/sync/store";
@@ -53,11 +54,11 @@ const RESTORE_MODES_WITH_SYNC = RESTORE_MODES.map((m) =>
 );
 
 /** The sources to import from. Nothing changes until Import. */
-const SOURCES: { kind: ImportSource["kind"]; icon: string; title: string; hint: string }[] = [
-  { kind: "typeface", icon: "backup", title: "Another font manager's backup…", hint: "A tags backup file made by another font manager." },
-  { kind: "fontface", icon: "data_object", title: "Fontface tags file…", hint: "A .json file exported from Fontface." },
-  { kind: "finder", icon: "sell", title: "Finder tags", hint: "Tags you added to font files in Finder." },
-  { kind: "fontBook", icon: "auto_stories", title: "macOS font collections", hint: "Font collections you made on this Mac." },
+const SOURCES: { kind: ImportSource["kind"]; icon: IconName; title: string; hint: string }[] = [
+  { kind: "typeface", icon: "cloud--upload", title: "Another font manager's backup…", hint: "A tags backup file made by another font manager." },
+  { kind: "fontface", icon: "json", title: "Fontface tags file…", hint: "A .json file exported from Fontface." },
+  { kind: "finder", icon: "tag", title: "Finder tags", hint: "Tags you added to font files in Finder." },
+  { kind: "fontBook", icon: "book", title: "macOS font collections", hint: "Font collections you made on this Mac." },
 ];
 
 async function pickSource(kind: ImportSource["kind"]): Promise<ImportSource | null> {
@@ -96,7 +97,7 @@ function MissingFonts({ preview }: { preview: ImportPreview }) {
               {preview.missing.length < total && ` The first ${n(preview.missing.length)} are listed.`}
             </span>
             <Button variant="outline" size="xs" onClick={copy}>
-              <Icon name="content_copy" size={14} />
+              <Icon name="copy" size={14} />
               Copy list
             </Button>
           </div>
@@ -276,12 +277,12 @@ export function ImportDialog({
           <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground" role="status">
             {failed ? (
               <>
-                <Icon name="error" size={18} className="text-destructive" />
+                <Icon name="warning" size={18} className="text-destructive" />
                 Couldn't read this backup. {failed}
               </>
             ) : (
               <>
-                <Icon name="progress_activity" size={18} className="animate-spin" />
+                <Spinner aria-hidden className="size-4.5" />
                 Reading the backup…
               </>
             )}
@@ -299,7 +300,11 @@ export function ImportDialog({
                 onClick={() => !loading && choose(s.kind)}
                 className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-surface-hover aria-disabled:opacity-50"
               >
-                <Icon name={loading && source?.kind === s.kind ? "progress_activity" : s.icon} size={20} className={cn("mt-0.5 text-muted-foreground", loading && source?.kind === s.kind && "animate-spin")} />
+                {loading && source?.kind === s.kind ? (
+                  <Spinner aria-hidden className="mt-0.5 size-5 text-muted-foreground" />
+                ) : (
+                  <Icon name={s.icon} size={20} className="mt-0.5 text-muted-foreground" />
+                )}
                 <span className="flex flex-col gap-0.5">
                   <span className="text-sm font-medium">{s.title}</span>
                   <span className="text-xs text-muted-foreground">{s.hint}</span>
@@ -376,7 +381,7 @@ export function ImportDialog({
                           <td className="p-2 align-top">
                             <label htmlFor={id} className="flex flex-col gap-0.5" style={{ paddingLeft: depthOf(t.name) * 12 }}>
                               <span className="flex items-center gap-1.5">
-                                <Icon name="label" size={14} filled style={{ color: colorVar(t.color) }} />
+                                <Icon name="tag--filled" size={14} style={{ color: colorVar(t.color) }} />
                                 {/* A nested tag shows its last part, under its parent; screen readers hear the full name. */}
                                 <span className="truncate font-medium" aria-hidden={nested || undefined}>
                                   {nested ? leafOf(t.name) : t.name}
@@ -413,7 +418,7 @@ export function ImportDialog({
             {preview.missing.length > 0 && <MissingFonts preview={preview} />}
             {preview.notes.map((note) => (
               <p key={note} className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                <Icon name="info" size={14} className="mt-px" />
+                <Icon name="information" size={14} className="mt-px" />
                 {note}
               </p>
             ))}
@@ -430,7 +435,7 @@ export function ImportDialog({
 
         <DialogFooter>
           {preview && !restoring && (
-            <Button variant="ghost" className="mr-auto aria-disabled:opacity-50" onClick={() => setPreview(null)} disabled={applying} focusableWhenDisabled>
+            <Button variant="ghost" className="mr-auto" onClick={() => setPreview(null)} disabled={applying} focusableWhenDisabled>
               Back
             </Button>
           )}
@@ -443,7 +448,6 @@ export function ImportDialog({
               onClick={apply}
               disabled={!chosen.size || applying || loading}
               focusableWhenDisabled
-              className="aria-disabled:opacity-50"
               aria-describedby={replace && syncOn ? "import-replace-sync" : undefined}
             >
               {applying

@@ -1,11 +1,10 @@
 /* Unicron, the design system Sean's apps share: Tailwind, the tokens, Geist and Geist Mono, and the
-   light and dark rules. `lean` leaves out the classes of Unicron's own components, which the app
-   doesn't use yet. When it does, write this line's file with `npx unicron-sources` instead
-   (Unicron docs/05-consuming.md → A smaller stylesheet). */
-@import "@unicron/ui/styles/lean.css";
+   light and dark rules, with the classes of the Unicron components the app uses. `npm run unicron:css`
+   writes the file. A component left off its list loses its look (Unicron docs/05-consuming.md →
+   A smaller stylesheet). */
+@import "./unicron.css";
 /* Fontface's accent, and the roles only Fontface has. */
 @import "./app-extension.css";
-@import "material-symbols/rounded.css";
 
 @layer base {
   html, body, #root { height: 100%; }

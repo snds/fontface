@@ -58,10 +58,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@unicron/ui/badge";
+import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { StateControl } from "./ActivationSwitch";
@@ -162,7 +163,7 @@ function AlphabetHint({ text }: { text: string }) {
   return (
     <Tip tip={label}>
       <span className="inline-flex shrink-0 items-center text-muted-foreground">
-        <Icon name="privacy_tip" size={14} />
+        <Icon name="privacy" size={14} />
         <span className="sr-only">{label}</span>
       </span>
     </Tip>
@@ -299,7 +300,7 @@ function FamilyInfo({
         )}
         {downloaded && (
           <Badge variant="secondary" className="gap-1">
-            <Icon name="check" size={12} />
+            <Icon name="checkmark" size={12} />
             Downloaded
           </Badge>
         )}
@@ -372,14 +373,14 @@ function RowControls({
           case "working":
             return (
               <span key={extra} className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Icon name="progress_activity" size={14} className="animate-spin" aria-hidden />
+                <Spinner aria-hidden className="size-3.5" />
                 Working…
               </span>
             );
           case "update":
             return (
               <Button key={extra} size="sm" variant="outline" tabIndex={tab} aria-label={`Update ${name}`} onClick={() => commands.update(fam)}>
-                <Icon name="update" size={16} />
+                <Icon name="update-now" size={16} />
                 Update
               </Button>
             );
@@ -388,7 +389,7 @@ function RowControls({
       {plan.hover === "uninstall" && (
         <Tip tip="Uninstall">
           <Button size="icon-sm" variant="ghost" tabIndex={tab} aria-label={`Uninstall ${name}`} className={HOVER_ONLY} onClick={() => commands.uninstall(fam)}>
-            <Icon name="delete" size={16} />
+            <Icon name="trash-can" size={16} />
           </Button>
         </Tip>
       )}
@@ -419,8 +420,8 @@ function RowControls({
         </Button>
       )}
       {plan.main === "working" && (
-        <Button size="sm" variant="outline" disabled focusableWhenDisabled tabIndex={tab} className="aria-disabled:opacity-50" aria-label={`Working on ${name}`}>
-          <Icon name="progress_activity" size={16} className="animate-spin" />
+        <Button size="sm" variant="outline" disabled focusableWhenDisabled tabIndex={tab} aria-label={`Working on ${name}`}>
+          <Spinner aria-hidden className="size-4" />
           Working…
         </Button>
       )}
@@ -763,9 +764,8 @@ export function GoogleFontsPanel({
             onClick={() => !updatingAll && void onUpdateAll(updates)}
             disabled={updatingAll}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
           >
-            <Icon name="update" size={16} className={cn(updatingAll && "animate-spin")} />
+            <Icon name="update-now" size={16} className={cn(updatingAll && "animate-spin")} />
             {updatingAll ? "Updating…" : `Update all · ${updates.length.toLocaleString()}`}
           </Button>
         )}
@@ -777,9 +777,8 @@ export function GoogleFontsPanel({
             onClick={() => !loading && reload(true)}
             disabled={loading}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
           >
-            <Icon name="refresh" size={16} className={cn(loading && "animate-spin")} />
+            <Icon name="renew" size={16} className={cn(loading && "animate-spin")} />
           </Button>
         </Tip>
       </div>
@@ -791,13 +790,13 @@ export function GoogleFontsPanel({
 
       {error && !catalog ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-          <Icon name="cloud_off" size={36} weight={300} className="text-muted-foreground" />
+          <Icon name="cloud--offline" size={36} className="text-muted-foreground" />
           <p className="max-w-sm text-sm text-muted-foreground">Couldn't load the Google Fonts catalog. {error}</p>
           <Button onClick={() => reload(true)}>Try again</Button>
         </div>
       ) : !catalog ? (
         <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Icon name="progress_activity" size={18} className="animate-spin" />
+          <Spinner aria-hidden className="size-4.5" />
           Loading the catalog…
         </div>
       ) : (
@@ -944,7 +943,7 @@ export function GoogleFooterNote({ onlinePreviews, stale }: { onlinePreviews: bo
   if (!words) return null;
   return (
     <span className="flex min-w-0 items-center gap-1">
-      <Icon name="cloud_off" size={13} className="shrink-0" />
+      <Icon name="cloud--offline" size={13} className="shrink-0" />
       <CutShort tip={words} contentClassName="max-w-sm whitespace-normal">
         <span className="truncate">{words}</span>
       </CutShort>

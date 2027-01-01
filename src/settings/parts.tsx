@@ -9,9 +9,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Button } from "@unicron/ui/button";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { cn } from "@/lib/utils";
 
 /** The ids that tie a row's control to its label and description. */
@@ -45,21 +45,21 @@ export interface GroupDef {
 export type SectionId = "general" | "library" | "sidebar" | "activation" | "sync" | "purchases" | "backups" | "about";
 
 /** The sections, in order, as the settings sidebar lists them. */
-export const SECTION_LIST: { id: SectionId; label: string; icon: string }[] = [
-  { id: "general", label: "General", icon: "tune" },
-  { id: "library", label: "Library", icon: "folder_open" },
-  { id: "sidebar", label: "Sidebar", icon: "side_navigation" },
-  { id: "activation", label: "Activation", icon: "toggle_on" },
+export const SECTION_LIST: { id: SectionId; label: string; icon: IconName }[] = [
+  { id: "general", label: "General", icon: "settings--adjust" },
+  { id: "library", label: "Library", icon: "folder--open" },
+  { id: "sidebar", label: "Sidebar", icon: "side-panel" },
+  { id: "activation", label: "Activation", icon: "toggle--on" },
   { id: "sync", label: "Sync", icon: "sync" },
-  { id: "purchases", label: "Purchases", icon: "shopping_bag" },
-  { id: "backups", label: "Backups", icon: "backup" },
-  { id: "about", label: "About", icon: "info" },
+  { id: "purchases", label: "Purchases", icon: "shopping-bag" },
+  { id: "backups", label: "Backups", icon: "cloud--upload" },
+  { id: "about", label: "About", icon: "information" },
 ];
 
 export interface SectionDef {
   id: SectionId;
   label: string;
-  icon: string;
+  icon: IconName;
   /** A sentence under the title, when the section needs one. */
   intro?: string;
   groups: GroupDef[];
@@ -234,12 +234,12 @@ export function ConfirmButton({
   ...props
 }: {
   label: string;
-  icon?: string;
+  icon?: IconName;
   title: string;
   description: React.ReactNode;
   confirm: string;
   disabled?: boolean;
-  variant?: "outline" | "destructive";
+  variant?: "outline" | "ghost-destructive";
   onConfirm: () => void;
 } & Omit<React.ComponentProps<typeof Button>, "onClick" | "variant">) {
   const [open, setOpen] = useState(false);

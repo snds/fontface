@@ -14,7 +14,8 @@
     "ds:scan": "dsa scan",
     "ds:patterns": "dsa patterns",
     "ds:ratchet": "dsa ratchet",
-    "screens": "node tools/screens/shoot.mjs"
+    "screens": "node tools/screens/shoot.mjs",
+    "unicron:css": "unicron-sources src/unicron.css badge button checkbox icon input scroll-area spinner"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -26,7 +27,6 @@
     "@unicron/ui": "file:vendor/unicron/unicron-ui-2.35.0.tgz",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "material-symbols": "^0.48.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "sonner": "^2.0.8",
