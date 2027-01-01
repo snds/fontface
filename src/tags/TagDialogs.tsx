@@ -11,9 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input } from "@unicron/ui/input";
 import type { Tag, TagColor } from "./api";
 import { ColorSwatches } from "./ColorSwatches";
 import { openTagDialog, useTagDialog, type TagDialog } from "./dialogs";
@@ -202,7 +202,7 @@ function NameDialog({
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit" disabled={blocked} focusableWhenDisabled className="aria-disabled:opacity-50">
+            <Button type="submit" disabled={blocked} focusableWhenDisabled>
               {creating ? "Create" : "Rename"}
             </Button>
           </DialogFooter>

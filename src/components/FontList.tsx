@@ -4,10 +4,10 @@ import { addedAt, addedDateText, faceAddedAt } from "@/familyFacts";
 import { stateWords, summarize } from "@/fontState";
 import { activationIds, type Face, type Family } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@unicron/ui/badge";
+import { Button } from "@unicron/ui/button";
 import { ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 import { LocationDots, TagChips } from "@/tags/TagChips";
 import { StateControl, useStateWording } from "./ActivationSwitch";
@@ -187,6 +187,8 @@ function FamilyRow(props: RowProps & { family: Family }) {
             <Button
               variant="ghost"
               size="icon-xs"
+              // 24px, so the button adds no height to the row.
+              className="size-6"
               aria-label={isOpen ? `Collapse ${family.name}` : `Expand ${family.name}`}
               aria-expanded={isOpen}
               tabIndex={tab}
@@ -195,7 +197,7 @@ function FamilyRow(props: RowProps & { family: Family }) {
                 onToggleExpanded(family.id);
               }}
             >
-              <Icon name="chevron_right" size={18} className={cn("transition-transform", isOpen && "rotate-90")} />
+              <Icon name="chevron--right" size={18} className={cn("transition-transform", isOpen && "rotate-90")} />
             </Button>
           </Tip>
         )}

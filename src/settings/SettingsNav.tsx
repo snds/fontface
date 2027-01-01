@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { dragRegion, useTitleBar } from "@/components/TitleBar";
 import { cn } from "@/lib/utils";
 import { SECTION_LIST, type SectionId } from "./parts";
@@ -33,7 +33,7 @@ export function SettingsNav({
       <nav aria-label="Settings" className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2", !titleBar && "pt-3")}>
         {/* Its shortcut shows on it; screen readers hear it from aria-keyshortcuts. */}
         <button className={cn(itemClass(false), "text-muted-foreground hover:text-sidebar-foreground")} aria-keyshortcuts="Escape" onClick={onBack}>
-          <Icon name="arrow_back" size={18} />
+          <Icon name="arrow--left" size={18} />
           <span className="flex-1 truncate">Back to library</span>
           <kbd className="font-mono text-[11px]" aria-hidden>
             esc
@@ -45,7 +45,7 @@ export function SettingsNav({
             const selected = !searching && s.id === current;
             return (
               <button key={s.id} className={itemClass(selected)} aria-current={selected ? "page" : undefined} onClick={() => onSection(s.id)}>
-                <Icon name={s.icon} size={18} filled={selected} className="text-muted-foreground" />
+                <Icon name={s.icon} size={18} className="text-muted-foreground" />
                 <span className="truncate">{s.label}</span>
               </button>
             );

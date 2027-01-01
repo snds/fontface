@@ -1,8 +1,8 @@
 import type { LibraryLayout } from "@/api";
 import type { StatusFilter } from "@/library";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { ChoiceGroup } from "./ChoiceGroup";
-import { Input } from "@/components/ui/input";
+import { Input } from "@unicron/ui/input";
 import { cn } from "@/lib/utils";
 import { Tip } from "./Tip";
 import { dragRegion, useTitleBar } from "./TitleBar";
@@ -90,7 +90,7 @@ export function Toolbar({
               variableOnly ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <Icon name="line_weight" size={16} filled={variableOnly} />
+            <Icon name="line-weight" size={16} />
           </button>
         </Tip>
       </div>

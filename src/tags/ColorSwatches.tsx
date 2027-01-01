@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
 import { COLOR_NAMES, PALETTE, colorVar, type TagColor } from "./api";
@@ -55,7 +55,7 @@ export function ColorSwatches({ value, onChange, label = "Color", defaultColor }
             >
               {/* The page background contrasts with every swatch: white on the light-mode colors,
                   near-black on the dark-mode ones. */}
-              {checked && <Icon name="check" size={14} weight={600} className="text-background" />}
+              {checked && <Icon name="checkmark" size={14} className="text-background" />}
               {!checked && c === defaultColor && <span className="size-1.5 rounded-full bg-background/80" />}
             </button>
           </Tip>

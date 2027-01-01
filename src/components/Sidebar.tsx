@@ -4,10 +4,11 @@ import { INSTALLED_LABEL, SYSTEM_FONTS_ICON, type Family, type LibraryView, type
 import { smartRows, sourceFolders, sourceOf, sourceRows, sourceView, type SourceKey } from "@/places";
 import { addMenu, countClass, countShown, dividerMenu, ROW_ACTIONS_CLASS, SECTION_STARTS_OPEN, SECTIONS, sourceRevealed, stylesSaid, type SidebarCommand } from "@/sidebar";
 import { skippedTotal, sumSkipped } from "@/skippedFiles";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
+import { ScrollArea } from "@unicron/ui/scroll-area";
 import { Monogram } from "@/components/Monogram";
 import { MenuLines, SectionDivider } from "@/components/SectionDivider";
 import { DROPDOWN, Tip } from "@/components/Tip";
@@ -70,7 +71,7 @@ const n = (v: number) => v.toLocaleString();
 const FILE_BROWSER = IS_MAC ? "Finder" : "Explorer";
 
 /** A small icon-only button: `label` is its name, and its tooltip shows the same words. */
-function IconAction({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
+function IconAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
     <Tip tip={label}>
       <Button
@@ -114,7 +115,7 @@ interface RowProps {
   label: string;
   /** Its icon, in the row's text color: a Material Symbols name (outlined), or a service's mark. */
   /** A Material Symbols name, or the letters for a monogram (an online service, Monogram). */
-  icon: string | { letters: string };
+  icon: IconName | { letters: string };
   /** Can't be found: a red icon. */
   missing?: boolean;
   scan?: ScanProgress;
@@ -147,7 +148,7 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
         onClick={onOpen}
       >
         {scan ? (
-          <Icon name="progress_activity" size={18} className="animate-spin text-muted-foreground" />
+          <Spinner aria-hidden className="size-4.5 text-muted-foreground" />
         ) : typeof icon === "string" ? (
           <Icon name={icon} size={18} className={missing ? "text-destructive" : "text-muted-foreground"} />
         ) : (
@@ -232,14 +233,14 @@ export function Sidebar(props: Props) {
     const reachable = list.filter((f) => !f.missing);
     if (!reachable.length) return [];
     const out: MenuAction[] = scanning
-      ? [{ icon: "stop_circle", label: "Stop Scanning", onClick: () => list.filter((f) => scans.has(f.id)).forEach(props.onCancelScan) }]
-      : [{ icon: "refresh", label: "Rescan", onClick: () => reachable.forEach(props.onRescan) }];
+      ? [{ icon: "stop--outline", label: "Stop Scanning", onClick: () => list.filter((f) => scans.has(f.id)).forEach(props.onCancelScan) }]
+      : [{ icon: "renew", label: "Rescan", onClick: () => reachable.forEach(props.onRescan) }];
     if (list.length === 1 && !list[0].missing) {
-      out.push({ icon: "folder_open", label: `Show in ${FILE_BROWSER}`, onClick: () => props.onRevealFolder(list[0]) });
+      out.push({ icon: "folder--open", label: `Show in ${FILE_BROWSER}`, onClick: () => props.onRevealFolder(list[0]) });
     }
     const skipped = sumSkipped(list.map((f) => f.skipped));
     if (skipped && skippedTotal(skipped) > 0) {
-      out.push({ icon: "visibility_off", label: "Show Skipped Files…", onClick: () => props.onShowSkipped(name, skipped) });
+      out.push({ icon: "view--off", label: "Show Skipped Files…", onClick: () => props.onShowSkipped(name, skipped) });
     }
     return out;
   };
@@ -249,9 +250,9 @@ export function Sidebar(props: Props) {
     const reachable = list.filter((f) => !f.missing);
     if (!reachable.length) return undefined;
     return scanning ? (
-      <IconAction icon="stop_circle" label={`Stop scanning ${name}`} onClick={() => list.filter((f) => scans.has(f.id)).forEach(props.onCancelScan)} />
+      <IconAction icon="stop--outline" label={`Stop scanning ${name}`} onClick={() => list.filter((f) => scans.has(f.id)).forEach(props.onCancelScan)} />
     ) : (
-      <IconAction icon="refresh" label={`Rescan ${name}`} onClick={() => reachable.forEach(props.onRescan)} />
+      <IconAction icon="renew" label={`Rescan ${name}`} onClick={() => reachable.forEach(props.onRescan)} />
     );
   };
 
@@ -310,7 +311,7 @@ export function Sidebar(props: Props) {
         >
           <SourceRow
             label={name}
-            icon={google ? { letters: "G" } : "shopping_bag"}
+            icon={google ? { letters: "G" } : "shopping-bag"}
             scan={scan}
             count={folder ? (folderCounts.get(folder.id) ?? 0) : 0}
             badge={!google && newPurchases > 0 ? { text: `${n(newPurchases)} new`, said: `${n(newPurchases)} new ${newPurchases === 1 ? "download" : "downloads"} to review` } : undefined}
@@ -336,7 +337,7 @@ export function Sidebar(props: Props) {
       >
         <SourceRow
           label={folder.label}
-          icon={folder.missing ? "folder_off" : "folder"}
+          icon={folder.missing ? "folder--off" : "folder"}
           missing={folder.missing}
           scan={scan}
           count={folderCounts.get(folder.id) ?? folder.fontCount}
@@ -345,11 +346,11 @@ export function Sidebar(props: Props) {
           actions={
             <>
               {locate ? (
-                <IconAction icon="folder_open" label="Locate folder…" onClick={locate} />
+                <IconAction icon="folder--open" label="Locate folder…" onClick={locate} />
               ) : scan ? (
-                <IconAction icon="stop_circle" label="Stop scanning" onClick={() => props.onCancelScan(folder)} />
+                <IconAction icon="stop--outline" label="Stop scanning" onClick={() => props.onCancelScan(folder)} />
               ) : (
-                <IconAction icon="refresh" label="Rescan folder" onClick={() => props.onRescan(folder)} />
+                <IconAction icon="renew" label="Rescan folder" onClick={() => props.onRescan(folder)} />
               )}
               <IconAction icon="close" label="Remove from library" onClick={() => props.onRemoveFolder(folder)} />
             </>
@@ -413,7 +414,7 @@ export function Sidebar(props: Props) {
             return (
               <div key={folder.id} className="flex flex-col gap-1.5">
                 <div className="flex items-center gap-1.5">
-                  <Icon name="progress_activity" size={14} className="animate-spin text-muted-foreground" />
+                  <Spinner aria-hidden className="size-3.5 text-muted-foreground" />
                   <span className="flex-1 truncate font-medium">{folder.label}</span>
                   <Button variant="ghost" size="xs" onClick={() => props.onCancelScan(folder)}>
                     Cancel
@@ -429,7 +430,7 @@ export function Sidebar(props: Props) {
                 <div className="font-mono text-[11px] text-muted-foreground tabular-nums">{scanStatus(p)}</div>
                 {p.cloud > 0 && (
                   <div className="flex items-start gap-1 text-[11px] text-muted-foreground">
-                    <Icon name="cloud_download" size={14} />
+                    <Icon name="cloud--download" size={14} />
                     <span>
                       {n(p.cloud)} files are online-only and download as they're read. This can take a while.
                     </span>

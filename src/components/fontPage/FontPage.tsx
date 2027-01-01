@@ -3,9 +3,9 @@ import type { ActivationMode, FontPageTab } from "@/api";
 import type { Face, Family } from "@/library";
 import type { FontPageEntry, PagePatch } from "@/nav";
 import { usePreviewProfile } from "@/previewProfiles";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFontCharacters } from "@/components/CharacterGrid";
 import { dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
@@ -75,12 +75,12 @@ function GonePage({ placeName, onBack, headingRef }: { placeName: string; onBack
         </h1>
       </header>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="font_download_off" size={40} weight={300} className="text-muted-foreground" />
+        <Icon name="font--off" size={40} className="text-muted-foreground" />
         <p className="text-sm font-medium">This font isn't in your library anymore.</p>
         <p className="max-w-sm text-sm text-muted-foreground">Its file may have been moved or deleted, or its folder removed from the library.</p>
         {/* Its words are its name, so it has no tooltip; its shortcut is on aria-keyshortcuts. */}
         <Button variant="outline" onClick={onBack} aria-keyshortcuts={shortcutAria(BACK_SHORTCUT, IS_MAC)}>
-          <Icon name="arrow_back" size={16} />
+          <Icon name="arrow--left" size={16} />
           Back to {placeName}
         </Button>
       </div>

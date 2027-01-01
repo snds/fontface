@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ActivationMode } from "@/api";
 import { newTagsAsk, pageTarget, type FontActionId } from "@/fontActions";
 import { activationIds, type Face, type Family } from "@/library";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tip } from "@/components/Tip";
@@ -26,7 +26,7 @@ export function BackButton({ placeName, onBack }: { placeName: string; onBack: (
     // The shortcut goes on aria-keyshortcuts.
     <Tip tip={`Back to ${placeName}`} shortcut={BACK_SHORTCUT}>
       <Button variant="ghost" size="icon-sm" aria-label={`Back to ${placeName}`} onClick={onBack}>
-        <Icon name="arrow_back" size={20} />
+        <Icon name="arrow--left" size={20} />
       </Button>
     </Tip>
   );
@@ -141,7 +141,7 @@ export function FontPageHeader({ family, face, placeName, headingRef, busy, onBa
         {/* A tooltip only while its word is hidden; it puts Cmd+T on aria-keyshortcuts either way. */}
         <Tip tip="Tags" shortcut="Mod+T" hide={tagsOpen || !narrow}>
           <PopoverTrigger render={<Button variant="ghost" size="sm" aria-label={`Tags for ${family.name}`} />}>
-            <Icon name="sell" size={16} />
+            <Icon name="tag" size={16} />
             <span className="@max-[640px]/pagehead:hidden">Tags</span>
           </PopoverTrigger>
         </Tip>
@@ -153,7 +153,7 @@ export function FontPageHeader({ family, face, placeName, headingRef, busy, onBa
         <Tip tip="More" hide={moreOpen}>
           {/* The id is on the trigger, so the tooltip, the menu and the button share it. */}
           <DropdownMenuTrigger id={FONT_PAGE_MORE_ID} render={<Button variant="ghost" size="icon-sm" aria-label="More" />}>
-            <Icon name="more_horiz" size={18} />
+            <Icon name="overflow-menu--horizontal" size={18} />
           </DropdownMenuTrigger>
         </Tip>
         <DropdownMenuContent align="end" className="min-w-56">

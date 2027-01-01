@@ -4,8 +4,8 @@ import type { VariationAt } from "@/axisField";
 import { blockCount, openNewlyPicked, remember, startingBlocks, uniqueBlocks, type BlockInfo } from "@/charBlocks";
 import { blockMemory, setBlockMemory, setClosedGroups, useBlockStore } from "@/charBlocksStore";
 import { faceName, useFontFace } from "@/fontLoader";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { CharacterGrid, type CharactersState } from "@/components/CharacterGrid";
 import { BlockSelect } from "./BlockSelect";
 

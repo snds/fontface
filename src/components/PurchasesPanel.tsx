@@ -13,9 +13,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Badge } from "@unicron/ui/badge";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import {
@@ -197,13 +198,13 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
   if (!status) {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <PageHeader icon="shopping_bag" title="Purchases" back={back} />
+        <PageHeader icon="shopping-bag" title="Purchases" back={back} />
         <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
           {error ? (
             <span>Couldn't load purchases. {error}</span>
           ) : (
             <>
-              <Icon name="progress_activity" size={18} className="animate-spin" />
+              <Spinner aria-hidden className="size-4.5" />
               Loading…
             </>
           )}
@@ -228,13 +229,13 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader icon="shopping_bag" title="Purchases" back={back}>
+      <PageHeader icon="shopping-bag" title="Purchases" back={back}>
         <Button size="sm" variant="outline" onClick={() => pickImport(false)}>
-          <Icon name="upload_file" size={16} />
+          <Icon name="document--import" size={16} />
           Import zip or fonts…
         </Button>
         <Button size="sm" variant="outline" onClick={() => pickImport(true)}>
-          <Icon name="drive_folder_upload" size={16} />
+          <Icon name="folder--upload" size={16} />
           Import folder…
         </Button>
       </PageHeader>
@@ -263,7 +264,6 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
             variant="outline"
             disabled={checkBlocked}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
             onClick={async () => {
               setChecking(true);
               await run(async () => {
@@ -273,7 +273,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
               setChecking(false);
             }}
           >
-            <Icon name="refresh" size={16} className={cn(checking && "animate-spin")} />
+            <Icon name="renew" size={16} className={cn(checking && "animate-spin")} />
             Check now
           </Button>
         </div>
@@ -284,7 +284,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
         )}
         {watchNote && (
           <div role="status" className="flex max-w-2xl flex-wrap items-center gap-x-3 gap-y-2 rounded-sm border bg-surface-raised px-3 py-2 text-xs">
-            <Icon name="lock" size={16} className="text-muted-foreground" />
+            <Icon name="locked" size={16} className="text-muted-foreground" />
             <p className="min-w-0 flex-1 text-pretty">{watchNote}</p>
             {IS_MAC && (
               <Button size="xs" variant="outline" onClick={() => openUrl(PRIVACY_SETTINGS_URL).catch((e) => toast.error(message(e)))}>
@@ -308,7 +308,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                 {/* The folder's name, and its whole path on hover. What's wrong with it is listed below. */}
                 <Tip tip={f.path} contentClassName="max-w-sm break-all">
                   <span className="flex items-center gap-1">
-                    {f.problem && <Icon name="warning" size={14} />}
+                    {f.problem && <Icon name="warning--alt" size={14} />}
                     {fileName(f.path)}
                   </span>
                 </Tip>
@@ -326,7 +326,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                 </Tip>
               </span>
             ))}
-            <Button size="xs" variant="ghost" onClick={addFolder} disabled={settingBusy} focusableWhenDisabled className="aria-disabled:opacity-50">
+            <Button size="xs" variant="ghost" onClick={addFolder} disabled={settingBusy} focusableWhenDisabled>
               <Icon name="add" size={14} />
               Add folder
             </Button>
@@ -365,7 +365,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
             return (
               <div key={find.id} className="flex flex-wrap items-center gap-3 border-b py-2.5 last:border-b-0">
                 <Icon
-                  name={find.isFolder ? "folder" : find.name.toLowerCase().endsWith(".zip") ? "folder_zip" : "font_download"}
+                  name={find.isFolder ? "folder" : find.name.toLowerCase().endsWith(".zip") ? "ZIP" : "font"}
                   size={22}
                   className="text-muted-foreground"
                 />
@@ -415,11 +415,10 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                     size="sm"
                     disabled={busy.has(key) || busy.has(`dir:${older.dir}`) || find.missing}
                     focusableWhenDisabled
-                    className="aria-disabled:opacity-50"
                     aria-label={`Replace ${older.label} with ${find.name}`}
                     onClick={() => run(() => onReplace(find, older.dir))}
                   >
-                    {busy.has(key) ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <Icon name="swap_horiz" size={16} />}
+                    {busy.has(key) ? <Spinner aria-hidden className="size-4" /> : <Icon name="arrows--horizontal" size={16} />}
                     Replace
                   </Button>
                 ) : (
@@ -427,11 +426,10 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                     size="sm"
                     disabled={busy.has(key) || find.missing}
                     focusableWhenDisabled
-                    className="aria-disabled:opacity-50"
                     aria-label={`Add ${find.name} to the library`}
                     onClick={() => run(() => onImport(find, chosen || null))}
                   >
-                    {busy.has(key) ? <Icon name="progress_activity" size={16} className="animate-spin" /> : <Icon name="add" size={16} />}
+                    {busy.has(key) ? <Spinner aria-hidden className="size-4" /> : <Icon name="add" size={16} />}
                     Add to library
                   </Button>
                 )}
@@ -450,7 +448,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
             </h3>
             {reminders.map((item) => (
               <div key={item.dir} className="flex flex-wrap items-center gap-3 border-b py-2.5 last:border-b-0">
-                <Icon name="schedule" size={22} className="text-muted-foreground" />
+                <Icon name="time" size={22} className="text-muted-foreground" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{item.label} may be a trial</div>
                   <p className="text-xs text-muted-foreground">
@@ -463,10 +461,9 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                   variant="outline"
                   disabled={busy.has(`dir:${item.dir}`)}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
                   onClick={() => boughtIt(item)}
                 >
-                  <Icon name="check" size={16} />I bought it
+                  <Icon name="checkmark" size={16} />I bought it
                 </Button>
                 <Button
                   size="sm"
@@ -474,7 +471,6 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                   aria-label={`Remove ${item.label}`}
                   disabled={busy.has(`dir:${item.dir}`) || replacing.has(item.dir)}
                   focusableWhenDisabled
-                  className="aria-disabled:opacity-50"
                   onClick={() => ask({ kind: "remove", item })}
                 >
                   Remove
@@ -490,7 +486,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
           </h3>
           {pendingPaths.map((p) => (
             <div key={p} className="flex items-center gap-2 border-b py-2 text-sm text-muted-foreground" role="status">
-              <Icon name="progress_activity" size={16} className="animate-spin" />
+              <Spinner aria-hidden className="size-4" />
               {newFinds.some((f) => f.path === p && replacing.has(f.replaces)) ? "Updating" : "Adding"} {fileName(p)}…
             </div>
           ))}
@@ -510,12 +506,12 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                     <Button
                       size="xs"
                       variant="ghost"
-                      className="ml-auto aria-disabled:opacity-50"
+                      className="ml-auto"
                       disabled={storeBusy}
                       focusableWhenDisabled
                       onClick={() => ask({ kind: "ended", store: subscription.store, name: storeName })}
                     >
-                      {busy.has(`store:${subscription.store}`) && <Icon name="progress_activity" size={14} className="animate-spin" />}
+                      {busy.has(`store:${subscription.store}`) && <Spinner aria-hidden className="size-3.5" />}
                       My {storeName} subscription ended…
                     </Button>
                   )}
@@ -541,7 +537,7 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                         aria-label={`Show ${item.label} in ${FILE_BROWSER}`}
                         onClick={() => api.purchasesReveal(item.dir).catch((e) => toast.error(message(e)))}
                       >
-                        <Icon name="folder_open" size={14} />
+                        <Icon name="folder--open" size={14} />
                         Show
                       </Button>
                       {item.mayBeTrial && (
@@ -551,10 +547,9 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                           aria-label={`I bought ${item.label}`}
                           disabled={itemBusy}
                           focusableWhenDisabled
-                          className="aria-disabled:opacity-50"
                           onClick={() => boughtIt(item)}
                         >
-                          <Icon name="check" size={14} />I bought it
+                          <Icon name="checkmark" size={14} />I bought it
                         </Button>
                       )}
                       <Button
@@ -563,10 +558,9 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                         aria-label={`Mark ${item.label} as transferred`}
                         disabled={itemBusy}
                         focusableWhenDisabled
-                        className="aria-disabled:opacity-50"
                         onClick={() => ask({ kind: "transferred", item })}
                       >
-                        <Icon name="move_item" size={14} />
+                        <Icon name="move" size={14} />
                         License transferred…
                       </Button>
                       <Button
@@ -575,10 +569,9 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                         aria-label={`Remove ${item.label}`}
                         disabled={itemBusy}
                         focusableWhenDisabled
-                        className="aria-disabled:opacity-50"
                         onClick={() => ask({ kind: "remove", item })}
                       >
-                        <Icon name="delete" size={14} />
+                        <Icon name="trash-can" size={14} />
                         Remove
                       </Button>
                     </div>

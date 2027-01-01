@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import type { Face } from "@/library";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { colorVar, type Tag } from "./api";
 import { canNestIn } from "@/tagActions";
 import { buildIndex, GROUP_LABELS, groupOfTag, leafOf, parentOf, topOf, type TagGroup } from "./model";
@@ -310,9 +310,9 @@ export function DragLayer() {
     >
       <span className="flex items-center gap-1.5 font-medium">
         {payload.kind === "tag" ? (
-          <Icon name="label" size={14} filled style={{ color: colorVar(payload.tag.color) }} />
+          <Icon name="tag--filled" size={14} style={{ color: colorVar(payload.tag.color) }} />
         ) : (
-          <Icon name="font_download" size={14} className="text-muted-foreground" />
+          <Icon name="font" size={14} className="text-muted-foreground" />
         )}
         <span className="truncate">{payload.kind === "tag" ? leafOf(payload.tag.name) : payload.label}</span>
       </span>

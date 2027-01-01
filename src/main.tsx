@@ -1,5 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "./appIcons"; // before the first render
 import App from "./App";
 import { watchTitleBarDoubleClick } from "./components/TitleBar";
 import { initTheme } from "./settings/theme";

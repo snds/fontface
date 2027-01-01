@@ -29,8 +29,8 @@ import {
 } from "@/previewSize";
 import { shortcutAria } from "@/tips";
 import { sizeShortcut } from "@/viewOptions";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -130,7 +130,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
             aria-label="Preview text"
             className={cn(ITEM, typed && ON)}
           >
-            <Icon name="text_fields" size={18} />
+            <Icon name="text--creation" size={18} />
           </Toolbar.Button>
         </Tip>
         <SizeField size={size} onSize={onSize} />
@@ -182,7 +182,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
             aria-label="Underline"
             className={ITEM}
           >
-            <Icon name="format_underlined" size={18} />
+            <Icon name="text--underline" size={18} />
           </Toolbar.Button>
         </Tip>
         <Tip tip="OpenType features" hide={featuresPanel.open}>
@@ -231,7 +231,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
         {/* Greyed out once there's nothing to reset, but still focusable, like the bar's other items. */}
         <Tip tip="Reset preview">
           <Toolbar.Button disabled={plain} aria-label="Reset preview" className={ITEM} onClick={() => !plain && onPreview({ ...DEFAULT_PREVIEW })}>
-            <Icon name="format_clear" size={18} />
+            <Icon name="text--clear-format" size={18} />
           </Toolbar.Button>
         </Tip>
       </Toolbar.Root>
@@ -281,7 +281,7 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
                 }
                 className={cn(CHOICE, "group/choice pr-2.5 pl-1.5")}
               >
-                <Icon name="check" size={14} className="invisible group-data-pressed/choice:visible" />
+                <Icon name="checkmark" size={14} className="invisible group-data-pressed/choice:visible" />
                 {f.label}
               </Toggle>
             ))}
@@ -329,7 +329,7 @@ function TextPanel({ panel, text, onText }: { panel: Panel; text: string; onText
       <PopoverContent side="top" sideOffset={8} initialFocus={inputRef} className="w-80 gap-2 p-2.5">
         <PopoverTitle className="sr-only">Preview text</PopoverTitle>
         <div className="relative">
-          <Icon name="text_fields" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
+          <Icon name="text--creation" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={inputRef}
             value={text}
@@ -471,8 +471,8 @@ function SizeField({ size, onSize }: { size: number; onSize: (size: number) => v
         </span>
         {/* Pointer only (the arrow keys do the same): pressing them keeps focus in the field. */}
         <span className="ml-auto flex flex-col">
-          <Stepper label="Bigger preview" icon="keyboard_arrow_up" onStep={() => step(draft, buttonStep(now, 1))} />
-          <Stepper label="Smaller preview" icon="keyboard_arrow_down" onStep={() => step(draft, buttonStep(now, -1))} />
+          <Stepper label="Bigger preview" icon="chevron--up" onStep={() => step(draft, buttonStep(now, 1))} />
+          <Stepper label="Smaller preview" icon="chevron--down" onStep={() => step(draft, buttonStep(now, -1))} />
         </span>
       </div>
     );
@@ -510,7 +510,7 @@ function SizeField({ size, onSize }: { size: number; onSize: (size: number) => v
   );
 }
 
-function Stepper({ label, icon, onStep }: { label: string; icon: string; onStep: () => void }) {
+function Stepper({ label, icon, onStep }: { label: string; icon: IconName; onStep: () => void }) {
   return (
     <Tip tip={label}>
       <button

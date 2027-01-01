@@ -5,7 +5,7 @@ import { addedAt, addedDateText } from "@/familyFacts";
 import { stateWords, summarize } from "@/fontState";
 import { activationIds, type Family } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@unicron/ui/badge";
 import { ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
 import { LocationDots, TagDots } from "@/tags/TagChips";

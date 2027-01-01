@@ -4,10 +4,10 @@ import type { Face, Family, Library } from "@/library";
 import { autoGroupText, reasonText, squash, type AutoGroup, type AutoSource, type GroupingOptions } from "@/familyGroups";
 import type { GroupsFilter, GroupsPageEntry } from "@/nav";
 import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@/components/ui/autocomplete";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Badge } from "@unicron/ui/badge";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { cn } from "@/lib/utils";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { BackButton, useNarrowerThan } from "@/components/fontPage/PageHeader";
@@ -142,7 +142,6 @@ export function FamilyGroupsPage({ page, library, grouping, placeName, locations
             size="sm"
             disabled={!last}
             focusableWhenDisabled
-            className="aria-disabled:opacity-50"
             onClick={() => void undo()}
             aria-label={last ? `Undo: ${last.label}` : "Undo"}
           >
@@ -201,8 +200,8 @@ function Mark({ state, className }: { state: boolean | "mixed"; className?: stri
         className,
       )}
     >
-      {state === true && <Icon name="check" size={13} weight={600} />}
-      {state === "mixed" && <Icon name="remove" size={13} weight={600} />}
+      {state === true && <Icon name="checkmark" size={13} />}
+      {state === "mixed" && <Icon name="subtract" size={13} />}
     </span>
   );
 }
@@ -454,7 +453,7 @@ function FamilyTree({ treeRef, families, filter, query, focus, checked, onChecke
                       }}
                       className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                     >
-                      <Icon name={open ? "expand_more" : "chevron_right"} size={18} />
+                      <Icon name={open ? "chevron--down" : "chevron--right"} size={18} />
                     </span>
                   </Tip>
                   <Mark state={state} />
@@ -585,16 +584,16 @@ function SelectionBar({
             </AutocompleteList>
           </AutocompleteContent>
         </Autocomplete>
-        <Button type="submit" size="sm" disabled={!target.trim() || busy} focusableWhenDisabled className="aria-disabled:opacity-50">
+        <Button type="submit" size="sm" disabled={!target.trim() || busy} focusableWhenDisabled>
           Apply
         </Button>
       </form>
       <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-      <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={keep}>
+      <Button size="sm" variant="outline" disabled={busy} focusableWhenDisabled onClick={keep}>
         Keep separate
       </Button>
       {mine.faces.length + mine.nameKeys.length > 0 && (
-        <Button size="sm" variant="ghost" disabled={busy} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={clearMine}>
+        <Button size="sm" variant="ghost" disabled={busy} focusableWhenDisabled onClick={clearMine}>
           Clear my choices
         </Button>
       )}
@@ -707,7 +706,7 @@ function AutoCard({ group: g, announce, onDone }: { group: AutoGroup<Family>; an
             <Button
               size="sm"
               variant="ghost"
-              className="ml-auto h-7 aria-disabled:opacity-50"
+              className="ml-auto h-7"
               disabled={busy}
               focusableWhenDisabled
               onClick={() => void keep([src])}
@@ -722,7 +721,7 @@ function AutoCard({ group: g, announce, onDone }: { group: AutoGroup<Family>; an
         <Button
           size="sm"
           variant="outline"
-          className="self-start aria-disabled:opacity-50"
+          className="self-start"
           disabled={busy}
           focusableWhenDisabled
           onClick={() => void keep(g.sources)}

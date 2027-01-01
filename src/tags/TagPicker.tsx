@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Face } from "@/library";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { cn } from "@/lib/utils";
 import { colorVar } from "./api";
 import { fold, tagCoverage, useTagIndex, type TagNode } from "./model";
@@ -117,7 +117,7 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
           onMouseEnter={() => setActive(pos)}
           onClick={() => toggle(node.tag.id)}
         >
-          <Icon name="label" size={16} filled style={{ color: colorVar(node.tag.color) }} />
+          <Icon name="tag--filled" size={16} style={{ color: colorVar(node.tag.color) }} />
           <span className="flex-1 truncate">
             {q ? node.tag.name : node.label}
             {state === "mixed" && <span className="sr-only">, on {n} of {faces.length} styles</span>}
@@ -128,9 +128,8 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
             </span>
           )}
           <Icon
-            name={state === true ? "check_box" : state === "mixed" ? "indeterminate_check_box" : "check_box_outline_blank"}
+            name={state === true ? "checkbox--checked--filled" : state === "mixed" ? "checkbox--indeterminate--filled" : "checkbox--unchecked"}
             size={18}
-            filled={state !== false}
             className={state === false ? "text-muted-foreground" : "text-foreground"}
           />
         </div>
@@ -188,7 +187,7 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
               const n = coverage.get(node.tag.id) ?? 0;
               return (
                 <li key={node.tag.id} className="flex h-7 items-center gap-2 px-2 text-sm text-muted-foreground">
-                  <Icon name="label" size={16} style={{ color: colorVar(node.tag.color) }} />
+                  <Icon name="tag" size={16} style={{ color: colorVar(node.tag.color) }} />
                   <span className="flex-1 truncate">
                     {node.tag.name}
                     {n < faces.length && <span className="sr-only">, on {n} of {faces.length} styles</span>}
@@ -198,7 +197,7 @@ export function TagPicker({ faces, autoFocus = true }: { faces: Face[]; autoFocu
                       {n}/{faces.length}
                     </span>
                   )}
-                  <Icon name="lock" size={16} aria-label="Read-only" />
+                  <Icon name="locked" size={16} aria-label="Read-only" />
                 </li>
               );
             })}

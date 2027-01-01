@@ -2,10 +2,10 @@ import { createContext, useContext, useEffect, useId, useMemo, useRef, useState 
 import type { Family } from "@/library";
 import { searchFamilies } from "@/compare";
 import { usePreviewProfile } from "@/previewProfiles";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Icon } from "@unicron/ui/icon";
+import { Input } from "@unicron/ui/input";
 import { cn } from "@/lib/utils";
 import { shortcutAria } from "@/tips";
 import { FacePreview } from "./FacePreview";
@@ -160,7 +160,6 @@ function PickerBody({ request, families, onClose }: { request: PickRequest; fami
             disabled={!picked.length}
             focusableWhenDisabled
             aria-keyshortcuts={shortcutAria("Mod+Enter", IS_MAC)}
-            className="aria-disabled:opacity-50"
             onClick={() => finish(picked)}
           >
             {request.confirm ?? "Done"}
@@ -203,7 +202,7 @@ function PickerOption({
       onClick={onChoose}
     >
       {multiple && (
-        <Icon name={selected ? "check_box" : "check_box_outline_blank"} size={18} filled={selected} className={selected ? "text-foreground" : "text-muted-foreground"} />
+        <Icon name={selected ? "checkbox--checked--filled" : "checkbox--unchecked"} size={18} className={selected ? "text-foreground" : "text-muted-foreground"} />
       )}
       <div className="min-w-0 flex-1" aria-hidden>
         <div className="truncate text-xs text-muted-foreground">

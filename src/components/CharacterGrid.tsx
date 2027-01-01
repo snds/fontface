@@ -6,8 +6,8 @@ import { blockCount, eagerGroups, uniqueBlocks } from "@/charBlocks";
 import { setClosedGroups, useBlockStore } from "@/charBlocksStore";
 import { codeLabel, findCharacters, parseCharacterQuery, type CharacterMatch } from "@/characterSearch";
 import type { FaceState } from "@/fontLoader";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TIP_DELAY, TIP_INSTANT_WINDOW } from "@/components/Tip";
 import { copyText } from "@/lib/clipboard";
@@ -311,7 +311,7 @@ function BlockGroup({
           onClick={() => onOpenChange(block.name, !open)}
           className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm pr-1 pl-0.5 text-left text-sm outline-none select-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50"
         >
-          <Icon name="chevron_right" size={18} className={cn("shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+          <Icon name="chevron--right" size={18} className={cn("shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
           <span className="min-w-0 truncate font-medium">{block.name}</span>
           <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{n.toLocaleString()}</span>
           <span aria-hidden className="ml-1 h-px min-w-6 flex-1 bg-border" />

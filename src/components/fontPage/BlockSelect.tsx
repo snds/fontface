@@ -1,8 +1,8 @@
 import { useRef } from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { allBlocks, inBlockOrder, isAll, moreText, pickerLabel, pickerName, type BlockInfo } from "@/charBlocks";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { Select, SelectContent, SelectSeparator } from "@/components/ui/select";
 import { Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
@@ -80,7 +80,7 @@ export function BlockSelect({
           ) : (
             <>
               <span className="min-w-0 flex-1 truncate text-muted-foreground">Unicode blocks</span>
-              <Icon name="unfold_more" size={16} className="pointer-events-none shrink-0 text-muted-foreground" />
+              <Icon name="chevron--sort" size={16} className="pointer-events-none shrink-0 text-muted-foreground" />
             </>
           )}
         </SelectPrimitive.Trigger>
@@ -130,7 +130,7 @@ function BlockItem({ value, name, count }: { value: string; name: string; count:
         className="flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input group-data-[selected]/item:border-primary group-data-[selected]/item:bg-primary group-data-[selected]/item:text-primary-foreground dark:bg-input/30 dark:group-data-[selected]/item:bg-primary"
       >
         <SelectPrimitive.ItemIndicator render={<span className="flex" />}>
-          <Icon name="check" size={13} weight={600} />
+          <Icon name="checkmark" size={13} />
         </SelectPrimitive.ItemIndicator>
       </span>
       <span className="min-w-0 flex-1 truncate">{name}</span>

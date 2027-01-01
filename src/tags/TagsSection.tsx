@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { viewKey, type Face, type Family, type LibraryView } from "@/library";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { SectionDivider } from "@/components/SectionDivider";
 import { CONTEXT, DROPDOWN, Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
@@ -146,7 +147,7 @@ function TagRow({
                 data-no-drag=""
                 onClick={(e) => (e.altKey ? setOpenDeep(node, !open) : toggleOpen(openId(node.tag.id)))}
               >
-                <Icon name="chevron_right" size={16} className={cn("transition-transform", open && "rotate-90")} />
+                <Icon name="chevron--right" className={cn("size-4 transition-transform", open && "rotate-90")} />
               </Button>
             </Tip>
           ) : (
@@ -161,7 +162,7 @@ function TagRow({
             onClick={() => onView(target)}
           >
             {/* Built-in: an outlined label, so it reads as not yours at a glance. */}
-            <Icon name="label" size={18} filled={!builtin} style={{ color: colorVar(node.tag.color) }} />
+            <Icon name={builtin ? "tag" : "tag--filled"} size={18} style={{ color: colorVar(node.tag.color) }} />
             <span className="truncate">{node.label}</span>
             <span className="sr-only">
               , {stylesSaid(count)}
@@ -171,7 +172,7 @@ function TagRow({
           {run ? (
             // Short, so the name keeps its room; the toast has the full count.
             <span className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground tabular-nums" aria-hidden>
-              <Icon name="progress_activity" size={14} className="animate-spin" />
+              <Spinner aria-hidden className="size-3.5" />
               {Math.floor((run.done / Math.max(1, run.total)) * 100)}%
             </span>
           ) : (
@@ -195,7 +196,7 @@ function TagRow({
                   />
                 }
               >
-                <Icon name="more_horiz" size={16} />
+                <Icon name="overflow-menu--horizontal" size={16} />
               </DropdownMenuTrigger>
             </Tip>
             <DropdownMenuContent className="w-auto min-w-44">
@@ -230,7 +231,7 @@ function TopLevelTarget() {
         drag.over === "top" && "border-primary bg-primary/10 text-foreground",
       )}
     >
-      <Icon name="vertical_align_top" size={16} />
+      <Icon name="move-to-top" size={16} />
       Move to the top level
     </div>
   );
@@ -268,7 +269,7 @@ function TagGroupList({
       <div className="flex h-6 w-full items-center gap-1 pr-1 pl-2 text-xs font-medium text-muted-foreground">
         <span id={labelId} className="flex min-w-0 flex-1 items-center gap-1">
           <span className="truncate">{GROUP_LABELS[group]}</span>
-          {group === "builtin" && <Icon name="lock" size={12} aria-hidden />}
+          {group === "builtin" && <Icon name="locked" size={12} aria-hidden />}
           <span className="sr-only">
             , {total === 1 ? "1 tag" : `${n(total)} tags`}
             {group === "builtin" ? ", read-only" : ""}

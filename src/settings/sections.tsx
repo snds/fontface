@@ -20,8 +20,9 @@ import { INSTALLED_LABEL } from "@/library";
 import { PRIVACY_SETTINGS_LABEL, PRIVACY_SETTINGS_URL, WATCH_LABEL, watchExplainer, watchNotice } from "@/purchaseWatch";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { IS_MAC } from "@/components/TitleBar";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { createTipHandle, CutShort, TipHost } from "@/components/Tip";
@@ -499,7 +500,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                   focusableWhenDisabled
                   onClick={outside.clearPreviewCache}
                 >
-                  <Icon name={outside.clearingCache ? "progress_activity" : "delete_sweep"} size={16} className={cn(outside.clearingCache && "animate-spin")} />
+                  {outside.clearingCache ? <Spinner aria-hidden className="size-4" /> : <Icon name="clean" size={16} />}
                   {button.label}
                 </Button>
               );
@@ -527,7 +528,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: "add folder library locations",
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onAddFolder}>
-                <Icon name="create_new_folder" size={16} />
+                <Icon name="folder--add" size={16} />
                 Add Folder…
               </Button>
             ),
@@ -553,7 +554,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: "family families group groups by name merge keep separate move styles automatic weight bold italic combine split typeface",
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onReviewFamilyGroups}>
-                <Icon name="account_tree" size={16} />
+                <Icon name="flow" size={16} />
                 Family groups…
               </Button>
             ),
@@ -592,7 +593,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                   <ul className="flex flex-col divide-y rounded-lg border bg-background" aria-label="Removed fonts">
                     {(removed.all ? removed.files : removed.files.slice(0, REMOVED_SHOWN)).map((f) => (
                       <li key={f.path} className="flex items-center gap-3 px-3 py-2">
-                        <Icon name="font_download_off" size={16} className="text-muted-foreground" />
+                        <Icon name="font--off" size={16} className="text-muted-foreground" />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-sm">{fileName(f.path)}</span>
                           {/* The whole path, when it doesn't fit. Screen readers read it all already. */}
@@ -749,14 +750,13 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: "deactivate disable everything reset",
             control: (ids) => (
               <ConfirmButton
-                variant="destructive"
+                variant="ghost-destructive"
                 label="Turn Off All…"
-                icon="toggle_off"
+                icon="toggle--off"
                 aria-describedby={ids.description}
                 disabled={fontsWanted === 0}
                 // Stays focusable when it disables itself after turning everything off.
                 focusableWhenDisabled
-                className="aria-disabled:opacity-50"
                 title="Turn off all fonts Fontface turned on?"
                 description={`${
                   fontsOn > 0 ? `${n(fontsOn)} font ${fontsOn === 1 ? "file" : "files"} will be turned off, and apps will stop showing them. ` : ""
@@ -823,7 +823,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                 ) : (
                   purchases.folders.map((f) => (
                     <li key={f.path} className={cn("flex items-start gap-1.5", f.problem && "text-destructive")}>
-                      <Icon name={f.problem ? "warning" : "folder"} size={14} className={cn("mt-px", !f.problem && "text-muted-foreground")} />
+                      <Icon name={f.problem ? "warning--alt" : "folder"} size={14} className={cn("mt-px", !f.problem && "text-muted-foreground")} />
                       {/* The problem goes on its own line under the path, so both wrap. */}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="font-mono break-all selectable">{f.path}</span>
@@ -843,7 +843,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onOpenPurchases}>
                 Open Purchases
-                <Icon name="arrow_forward" size={16} />
+                <Icon name="arrow--right" size={16} />
               </Button>
             ),
           },
@@ -898,12 +898,12 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             control: (ids) => (
               <>
                 <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={() => api.backupsReveal().catch((e) => toast.error(String(e)))}>
-                  <Icon name="folder_open" size={16} />
+                  <Icon name="folder--open" size={16} />
                   Show in {FILE_BROWSER}
                 </Button>
                 {/* Stays focusable while it's busy, so keyboard focus isn't lost. */}
                 <Button size="sm" variant="outline" disabled={outside.backingUp} focusableWhenDisabled onClick={outside.backUpNow}>
-                  <Icon name={outside.backingUp ? "progress_activity" : "backup"} size={16} className={cn(outside.backingUp && "animate-spin")} />
+                  {outside.backingUp ? <Spinner aria-hidden className="size-4" /> : <Icon name="cloud--upload" size={16} />}
                   {outside.backingUp ? "Backing up…" : "Back up now"}
                 </Button>
               </>
@@ -915,7 +915,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                 <ul className="flex flex-col divide-y rounded-lg border bg-background" aria-label="Saved backups">
                   {backups.map((b) => (
                     <li key={b.path} className="flex items-center gap-3 px-3 py-2">
-                      <Icon name="history" size={16} className="text-muted-foreground" />
+                      <Icon name="recently-viewed" size={16} className="text-muted-foreground" />
                       <span className="flex-1 text-sm">{when(b.createdAt)}</span>
                       <span className="font-mono text-xs text-muted-foreground tabular-nums">
                         {n(b.tags)} {b.tags === 1 ? "tag" : "tags"}
@@ -990,7 +990,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: `data folder database application support show reveal ${FILE_BROWSER}`,
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={() => api.appDataReveal().catch((e) => toast.error(String(e)))}>
-                <Icon name="folder_open" size={16} />
+                <Icon name="folder--open" size={16} />
                 Show app data folder
               </Button>
             ),
@@ -1002,7 +1002,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             keywords: "defaults reset restore factory",
             control: (ids) => (
               <ConfirmButton
-                variant="destructive"
+                variant="ghost-destructive"
                 label="Reset to defaults…"
                 aria-describedby={ids.description}
                 title="Reset all settings?"
@@ -1032,13 +1032,13 @@ function UpdateActions({ status, describedBy }: { status: UpdateStatus; describe
     <>
       {status.state === "available" && status.link && (
         <Button size="sm" variant="outline" onClick={() => run(openUrl(status.link!), "Couldn't open the download page")}>
-          <Icon name="open_in_new" size={16} />
+          <Icon name="launch" size={16} />
           Get it from GitHub
         </Button>
       )}
       {status.state === "ready" ? (
         <Button size="sm" onClick={() => run(api.updateRestart(), "Couldn't restart to update")}>
-          <Icon name="restart_alt" size={16} />
+          <Icon name="restart" size={16} />
           Restart to update
         </Button>
       ) : (
@@ -1056,11 +1056,7 @@ function UpdateActions({ status, describedBy }: { status: UpdateStatus; describe
         focusableWhenDisabled
         onClick={() => run(api.updateCheck(), "Couldn't check for updates")}
       >
-        <Icon
-          name={status.state === "checking" || status.state === "downloading" ? "progress_activity" : "refresh"}
-          size={16}
-          className={cn((status.state === "checking" || status.state === "downloading") && "animate-spin")}
-        />
+        {status.state === "checking" || status.state === "downloading" ? <Spinner aria-hidden className="size-4" /> : <Icon name="renew" size={16} />}
         Check for updates
       </Button>
     </>

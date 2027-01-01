@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/TitleBar";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
+import { Input } from "@unicron/ui/input";
 import { keyHandled } from "@/tips";
 import { SECTION_LIST, SettingGroup, SettingRow, type RowDef, type SectionDef, type SectionId } from "./parts";
 import { useSections, type SectionProps } from "./sections";
@@ -127,7 +128,7 @@ export function SettingsScreen({ section, onSection, onClose, ...props }: Props)
                   </>
                 ) : (
                   <p className="flex items-center gap-2">
-                    <Icon name="progress_activity" size={18} className="animate-spin" />
+                    <Spinner aria-hidden className="size-4.5" />
                     Loading…
                   </p>
                 )}

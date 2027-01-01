@@ -191,11 +191,8 @@ export const isOnNow = (face: Face) => face.active && !face.installed;
 /** The source for the fonts the system installs: the same name on every system. */
 export const INSTALLED_LABEL = "System Fonts";
 
-/** Its icon, a computer outline for the system Fontface runs on: an iMac shape on a Mac, a monitor
- *  on Windows, a plain computer elsewhere. No company's logo. */
-export const SYSTEM_FONTS_ICON = ((agent: string) => (/Macintosh|Mac OS X/.test(agent) ? "desktop_mac" : /Windows/i.test(agent) ? "desktop_windows" : "computer"))(
-  typeof navigator !== "undefined" ? navigator.userAgent : "",
-);
+/** Its icon, a plain computer screen on every system. No company's logo. */
+export const SYSTEM_FONTS_ICON = "screen";
 
 const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 

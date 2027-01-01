@@ -82,8 +82,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
+import { Spinner } from "@unicron/ui/spinner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -1855,7 +1856,7 @@ export default function App() {
                 </PreviewStyleContext.Provider>
               ) : viewScan ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-                  <Icon name="progress_activity" size={32} className="animate-spin text-muted-foreground" />
+                  <Spinner aria-hidden className="size-8 text-muted-foreground" />
                   <h2 className="text-lg font-semibold">Scanning fonts…</h2>
                   <p className="font-mono text-xs text-muted-foreground tabular-nums">{scanStatus(viewScan)}</p>
                   {viewScan.cloud > 0 && (
@@ -2075,7 +2076,7 @@ function BrowseButton({ newPurchases, onBrowse }: { newPurchases: number; onBrow
         aria-label={`Browse purchases${fresh ? `, ${newPurchases.toLocaleString()} new ${newPurchases === 1 ? "download" : "downloads"}` : ""}`}
         onClick={onBrowse}
       >
-        <Icon name="storefront" size={16} />
+        <Icon name="store" size={16} />
         <span ref={wordRef} className="@max-[1000px]/toolbar:hidden">
           Browse
         </span>
@@ -2117,7 +2118,7 @@ function EmptyPlace({
         <p className="text-sm text-muted-foreground">No fonts in this folder.</p>
         <p className="max-w-sm text-sm text-muted-foreground">{skippedLine}</p>
         <Button variant="outline" size="sm" onClick={() => onShowSkipped(folder.label, skipped)}>
-          <Icon name="visibility_off" size={16} />
+          <Icon name="view--off" size={16} />
           Show Skipped Files…
         </Button>
       </div>
@@ -2127,13 +2128,13 @@ function EmptyPlace({
   if (view.kind === "service" && view.id === "purchases") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="shopping_bag" size={40} weight={300} className="text-muted-foreground" />
+        <Icon name="shopping-bag" size={40} className="text-muted-foreground" />
         <h2 className="text-lg font-semibold">No purchased fonts in your library yet</h2>
         <p className="max-w-sm text-sm text-muted-foreground">
           Browse your purchases to add fonts you bought, from your downloads or from a zip or folder.
         </p>
         <Button onClick={() => onBrowse("purchases")}>
-          <Icon name="storefront" size={16} />
+          <Icon name="store" size={16} />
           Browse Purchases
         </Button>
       </div>
@@ -2157,11 +2158,11 @@ function EmptyPlace({
   }
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      <Icon name="font_download" size={40} weight={300} className="text-muted-foreground" />
+      <Icon name="font" size={40} className="text-muted-foreground" />
       <h2 className="text-lg font-semibold">{view.kind === "yours" && !libraryEmpty ? "No fonts of your own yet" : "No fonts here yet"}</h2>
       <p className="max-w-sm text-sm text-muted-foreground">Add a folder of fonts. Fontface reads them where they are. Nothing is copied or moved.</p>
       <Button onClick={onAddFolder}>
-        <Icon name="create_new_folder" size={16} />
+        <Icon name="folder--add" size={16} />
         Add Folder…
       </Button>
     </div>

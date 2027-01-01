@@ -2,8 +2,8 @@ import type { FontSummary, PreviewInfo } from "@/api";
 import type { Face } from "@/library";
 import { faceName, useFontFace } from "@/fontLoader";
 import { isSampleKind, kindFor, missingCharacters, useProfileWait, type ProfileState } from "@/previewProfiles";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icon";
+import { Badge } from "@unicron/ui/badge";
+import { Icon, type IconName } from "@unicron/ui/icon";
 import { applyCase } from "@/previewStyle";
 import { usePreviewStyle } from "./PreviewStyle";
 import { PreviewText } from "./PreviewText";
@@ -12,10 +12,10 @@ import { CutShort, Tip } from "./Tip";
 // A font's one-line preview and the small marks beside it, shared by the library rows and the
 // font page's "All styles" list.
 
-const UNAVAILABLE: Record<string, { icon: string; text: string }> = {
-  error: { icon: "error", text: "Preview unavailable" },
-  cloud: { icon: "cloud_download", text: "Not downloaded yet: it's online-only in cloud storage" },
-  "too-large": { icon: "data_usage", text: "Too large to preview" },
+const UNAVAILABLE: Record<string, { icon: IconName; text: string }> = {
+  error: { icon: "warning", text: "Preview unavailable" },
+  cloud: { icon: "cloud--download", text: "Not downloaded yet: it's online-only in cloud storage" },
+  "too-large": { icon: "meter", text: "Too large to preview" },
 };
 
 /** Profile kinds that draw the font's own name (as is, tidied, or in one case). */
@@ -117,7 +117,7 @@ export function MissingHint({ text, profile, srId }: { text: string; profile: Pr
   return (
     <Tip tip={`Not in this font: ${list}`}>
       <span className="inline-flex shrink-0 items-center text-muted-foreground" onClick={(e) => e.stopPropagation()}>
-        <Icon name="font_download_off" size={14} />
+        <Icon name="font--off" size={14} />
         <span className="sr-only" id={srId}>
           Not in this font: {list}.
         </span>

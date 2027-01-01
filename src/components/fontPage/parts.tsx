@@ -6,8 +6,8 @@ import { unreadWords } from "@/fontInfo";
 import { copyText } from "@/lib/clipboard";
 import type { FaceState } from "@/fontLoader";
 import type { Face } from "@/library";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { Tip } from "@/components/Tip";
 import { colorVar } from "@/tags/api";
 import { leafOf, useTagIndex } from "@/tags/model";
@@ -36,7 +36,7 @@ export function FaceStateMessage({ state }: { state: FaceState }) {
   if (!text) return null;
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground italic">
-      <Icon name={state === "cloud" ? "cloud_download" : state === "too-large" ? "data_usage" : "error"} size={14} />
+      <Icon name={state === "cloud" ? "cloud--download" : state === "too-large" ? "meter" : "warning"} size={14} />
       {text}
     </p>
   );
@@ -108,14 +108,14 @@ export function FactsMessage({ state, retry, what = "details" }: { state: FactsS
   const cloud = unread === "cloud";
   return (
     <div className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 text-sm" role="status">
-      <Icon name={cloud ? "cloud_download" : "info"} size={18} className="mt-px text-muted-foreground" />
+      <Icon name={cloud ? "cloud--download" : "information"} size={18} className="mt-px text-muted-foreground" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="font-medium">{words.title}</span>
         <span className="text-xs text-muted-foreground">{words.text}</span>
       </span>
       {(cloud || unread === "missing" || unread === "changed" || state.status === "error") && (
         <Button variant="outline" size="sm" onClick={retry}>
-          <Icon name="refresh" size={16} />
+          <Icon name="renew" size={16} />
           Check again
         </Button>
       )}
@@ -138,8 +138,8 @@ export function copyCss(style: CssStyle, name: string) {
 export function CopyCssButton({ onCopy, waiting = false }: { onCopy: () => void; waiting?: boolean }) {
   return (
     // Stays focusable while it waits, so focus doesn't fall out of the page.
-    <Button variant="outline" size="sm" disabled={waiting} focusableWhenDisabled className="aria-disabled:opacity-50" onClick={onCopy}>
-      <Icon name="content_copy" size={16} />
+    <Button variant="outline" size="sm" disabled={waiting} focusableWhenDisabled onClick={onCopy}>
+      <Icon name="copy" size={16} />
       Copy as CSS
     </Button>
   );
@@ -184,7 +184,7 @@ export function TagChipsRow({ faces }: { faces: Face[] }) {
               // named by its tooltip.
               <Tip tip="Built-in, read-only">
                 <span className="flex size-5 items-center justify-center text-muted-foreground">
-                  <Icon name="lock" size={12} />
+                  <Icon name="locked" size={12} />
                   <span className="sr-only">Built-in, read-only</span>
                 </span>
               </Tip>
@@ -192,7 +192,7 @@ export function TagChipsRow({ faces }: { faces: Face[] }) {
               // An icon: its tooltip is its name (which, for screen readers, also names the tag).
               <Tip tip="Remove tag">
                 <Button variant="ghost" size="icon-xs" className="size-5 rounded-full" aria-label={`Remove tag ${t.name}`} onClick={() => applyTags([t.id], on, false)}>
-                  <Icon name="close" size={14} />
+                  <Icon name="close" className="size-3.5" />
                 </Button>
               </Tip>
             )}

@@ -1,5 +1,6 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
-import { Icon } from "@/components/ui/icon"
+import { Icon } from "@unicron/ui/icon"
+import { Spinner } from "@unicron/ui/spinner"
 
 // Light or dark comes from the app (the Appearance setting), passed as `theme`.
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -8,11 +9,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme="system"
       className="toaster group"
       icons={{
-        success: <Icon name="check_circle" size={16} />,
-        info: <Icon name="info" size={16} />,
-        warning: <Icon name="warning" size={16} />,
-        error: <Icon name="error" size={16} />,
-        loading: <Icon name="progress_activity" size={16} className="animate-spin" />,
+        success: <Icon name="checkmark--outline" size={16} />,
+        info: <Icon name="information" size={16} />,
+        warning: <Icon name="warning--alt" size={16} />,
+        error: <Icon name="warning" size={16} />,
+        loading: <Spinner aria-hidden className="size-4" />,
       }}
       style={
         {

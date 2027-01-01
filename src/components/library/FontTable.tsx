@@ -20,9 +20,9 @@ import { stateWords, summarize, type StateSummary } from "@/fontState";
 import { activationIds, type Face } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
 import { nextSort } from "@/viewOptions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuGroup, ContextMenuLabel, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { Icon } from "@/components/ui/icon";
+import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 import { LocationDots, TagChips } from "@/tags/TagChips";
 import { StateControl, useStateWording } from "../ActivationSwitch";
@@ -310,7 +310,7 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
               )}
             >
               <span className="truncate">{def.label}</span>
-              {sorted && <Icon name={sort.desc ? "arrow_downward" : "arrow_upward"} size={14} />}
+              {sorted && <Icon name={sort.desc ? "arrow--down" : "arrow--up"} size={14} />}
             </button>
           );
           return (
@@ -543,6 +543,7 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
               <Button
                 variant="ghost"
                 size="icon-xs"
+                className="size-6"
                 aria-label={expanded.has(family.id) ? `Collapse ${family.name}` : `Expand ${family.name}`}
                 aria-expanded={expanded.has(family.id)}
                 tabIndex={tab}
@@ -551,7 +552,7 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
                   onToggleExpanded(family.id);
                 }}
               >
-                <Icon name="chevron_right" size={16} className={cn("transition-transform", expanded.has(family.id) && "rotate-90")} />
+                <Icon name="chevron--right" size={16} className={cn("transition-transform", expanded.has(family.id) && "rotate-90")} />
               </Button>
             </Tip>
           ) : (

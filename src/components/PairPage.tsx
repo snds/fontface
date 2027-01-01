@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { PAIR_TEXT, swapPair, type PairFonts } from "@/compare";
 import type { PagePatch, PairPageEntry } from "@/nav";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Icon } from "@unicron/ui/icon";
 import { usePreviewProfile } from "@/previewProfiles";
 import { useFontPicker } from "./FontPicker";
 import { FaceSample, SizeSlider, StylePicker, type FaceRef } from "./ComparePage";
@@ -79,7 +79,7 @@ export function PairPage({ page, faceOf, placeName, previewText, onBack, onChang
         {/* A tooltip, its name, only while its word is hidden. */}
         <Tip tip="Swap heading and body" hide={!narrow}>
           <Button variant="outline" size="sm" onClick={swap} aria-label="Swap heading and body">
-            <Icon name="swap_vert" size={16} />
+            <Icon name="swap-vertical" size={16} />
             <span className="@max-[480px]/pagehead:sr-only">Swap</span>
           </Button>
         </Tip>
@@ -147,7 +147,7 @@ function FontControls({
       {/* Shows the font, after the row's label: no tooltip. */}
       <Button variant="outline" size="sm" className="max-w-56" onClick={onChoose} aria-label={`${ROLES[role]} font: ${face?.family.name ?? "none"}. Choose another`}>
         <span className="truncate">{face?.family.name ?? "Choose…"}</span>
-        <Icon name="unfold_more" size={14} className="text-muted-foreground" />
+        <Icon name="chevron--sort" size={14} className="text-muted-foreground" />
       </Button>
       {face && <StylePicker face={face} label={`${ROLES[role]} style`} onChange={onStyle} />}
       {face && typed && <MissingHint text={typed} profile={profile} />}
