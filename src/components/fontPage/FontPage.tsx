@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@unicron/ui/tabs";
 import { useFontCharacters } from "@/components/CharacterGrid";
 import { BarStart, dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
 import { FontActionItems } from "@/components/FontActions";
+import { toggleDetails, useDetailsShown } from "@/detailsPanel";
+import { PageDetails } from "@/components/FamilyDetails";
 import { pageTarget } from "@/fontActions";
 import type { Locations } from "@/tags/locations";
 import { openMenuFromKeyboard } from "@/tags/menus";
@@ -25,13 +27,24 @@ import { CharactersTab } from "./CharactersTab";
 import { InfoTab } from "./InfoTab";
 import { OpenTypeTab } from "./OpenTypeTab";
 import { BACK_SHORTCUT, BackButton, FontPageHeader } from "./PageHeader";
-import { copyCss, factsOf, TagChipsRow, useFontDetail, useFontFacts } from "./parts";
+import { copyCss, factsOf, useFontDetail, useFontFacts } from "./parts";
 import { SpecimenTab } from "./SpecimenTab";
 
-// The open panel is a Tab stop (Base UI gives it tabIndex 0), so it can be scrolled from the
-// keyboard. Its focus ring sits just inside its edge, like the library list's: the scrolling
-// panel doesn't clip it.
-const PANEL = "min-h-0 overflow-y-auto focus-visible:-outline-offset-2";
+/**
+ * A tab's panel, which scrolls. The scroller is a Tab stop, so it can be scrolled from the
+ * keyboard; its focus ring sits just inside its edge. It's inside Unicron's panel rather than that
+ * panel itself: a closing panel waits for its own animations to end, and the soft edges are an
+ * animation that follows the scroll and never does.
+ */
+function ScrollPanel({ value, children }: { value: FontPageTab; children: React.ReactNode }) {
+  return (
+    <TabsContent value={value} tabIndex={-1} className="flex min-h-0">
+      <div tabIndex={0} role="group" aria-label={TAB_LABELS[value]} className="min-w-0 flex-1 overflow-y-auto fade-y focus-visible:-outline-offset-2">
+        {children}
+      </div>
+    </TabsContent>
+  );
+}
 
 interface Props {
   page: FontPageEntry;
@@ -47,6 +60,10 @@ interface Props {
   onChange: (patch: PagePatch) => void;
   onActivate: (ids: number[], active: boolean, scope?: ActivationMode | null) => void;
   onReveal: (fontId: number) => void;
+  /** "Show in Finder", or the other system's words. */
+  revealLabel: string;
+  /** Says something to screen readers. */
+  onAnnounce: (text: string) => void;
   /** Bumped by Cmd+T (or the Font menu's Tags…) to open the header's Tags popover. */
   tagsAsk?: number;
 }
@@ -102,7 +119,7 @@ const TAB_LABELS: Record<FontPageTab, string> = { specimen: "Specimen", characte
 /** Cmd+I (Show Info) opens Info: on its tab's aria-keyshortcuts. */
 const INFO_SHORTCUT = "Mod+I";
 
-function FamilyPage({ page, family, placeName, previewText, busy, locations, onBack, onChange, onActivate, onReveal, tagsAsk, headingRef }: Props & { family: Family; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function FamilyPage({ page, family, placeName, previewText, busy, locations, onBack, onChange, onActivate, onReveal, revealLabel, onAnnounce, tagsAsk, headingRef }: Props & { family: Family; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const face: Face =
     family.faces.find((f) => f.key === page.styleKey) ?? family.faces.find((f) => f.key === page.faceKey) ?? family.representative;
   const font = face.primary;
@@ -118,6 +135,18 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
   const facts = useFontFacts(font.id, tab === "opentype" || tab === "axes" || tab === "info", `${font.activated}:${font.osActive}`);
   const { profile } = usePreviewProfile(font);
   const [query, setQuery] = useState("");
+  // Characters has a panel about one character; the other tabs share one about the family.
+  const place = tab === "characters" ? "characters" : "page";
+  const detailsShown = useDetailsShown(place);
+  const styles = `${family.faces.length.toLocaleString()} ${family.faces.length === 1 ? "style" : "styles"}`;
+  const total = tab === "characters" && characters.status === "ready" ? characters.data.total : null;
+  const headerFacts = [
+    styles,
+    total === null ? font.variable && "variable" : `${total.toLocaleString()} ${total === 1 ? "character" : "characters"}`,
+    locations.sourceOf(font),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   // Axis values belong to one style: another style starts at its defaults. Optical size follows
   // each preview's text size unless it's set here (axisField.ts), so each preview gets the
   // font-variation-settings for its own size.
@@ -155,34 +184,38 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
 
   return (
     <PageMenu family={family} face={face}>
-      <FontPageHeader
-        family={family}
-        face={face}
-        placeName={placeName}
-        headingRef={headingRef}
-        busy={busy}
-        onBack={onBack}
-        onChoose={(styleKey) => onChange({ styleKey })}
-        onActivate={onActivate}
-        tagsAsk={tagsAsk}
-      />
       <Tabs value={tab} onValueChange={(v) => onChange({ tab: v as FontPageTab })} className="min-h-0 flex-1 gap-0">
-        <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-2.5">
-          <TabsList aria-label="Font page" activateOnFocus>
-            {/* Each tab's word is its name: no tooltips. */}
-            {tabs.map((t) => (
-              <TabsTrigger key={t} value={t} aria-keyshortcuts={t === "info" ? shortcutAria(INFO_SHORTCUT, IS_MAC) : undefined}>
-                {TAB_LABELS[t]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TagChipsRow faces={family.faces} />
-        </div>
-        <TabsContent value="specimen" className={PANEL}>
+        <FontPageHeader
+          tabs={
+            <TabsList aria-label="Font page" activateOnFocus>
+              {/* Each tab's word is its name: no tooltips. */}
+              {tabs.map((t) => (
+                <TabsTrigger key={t} value={t} aria-keyshortcuts={t === "info" ? shortcutAria(INFO_SHORTCUT, IS_MAC) : undefined}>
+                  {TAB_LABELS[t]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          }
+          facts={headerFacts}
+          details={{ shown: detailsShown, onToggle: () => onAnnounce(toggleDetails(place) ? "Details shown" : "Details hidden") }}
+          family={family}
+          face={face}
+          placeName={placeName}
+          headingRef={headingRef}
+          busy={busy}
+          onBack={onBack}
+          onChoose={(styleKey) => onChange({ styleKey })}
+          onActivate={onActivate}
+          tagsAsk={tagsAsk}
+        />
+        <div className="@container/fontpage flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+        <ScrollPanel value="specimen">
           <SpecimenTab
             family={family}
             face={face}
             previewText={previewText}
+            axes={fontAxes}
             variation={variation}
             features={features}
             slack={slack}
@@ -191,11 +224,12 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             onChoose={(styleKey) => onChange({ styleKey })}
             onActivate={onActivate}
           />
+        </ScrollPanel>
+        {/* The grid scrolls beside its panel, so the tab itself doesn't. */}
+        <TabsContent value="characters" tabIndex={-1} className="flex min-h-0">
+          <CharactersTab details={detailsShown} font={font} characters={characters} variation={variation} query={query} onQuery={setQuery} />
         </TabsContent>
-        <TabsContent value="characters" className={PANEL}>
-          <CharactersTab font={font} characters={characters} variation={variation} query={query} onQuery={setQuery} />
-        </TabsContent>
-        <TabsContent value="opentype" className={PANEL}>
+        <ScrollPanel value="opentype">
           <OpenTypeTab
             font={font}
             profile={profile}
@@ -218,9 +252,9 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             variation={variation}
             onCopyCss={onCopyCss}
           />
-        </TabsContent>
+        </ScrollPanel>
         {font.variable && (
-          <TabsContent value="axes" className={PANEL}>
+          <ScrollPanel value="axes">
             <AxesTab
               axes={detail ? detail.axes : null}
               values={values}
@@ -232,9 +266,9 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
               onCopyCss={onCopyCss}
               copyWait={copyWait}
             />
-          </TabsContent>
+          </ScrollPanel>
         )}
-        <TabsContent value="info" className={PANEL}>
+        <ScrollPanel value="info">
           <InfoTab
             face={face}
             detail={detail}
@@ -245,7 +279,14 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             facts={facts.state}
             retry={facts.retry}
           />
-        </TabsContent>
+        </ScrollPanel>
+        </div>
+        {detailsShown && place === "page" && (
+          <section aria-label="Details" className="flex w-75 shrink-0 flex-col border-l @max-[720px]/fontpage:hidden">
+            <PageDetails target={pageTarget(family, face)} locations={locations} revealLabel={revealLabel} />
+          </section>
+        )}
+        </div>
       </Tabs>
     </PageMenu>
   );

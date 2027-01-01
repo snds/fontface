@@ -80,11 +80,11 @@ export function SettingRow({ row }: { row: RowDef }) {
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5">
       <div className="flex items-center gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <Label id={ids.label} htmlFor={row.labelsControl ? ids.control : undefined} className="text-sm font-medium">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Label id={ids.label} htmlFor={row.labelsControl ? ids.control : undefined} className="type-ui">
             {row.label}
           </Label>
-          <p id={ids.description} className="text-xs text-pretty text-muted-foreground">
+          <p id={ids.description} className="type-caption text-pretty text-text-label">
             {row.description}
           </p>
         </div>
@@ -101,9 +101,9 @@ export function SettingGroup({ id, title, children }: { id: string; title?: stri
   return (
     <section aria-labelledby={title ? headingId : undefined} className="flex flex-col gap-2">
       {title && (
-        <h3 id={headingId} className="px-1 text-xs font-medium text-muted-foreground">
+        <h2 id={headingId} className="type-label px-1 text-text-label">
           {title}
-        </h3>
+        </h2>
       )}
       <div className="divide-y rounded-xl border bg-surface-raised">{children}</div>
     </section>

@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { PageHeader } from "@/components/TitleBar";
+import { dragRegion, useTitleBar } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
-import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
-import { Input } from "@unicron/ui/input";
 import { keyHandled } from "@/tips";
 import { SECTION_LIST, SettingGroup, SettingRow, type RowDef, type SectionDef, type SectionId } from "./parts";
 import { useSections, type SectionProps } from "./sections";
-import { SettingsNav } from "./SettingsNav";
+import { SETTINGS_SEARCH_ID, SettingsNav } from "./SettingsNav";
 import { useSettings } from "./useSettings";
-
-/** The search field's id, so Cmd+, can focus it while settings are open. */
-export const SETTINGS_SEARCH_ID = "settings-search";
 
 const TEXT_INPUTS = new Set(["text", "search", "number", "email", "url", "tel", "password"]);
 
@@ -48,6 +43,7 @@ function search(sections: SectionDef[], query: string): { section: SectionDef; r
  */
 export function SettingsScreen({ section, onSection, onClose, ...props }: Props) {
   const { settings, error, reload } = useSettings();
+  const titleBar = useTitleBar();
   const sections = useSections(props);
   const [query, setQuery] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -56,6 +52,7 @@ export function SettingsScreen({ section, onSection, onClose, ...props }: Props)
   const current = sections?.find((s) => s.id === section) ?? sections?.[0];
   const meta = SECTION_LIST.find((s) => s.id === section) ?? SECTION_LIST[0];
   const results = sections && searching ? search(sections, query.trim()) : [];
+  const title = searching ? "Search results" : meta.label;
   const found = results.reduce((sum, r) => sum + r.rows.length, 0);
 
   // Start in the search field: type to find a setting, or Tab on to the rest.
@@ -92,31 +89,22 @@ export function SettingsScreen({ section, onSection, onClose, ...props }: Props)
 
   return (
     <div className="absolute inset-0 grid grid-cols-[240px_1fr]">
-      <SettingsNav current={section} searching={searching} onSection={go} onBack={onClose} />
-      <main aria-label="Settings" className="flex min-h-0 min-w-0 flex-col bg-pane">
-        <PageHeader icon={searching ? "search" : meta.icon} title={searching ? "Search results" : meta.label}>
-          <div className="relative w-56">
-            <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              ref={searchBox}
-              id={SETTINGS_SEARCH_ID}
-              type="search"
-              placeholder="Search settings"
-              aria-label="Search settings"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && query) {
-                  e.preventDefault();
-                  setQuery("");
-                }
-              }}
-              className="pl-8"
-            />
+      <SettingsNav current={section} query={query} onQuery={setQuery} searchRef={searchBox} onSection={go} onBack={onClose} />
+      <main aria-label="Settings" className="flex min-h-0 min-w-0 flex-col border-l bg-pane">
+        {/* Where you are. The page's own title, below, is its heading. */}
+        <header className="flex h-12 shrink-0 items-center border-b px-4 select-none" {...dragRegion(titleBar)}>
+          <div className="flex min-w-0 items-center gap-3 text-base">
+            <span className="shrink-0 font-medium text-text-secondary">Settings</span>
+            <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+            <span className="min-w-0 fade-truncate font-semibold">{title}</span>
           </div>
-        </PageHeader>
-        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex w-full max-w-[720px] flex-col gap-8 px-8 pt-6 pb-16">
+        </header>
+        <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto fade-y">
+          <div className="mx-auto flex w-full max-w-[680px] flex-col gap-7 px-6 pt-10 pb-14">
+            <div className="flex flex-col gap-1 px-1">
+              <h1 className="text-xl leading-7 font-semibold">{title}</h1>
+              {!searching && current?.intro && <p className="type-ui text-text-secondary">{current.intro}</p>}
+            </div>
             {!sections || !current ? (
               <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground">
                 {error ? (
@@ -147,7 +135,6 @@ export function SettingsScreen({ section, onSection, onClose, ...props }: Props)
               )
             ) : (
               <>
-                {current.intro && <p className="-mb-2 px-1 text-sm text-muted-foreground">{current.intro}</p>}
                 {current.groups.map((group) => (
                   <SettingGroup key={group.id} id={group.id} title={group.title}>
                     {group.rows.map((row) => (

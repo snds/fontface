@@ -46,12 +46,27 @@ export function useFontCharacters(fontId: number, enabled = true): CharactersSta
 
 /** Shown at first, per block; the rest wait for "Show all". */
 const FIRST_CELLS = 512;
-/** Cell height (and least width) in px, and the room between cells. */
-const CELL = 44;
+/** Cell height (and least width) in px, and the room between cells: twelve to a row in a window
+ *  of the usual width. */
+const CELL = 64;
 const GAP = 4;
 /** Groups from the top are made at once while they hold fewer cells than this; the rest wait
  *  till they come near the screen (all 300 blocks of a big font would be tens of thousands). */
 const EAGER_CELLS = 1536;
+
+/** The line metrics and ink a character is placed by. */
+export type CharacterMetrics = Pick<FontCharacters, "ascent" | "descent" | "inkTop" | "inkBottom">;
+
+/**
+ * The text size and line height that centre the ink most characters stay within in a box this
+ * tall, at most `biggest` px and `inset` from its top and bottom. Outliers may be cut at the edge.
+ */
+export function glyphBox(m: CharacterMetrics, height: number, biggest: number, inset: number): { size: number; lineHeight: number } {
+  const tall = m.inkTop + m.inkBottom;
+  const size = Math.min(biggest, tall > 0 ? (height - 2 * inset) / tall : biggest);
+  const baseline = height / 2 + (size * (m.inkTop - m.inkBottom)) / 2;
+  return { size, lineHeight: Math.max(0, 2 * baseline - size * (m.ascent - m.descent)) };
+}
 
 const hex = codeLabel;
 
@@ -91,7 +106,7 @@ export function characterSetLine(d: FontCharacters, label: string | undefined): 
   return `${label ? `${label} · ` : ""}${plural(d.total, "character")}${where}`;
 }
 
-async function copyCharacter(cp: number, name: string) {
+export async function copyCharacter(cp: number, name: string) {
   const ok = await copyText(String.fromCodePoint(cp));
   if (ok) toast.success(`Copied ${hex(cp)}`, { description: name ? `Glyph “${name}”` : undefined });
   else toast.error("Couldn't copy that character");
@@ -117,11 +132,15 @@ interface Props {
   blocks: CharacterBlock[];
   /** The blocks picked, in Unicode order: a group each. */
   picked: string[];
+  /** The character the panel beside the grid shows: its cell is outlined. */
+  selected?: number;
+  /** A cell was pressed or reached with the keyboard. Keep it the same function. */
+  onSelect?: (cp: number) => void;
 }
 
 /** Memoized: the font page re-renders on every keystroke in the preview field, and a block can
  *  hold tens of thousands of cells. */
-export const CharacterGrid = memo(function CharacterGrid({ state, fontFamily, face, variation, fontState, query = "", blocks, picked }: Props) {
+export const CharacterGrid = memo(function CharacterGrid({ state, fontFamily, face, variation, fontState, query = "", blocks, picked, selected, onSelect }: Props) {
   const data = state.status === "ready" ? state.data : null;
   const wanted = useMemo(() => parseCharacterQuery(query), [query]);
   const results = useMemo(() => (query.trim() && data ? findCharacters(data.blocks, wanted) : null), [query, data, wanted]);
@@ -150,6 +169,8 @@ export const CharacterGrid = memo(function CharacterGrid({ state, fontFamily, fa
         query={query}
         results={results}
         resultsText={resultsText}
+        selected={selected}
+        onSelect={onSelect}
       />
     );
   }
@@ -179,6 +200,8 @@ interface GridProps {
   results: CharacterResults | null;
   /** What the search found, in words (also read out by CharacterGrid's status line). */
   resultsText: string;
+  selected?: number;
+  onSelect?: (cp: number) => void;
 }
 
 type CharacterResults = ReturnType<typeof findCharacters>;
@@ -196,22 +219,18 @@ function listCodes(cps: number[], max = 12): string {
   return cps.length > max ? `${shown.join(", ")} and ${(cps.length - max).toLocaleString()} more` : shown.join(", ");
 }
 
-function Grid({ data, blocks, picked, fontFamily, face, variation, ready, query, results, resultsText }: GridProps) {
+function Grid({ data, blocks, picked, fontFamily, face, variation, ready, query, results, resultsText, selected, onSelect }: GridProps) {
   const { closed } = useBlockStore();
   // State, not a ref: the list comes and goes (a search replaces it), and each new one is watched.
   const [list, setList] = useState<HTMLDivElement | null>(null);
 
-  // Cells fit the ink most characters stay within, centred; outliers may be cut at the edge.
-  const tall = data.inkTop + data.inkBottom;
-  const size = Math.min(26, tall > 0 ? (CELL - 10) / tall : 26);
-  const baseline = CELL / 2 + (size * (data.inkTop - data.inkBottom)) / 2;
-  const lineHeight = Math.max(0, 2 * baseline - size * (data.ascent - data.descent));
+  const { size, lineHeight } = glyphBox(data, CELL, 26, 5);
   const glyphStyle = useMemo<React.CSSProperties>(
     () => ({ height: CELL, fontFamily, fontVariationSettings: variation?.(size), fontSize: size, lineHeight: `${lineHeight}px` }),
     [fontFamily, variation, size, lineHeight],
   );
   const onCopy = useCallback((cp: number, name: string) => void copyCharacter(cp, name), []);
-  const common = { face, ready, glyphStyle, onCopy };
+  const common = { face, ready, glyphStyle, onCopy, onSelect };
 
   const byName = useMemo(() => new Map(blocks.map((b) => [b.name, b])), [blocks]);
   const groups = useMemo(() => picked.flatMap((n) => byName.get(n) ?? []), [picked, byName]);
@@ -227,15 +246,15 @@ function Grid({ data, blocks, picked, fontFamily, face, variation, ready, query,
   if (!blocks.length) return <p className="text-xs text-muted-foreground">{charactersSummary(data)}</p>;
   let body: React.ReactNode;
   if (results) {
-    body = <Cells key={query} items={results.found} label={`Characters found for “${query.trim()}”. Arrow keys move; Enter copies.`} {...common} />;
+    body = <Cells key={query} items={results.found} label={`Characters found for “${query.trim()}”. Arrow keys move; Enter copies.`} selected={selected} {...common} />;
   } else if (blocks.length === 1) {
     // The summary names the one block: no picker, no group.
-    body = <Cells items={only} label={`Characters in ${blocks[0].name}. Arrow keys move; Enter copies.`} {...common} />;
+    body = <Cells items={only} label={`Characters in ${blocks[0].name}. Arrow keys move; Enter copies.`} selected={selected} {...common} />;
   } else if (!groups.length) {
     body = <p className="text-sm text-muted-foreground">No blocks picked. Pick one or more from Unicode blocks above.</p>;
   } else {
     body = (
-      <div ref={setList} className="flex flex-col gap-3">
+      <div ref={setList} className="flex flex-col gap-4">
         {groups.map((b) => (
           <BlockGroup
             key={b.name}
@@ -244,6 +263,8 @@ function Grid({ data, blocks, picked, fontFamily, face, variation, ready, query,
             mounted={eager.has(b.name) || near.has(b.name)}
             columns={columns}
             onOpenChange={setOpen}
+            // Only its own group hears of a selection, so the others aren't drawn again.
+            selected={selected !== undefined && b.runs.some(([first, last]) => selected >= first && selected <= last) ? selected : undefined}
             {...common}
           />
         ))}
@@ -271,21 +292,23 @@ interface CellsCommon {
   ready: boolean;
   glyphStyle: React.CSSProperties;
   onCopy: (cp: number, name: string) => void;
+  onSelect?: (cp: number) => void;
 }
 
 const NO_MATCHES: CharacterMatch[] = [];
 const matchesOf = (b: CharacterBlock): CharacterMatch[] => codePoints(b).map((cp, i) => ({ cp, name: b.glyphNames[i] ?? "" }));
 
 /**
- * One picked block: a divider with its name and count, which opens and closes it, then its
+ * One picked block: a heading with its name and count, which opens and closes it, then its
  * cells. The cells are made only once the group is `mounted` (near the screen, or among the
  * first groups): till then a box of about their height keeps the scroll bar honest.
  */
-function BlockGroup({
+const BlockGroup = memo(function BlockGroup({
   block,
   open,
   mounted,
   columns,
+  selected,
   onOpenChange,
   ...common
 }: CellsCommon & {
@@ -294,6 +317,8 @@ function BlockGroup({
   mounted: boolean;
   /** Cells per row, for the box that stands in for them. */
   columns: number;
+  /** The character selected, if it's in this block. */
+  selected?: number;
   onOpenChange: (name: string, open: boolean) => void;
 }) {
   const id = useId();
@@ -309,23 +334,22 @@ function BlockGroup({
           aria-expanded={open}
           aria-controls={open ? `${id}-cells` : undefined}
           onClick={() => onOpenChange(block.name, !open)}
-          className="flex h-7 w-full min-w-0 items-center gap-2 rounded-sm pr-1 pl-0.5 text-left text-sm outline-none select-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="type-label -ml-1 flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-1 text-left text-text-label select-none hover:bg-surface-hover"
         >
-          <Icon name="chevron--right" size={18} className={cn("shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
-          <span className="min-w-0 truncate font-medium">{block.name}</span>
-          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{n.toLocaleString()}</span>
-          <span aria-hidden className="ml-1 h-px min-w-6 flex-1 bg-border" />
+          <Icon name="chevron--right" size={16} className={cn("shrink-0 transition-transform", open && "rotate-90")} />
+          <span className="min-w-0 fade-truncate">{block.name}</span>
+          <span className="type-caption shrink-0 tabular-nums">{n.toLocaleString()}</span>
         </button>
       </h2>
       {open &&
         (mounted ? (
-          <Cells id={`${id}-cells`} items={items} label={`Characters in ${block.name}. Arrow keys move; Enter copies.`} {...common} />
+          <Cells id={`${id}-cells`} items={items} label={`Characters in ${block.name}. Arrow keys move; Enter copies.`} selected={selected} {...common} />
         ) : (
           <div id={`${id}-cells`} aria-hidden style={{ height: placeholderHeight(n, columns) }} />
         ))}
     </section>
   );
-}
+});
 
 /** About how tall a group's cells (and its Show all) will be. */
 function placeholderHeight(count: number, columns: number): number {
@@ -383,7 +407,7 @@ function useLazyGroups(list: HTMLDivElement | null, blocks: CharacterBlock[], pi
 }
 
 /** One grid of cells: the arrow keys move in it, and it's one Tab stop. */
-function Cells({ id, items, label, face, ready, glyphStyle, onCopy }: CellsCommon & { id?: string; items: CharacterMatch[]; label: string }) {
+function Cells({ id, items, label, selected, face, ready, glyphStyle, onCopy, onSelect }: CellsCommon & { id?: string; items: CharacterMatch[]; label: string; selected?: number }) {
   const [showAll, setShowAll] = useState(false);
   const [focus, setFocus] = useState(0);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -434,7 +458,7 @@ function Cells({ id, items, label, face, ready, glyphStyle, onCopy }: CellsCommo
         // Hidden while the face loads: out of the Tab order too, so focus can't land on it.
         inert={!ready}
         // `relative`: the cells' tooltip is placed over a cell by its offset in the grid.
-        className={cn("relative grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1 transition-opacity", !ready && "preview-loading")}
+        className={cn("relative grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] gap-1 transition-opacity", !ready && "preview-loading")}
         onKeyDown={onKeyDown}
         onPointerOver={(e) => e.pointerType !== "touch" && cellTip.current?.hover(cellOf(e.target))}
         onPointerLeave={() => cellTip.current?.hover(null)}
@@ -447,7 +471,7 @@ function Cells({ id, items, label, face, ready, glyphStyle, onCopy }: CellsCommo
         onBlur={(e) => !cellOf(e.relatedTarget) && cellTip.current?.focus(null)}
       >
         {shown.map(({ cp, name }, i) => (
-          <Cell key={cp} cp={cp} index={i} name={name} tabbable={i === stop} glyphStyle={glyphStyle} onFocusCell={setFocus} onCopy={onCopy} />
+          <Cell key={cp} cp={cp} index={i} name={name} tabbable={i === stop} selected={cp === selected} glyphStyle={glyphStyle} onFocusCell={setFocus} onSelect={onSelect} onCopy={onCopy} />
         ))}
         <CellTip control={cellTip} />
       </div>
@@ -476,25 +500,39 @@ interface CellProps {
   name: string;
   /** The grid's one Tab stop (arrow keys move it). */
   tabbable: boolean;
+  /** The panel shows this one. */
+  selected: boolean;
   glyphStyle: React.CSSProperties;
   onFocusCell: (index: number) => void;
+  onSelect?: (cp: number) => void;
   onCopy: (cp: number, name: string) => void;
 }
 
-/** One character. Memoized: moving focus re-renders two cells, not the whole block. It shows a
- *  character, not its name, so it has a tooltip: its name (`data-tip`, "Copy U+00DF ·
- *  germandbls"), shown by the grid's one CellTip. */
-const Cell = memo(function Cell({ cp, index, name, tabbable, glyphStyle, onFocusCell, onCopy }: CellProps) {
+/** One character. Memoized: moving focus re-renders two cells, not the whole block. A press
+ *  copies it, and shows it in the panel. It has a tooltip (`data-tip`, "Copy U+00DF"), shown by the
+ *  grid's one CellTip. */
+const Cell = memo(function Cell({ cp, index, name, tabbable, selected, glyphStyle, onFocusCell, onSelect, onCopy }: CellProps) {
   return (
     <button
       type="button"
       data-cell
       tabIndex={tabbable ? 0 : -1}
-      data-tip={`Copy ${hex(cp)}${name ? ` · ${name}` : ""}`}
+      data-tip={`Copy ${hex(cp)}`}
       aria-label={`${hex(cp)}${name ? `, glyph ${name}` : ""}. Copy`}
-      onFocus={() => onFocusCell(index)}
-      onClick={() => onCopy(cp, name)}
-      className="overflow-hidden rounded-sm bg-surface-hover p-0 outline-none hover:bg-surface-selected focus-visible:ring-2 focus-visible:ring-ring/50"
+      onFocus={() => {
+        onFocusCell(index);
+        onSelect?.(cp);
+      }}
+      onClick={() => {
+        // Safari's engine doesn't focus a button that's clicked.
+        onFocusCell(index);
+        onSelect?.(cp);
+        onCopy(cp, name);
+      }}
+      className={cn(
+        "overflow-hidden rounded-lg p-0 rule-box",
+        selected ? "bg-surface-selected [--line-rule:var(--c-radio-edge)]" : "hover:bg-surface-hover",
+      )}
       style={{ height: CELL }}
     >
       {/* A block as tall as the cell, so the button's own centring can't move the baseline
@@ -520,7 +558,7 @@ interface CellTipControl {
 }
 
 /**
- * The cells' one tooltip ("Copy U+00DF · germandbls"), on the cell the pointer rests on
+ * The cells' one tooltip ("Copy U+00DF"), on the cell the pointer rests on
  * or keyboard focus is on, with the app's timing (components/Tip.tsx): it opens once the pointer
  * rests for TIP_DELAY, and at once while one is open or has just closed, in this block group or
  * another (cellTipClosedAt). It's one per block group, not a Tip per cell, because a block can

@@ -574,9 +574,14 @@ function facts(id: number): FactsAnswer {
 }
 
 function characters(): FontCharacters {
-  const runs: [number, number][] = [[0x20, 0x7e]];
+  // No space: it has no ink.
+  const block = (name: string, first: number, last: number) => ({
+    name,
+    runs: [[first, last]] as [number, number][],
+    glyphNames: Array.from({ length: last - first + 1 }, (_, i) => (first + i === 0xdf ? "germandbls" : "")),
+  });
   return {
-    total: 95,
+    total: 158,
     placeholders: 0,
     empty: 1,
     lookup: "unicode",
@@ -586,7 +591,7 @@ function characters(): FontCharacters {
     descent: 0.25,
     inkTop: 0.75,
     inkBottom: 0.2,
-    blocks: [{ name: "Basic Latin", runs, glyphNames: Array.from({ length: 95 }, () => "") }],
+    blocks: [block("Basic Latin", 0x21, 0x7e), block("Latin-1 Supplement", 0xc0, 0xff)],
   };
 }
 
@@ -673,6 +678,8 @@ mockIPC(
         return (args.ids as number[]).map((id) => ({ id, preview: PREVIEW, retry: false }));
       case "font_characters":
         return characters();
+      case "character_name":
+        return { 65: "LATIN CAPITAL LETTER A", 223: "LATIN SMALL LETTER SHARP S" }[args.code as number] ?? null;
       case "font_facts":
         return facts(args.fontId as number);
       case "fonts_removed":

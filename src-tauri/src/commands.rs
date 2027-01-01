@@ -335,6 +335,14 @@ pub async fn font_characters(app: AppHandle, font_id: i64) -> AppResult<preview:
     answer.unwrap_or_else(|| Err(AppError::Other("Another font's characters were asked for, so these weren't read.".into())))
 }
 
+/// A character's name in the Unicode standard ("LATIN SMALL LETTER SHARP S"), for the Characters
+/// panel. None for a code with no name there: a control code, or a private-use one (an icon
+/// font's), which only its font names.
+#[tauri::command]
+pub fn character_name(code: u32) -> Option<String> {
+    char::from_u32(code).and_then(unicode_names2::name).map(|name| name.to_string())
+}
+
 /// What the font page shows that the list doesn't have: the face's OpenType features, named
 /// styles, embedding permissions, more of its names and its languages (read from the file, see
 /// facts/), and when Fontface last turned it on. Never reads Creative Cloud's files, never
@@ -1385,4 +1393,19 @@ fn open_folder(app: &AppHandle, dir: &Path) -> AppResult<()> {
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::Other(format!("Couldn't open the folder: {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::character_name;
+
+    #[test]
+    fn names_characters_as_unicode_does() {
+        assert_eq!(character_name(0xDF).as_deref(), Some("LATIN SMALL LETTER SHARP S"));
+        assert_eq!(character_name(0x5B57).as_deref(), Some("CJK UNIFIED IDEOGRAPH-5B57"));
+        // A private-use code (an icon font's), a control code, and codes that aren't characters.
+        for code in [0xE000, 0x00, 0xD800, 0x11_0000] {
+            assert_eq!(character_name(code), None);
+        }
+    }
 }
