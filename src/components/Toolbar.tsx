@@ -5,6 +5,8 @@ import { Input } from "@unicron/ui/input";
 import { Kbd } from "@unicron/ui/kbd";
 import { IS_MAC, BarStart, dragRegion, useTitleBar } from "./TitleBar";
 import { LayoutSwitch } from "./ViewOptions";
+import { Tip } from "./Tip";
+import { cn } from "@/lib/utils";
 
 /** The search field's id, so ⌘F can focus it (also from a font page). */
 export const LIBRARY_SEARCH_ID = "library-search";
@@ -26,6 +28,9 @@ interface Props {
   /** The View options button and its popover (none on the Google Fonts view, which has no
    *  layout choices). */
   viewOptions?: React.ReactNode;
+  /** The details panel beside the list: whether it shows, and the button that shows or hides it
+   *  (none where the view has no panel). */
+  details?: { shown: boolean; onToggle: () => void };
   /** On Purchases: Browse, which opens its own page. */
   browse?: React.ReactNode;
   /** The Google Fonts view's own filters. */
@@ -52,6 +57,7 @@ export function Toolbar({
   layout,
   onLayout,
   viewOptions,
+  details,
   browse,
   filter,
   searchLabel = "Search fonts",
@@ -106,6 +112,16 @@ export function Toolbar({
       {browse}
       <LayoutSwitch value={layout} onChange={onLayout} unavailable={unavailableLayouts} className="@max-[800px]/toolbar:hidden" />
       {viewOptions}
+      {details && (
+        // Goes with the panel where there's no room for it (FamilyDetails.tsx).
+        <span data-details-toggle="" className={cn("rounded-full @max-[692px]/toolbar:hidden", details.shown && "bg-surface-selected")}>
+          <Tip tip={details.shown ? "Hide details" : "Show details"} shortcut="Mod+.">
+            <Button variant="ghost" size="icon-sm" aria-label="Details" aria-pressed={details.shown} onClick={details.onToggle}>
+              <Icon name="open-panel--right" size={18} />
+            </Button>
+          </Tip>
+        </span>
+      )}
     </header>
   );
 }

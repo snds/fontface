@@ -5,8 +5,8 @@
  *
  * The column count follows the grid's width at every width: as many cards as fit at their
  * narrowest, never fewer than two, and the cards stretch to fill the row exactly. Cards have a
- * fixed height for a given size, so rows are never measured: a header (name, style count,
- * on/off), one fitted preview line, a footer (places, tags, marks), padding and the border.
+ * fixed height for a given size, so rows are never measured: a sunken area with one fitted
+ * preview line, then a footer (name, facts, tags, on/off), and the border.
  */
 
 /** Space between cards, and around the grid, px. */
@@ -17,23 +17,32 @@ export const GRID_PADDING = 16;
  *  better than one very wide one. */
 export const MIN_COLUMNS = 2;
 
-const HEADER = 28;
-const FOOTER = 24;
-const PADDING = 24;
+const FOOTER = 56;
 const BORDER = 2;
+/** The preview area is this tall, or as tall as its line with this much room around it. */
+const AREA_MIN = 120;
+const AREA_ROOM = 28;
+/** "Aa" draws at twice the preview size, up to this (or the size itself, when that's bigger). */
+const LETTERS_MAX = 128;
+
+/** How big a card draws "Aa": twice the preview size, since it's only two letters. */
+export const lettersSize = (size: number) => Math.max(size, Math.min(LETTERS_MAX, size * 2));
+
+/** The preview area's height for this preview size, px. Its line's share (1.35 × its size) is
+ *  more than the fitted line's 1.3 em (previewFit.ts), so it's never clipped above or below. */
+export const areaHeight = (size: number) => Math.max(AREA_MIN, Math.round(lettersSize(size) * 1.35) + AREA_ROOM);
 
 /** A card's narrowest width: 64px plus 3.5 × the preview size (about six letters at that size,
- *  and the card's padding), and never under 180px, where the header still has room for some of
- *  the name beside the style count and switch. So bigger previews make fewer, wider cards and
+ *  and the card's padding), and never under 200px, where the name still has room beside the
+ *  switch. So bigger previews make fewer, wider cards and
  *  smaller ones fit more across. */
 const TILE_BASE = 64;
 const TILE_PER_PX = 3.5;
-const TILE_FLOOR = 180;
+const TILE_FLOOR = 200;
 export const tileMinWidth = (size: number) => Math.max(TILE_FLOOR, Math.round(TILE_BASE + TILE_PER_PX * size));
 
-/** A card's height for this preview size, px. The preview's share (1.35 × the size) is more
- *  than the fitted line's 1.3 em (previewFit.ts), so a preview is never clipped above or below. */
-export const tileHeight = (size: number) => HEADER + Math.round(size * 1.35) + PADDING + BORDER + FOOTER;
+/** A card's height for this preview size, px. */
+export const tileHeight = (size: number) => areaHeight(size) + FOOTER + BORDER;
 
 /** One row of cards plus the gap under it, px. */
 export const rowStride = (size: number) => tileHeight(size) + TILE_GAP;

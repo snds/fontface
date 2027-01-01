@@ -4,11 +4,13 @@ import assert from "node:assert/strict";
 import { SIZE_STEPS } from "./viewOptions.ts";
 import { ROW_HEIGHT } from "./previewFit.ts";
 import {
+  areaHeight,
   firstVisibleIndex,
   GRID_PADDING,
   gridHeight,
   MIN_COLUMNS,
   keptOffset,
+  lettersSize,
   pageItems,
   reloadShift,
   rowCount,
@@ -25,22 +27,22 @@ import {
 // The grid's width in a window `w` px wide: less the 240px sidebar and the grid's padding.
 const gridIn = (w: number) => w - 240 - 2 * GRID_PADDING;
 
-test("cards follow the size: 64px + 3.5 × size wide, at least 180px, and a fixed height", () => {
-  assert.equal(tileMinWidth(12), 180, "small sizes: room for the name, count and switch");
-  assert.equal(tileMinWidth(32), 180);
-  assert.equal(tileMinWidth(34), 183);
+test("cards follow the size: 64px + 3.5 × size wide, at least 200px, and a fixed height", () => {
+  assert.equal(tileMinWidth(12), 200, "small sizes: room for the name and switch");
+  assert.equal(tileMinWidth(32), 200);
+  assert.equal(tileMinWidth(40), 204);
   assert.equal(tileMinWidth(44), 218);
   assert.equal(tileMinWidth(48), 232);
   assert.equal(tileMinWidth(128), 512);
-  assert.equal(tileHeight(32), 28 + 43 + 24 + 2 + 24);
+  assert.equal(tileHeight(32), 120 + 56 + 2, "the design's card: 178px");
   assert.equal(rowStride(32), tileHeight(32) + TILE_GAP);
 });
 
 test("columns: as many as fit across at their narrowest", () => {
-  // 5 cards of 180 and 4 gaps of 12 need 948px.
-  assert.equal(tileColumns(948, 32), 5);
-  assert.equal(tileColumns(947, 32), 4);
-  assert.equal(tileColumns(2000, 32), 10);
+  // 5 cards of 200 and 4 gaps of 12 need 1048px.
+  assert.equal(tileColumns(1048, 32), 5);
+  assert.equal(tileColumns(1047, 32), 4);
+  assert.equal(tileColumns(2000, 32), 9);
 });
 
 test("never fewer than two across, however narrow", () => {
@@ -78,7 +80,7 @@ test("bigger previews make fewer, wider cards; smaller ones fit more across", ()
   for (let i = 1; i < across.length; i++) assert.ok(across[i] <= across[i - 1], `${across}`);
   assert.ok(across[0] > across[across.length - 1]);
   // The default size in windows of about 900, 1300, 1600 and 2000px.
-  assert.deepEqual([900, 1300, 1600, 2000].map((w) => tileColumns(gridIn(w), 32)), [3, 5, 6, 9]);
+  assert.deepEqual([900, 1300, 1600, 2000].map((w) => tileColumns(gridIn(w), 32)), [3, 4, 6, 8]);
   assert.deepEqual([900, 1300, 1600, 2000].map((w) => tileColumns(gridIn(w), 64)), [2, 3, 4, 5]);
   assert.deepEqual([900, 1300, 1600, 2000].map((w) => tileColumns(gridIn(w), 128)), [2, 2, 2, 3]);
 });
@@ -99,8 +101,12 @@ test("cards fill the row exactly, with even gaps, and never get narrower than th
 });
 
 test("the preview always has its fitted line's height in a card", () => {
-  // The card less its header (28), footer (24), padding (24) and border (2).
-  for (let size = 10; size <= 128; size++) assert.ok(tileHeight(size) - 28 - 24 - 24 - 2 >= ROW_HEIGHT * size, `${size}`);
+  for (let size = 10; size <= 128; size++) {
+    assert.ok(lettersSize(size) >= size, "Aa is never smaller than your own text");
+    assert.ok(areaHeight(size) >= ROW_HEIGHT * lettersSize(size), `${size}`);
+  }
+  assert.equal(lettersSize(32), 64);
+  assert.equal(lettersSize(128), 128);
 });
 
 test("rows and positions", () => {
