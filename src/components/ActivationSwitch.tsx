@@ -32,7 +32,7 @@ interface SwitchProps {
   busy?: boolean;
   /** -1 keeps it out of the Tab order (a list row that isn't the active one). */
   tabIndex?: number;
-  /** Tiles and Table: the small switch, with no "n/total" (StateControl shows a mark instead). */
+  /** Tiles and Table: no "n/total" (StateControl shows a mark instead). */
   compact?: boolean;
   /** The text that says more about the state, as the switch's description. */
   describedBy?: string;
@@ -104,8 +104,7 @@ export function ActivationSwitch({ state, label, busy = false, tabIndex, compact
           // Only when given: Base UI's props take an explicit undefined as "no tabindex", which
           // would leave the font page's switches out of the Tab order.
           {...(tabIndex !== undefined && { tabIndex })}
-          size={compact ? "sm" : "default"}
-          className={cn("data-checked:bg-primary-fill", partial && "data-unchecked:bg-primary-fill/40 dark:data-unchecked:bg-primary-fill/40", dim && "data-checked:bg-primary-fill/45")}
+          className={cn(partial && "data-unchecked:bg-primary-fill/40", dim && "data-checked:bg-primary-fill/45")}
         />
       </Tip>
     </span>

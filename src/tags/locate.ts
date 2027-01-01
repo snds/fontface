@@ -1,5 +1,5 @@
 import { ask, open } from "@tauri-apps/plugin-dialog";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { Folder } from "@/api";
 import { tagsApi } from "./api";
 import { reload } from "./store";

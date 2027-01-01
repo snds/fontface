@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { Button } from "@unicron/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -92,7 +92,7 @@ export function ExportDialog({ open, tag, onClose }: { open: boolean; tag?: Tag;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent size="review">
         <DialogHeader>
           <DialogTitle>Export tags</DialogTitle>
           <DialogDescription>{tag ? `“${tag.name}” and the tags inside it.` : "All your tags."}</DialogDescription>

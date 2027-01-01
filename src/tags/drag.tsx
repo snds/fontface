@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { Face } from "@/library";
 import { Icon } from "@unicron/ui/icon";
 import { colorVar, type Tag } from "./api";

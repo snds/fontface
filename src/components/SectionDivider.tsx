@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { CONTEXT, DROPDOWN, Tip, type Kit } from "@/components/Tip";
 import { dividerLabel, SECTIONS, type MenuLine, type SidebarCommand, type SidebarSection } from "@/sidebar";
@@ -118,7 +118,7 @@ export function SectionDivider({
                 <Icon name={SECTIONS[section].icon} size={18} />
               </DropdownMenuTrigger>
             </Tip>
-            <DropdownMenuContent align="center" className="min-w-48">
+            <DropdownMenuContent align="center" width="auto" className="min-w-48">
               <MenuLines kit={DROPDOWN} lines={menu} run={run} />
             </DropdownMenuContent>
           </DropdownMenu>

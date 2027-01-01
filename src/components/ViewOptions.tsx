@@ -4,8 +4,8 @@ import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
 import { Checkbox } from "@unicron/ui/checkbox";
 import { Icon } from "@unicron/ui/icon";
-import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@unicron/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { directionWords, LAYOUTS, SORTS, sortInfo } from "@/viewOptions";
@@ -135,7 +135,7 @@ export function ViewOptions(props: Props) {
           <Icon name="settings--adjust" size={18} />
         </PopoverTrigger>
       </Tip>
-      <PopoverContent align="end" className="max-h-[min(44rem,var(--available-height))] w-[22rem] gap-3.5 overflow-y-auto p-3.5">
+      <PopoverContent align="end" className="w-88">
         <PopoverTitle className="sr-only">View options</PopoverTitle>
         <Section label="Layout" id={`${id}-layout`}>
           <ChoiceGroup

@@ -6,7 +6,7 @@ import { usePreviewProfile } from "@/previewProfiles";
 import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Icon } from "@unicron/ui/icon";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@unicron/ui/tabs";
 import { useFontCharacters } from "@/components/CharacterGrid";
 import { dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
 import { FontActionItems } from "@/components/FontActions";
@@ -27,6 +27,11 @@ import { OpenTypeTab } from "./OpenTypeTab";
 import { BACK_SHORTCUT, BackButton, FontPageHeader } from "./PageHeader";
 import { copyCss, factsOf, TagChipsRow, useFontDetail, useFontFacts } from "./parts";
 import { SpecimenTab } from "./SpecimenTab";
+
+// The open panel is a Tab stop (Base UI gives it tabIndex 0), so it can be scrolled from the
+// keyboard. Its focus ring sits just inside its edge, like the library list's: the scrolling
+// panel doesn't clip it.
+const PANEL = "min-h-0 overflow-y-auto focus-visible:-outline-offset-2";
 
 interface Props {
   page: FontPageEntry;
@@ -172,7 +177,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
           </TabsList>
           <TagChipsRow faces={family.faces} />
         </div>
-        <TabsContent value="specimen" className="min-h-0 overflow-y-auto">
+        <TabsContent value="specimen" className={PANEL}>
           <SpecimenTab
             family={family}
             face={face}
@@ -186,10 +191,10 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             onActivate={onActivate}
           />
         </TabsContent>
-        <TabsContent value="characters" className="min-h-0 overflow-y-auto">
+        <TabsContent value="characters" className={PANEL}>
           <CharactersTab font={font} characters={characters} variation={variation} query={query} onQuery={setQuery} />
         </TabsContent>
-        <TabsContent value="opentype" className="min-h-0 overflow-y-auto">
+        <TabsContent value="opentype" className={PANEL}>
           <OpenTypeTab
             font={font}
             profile={profile}
@@ -214,7 +219,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
           />
         </TabsContent>
         {font.variable && (
-          <TabsContent value="axes" className="min-h-0 overflow-y-auto">
+          <TabsContent value="axes" className={PANEL}>
             <AxesTab
               axes={detail ? detail.axes : null}
               values={values}
@@ -228,7 +233,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             />
           </TabsContent>
         )}
-        <TabsContent value="info" className="min-h-0 overflow-y-auto">
+        <TabsContent value="info" className={PANEL}>
           <InfoTab
             face={face}
             detail={detail}
@@ -277,7 +282,7 @@ function PageMenu({ family, face, children }: { family: Family; face: Face; chil
       >
         {children}
       </ContextMenuTrigger>
-      <ContextMenuContent className="max-h-[min(32rem,var(--available-height))] min-w-56">
+      <ContextMenuContent className="min-w-56">
         <FontActionItems kind="context" target={pageTarget(family, face, line ?? undefined)} index={index} />
       </ContextMenuContent>
     </ContextMenu>

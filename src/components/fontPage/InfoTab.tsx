@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { FontDetail, PreviewInfo } from "@/api";
 import { faceAddedAt } from "@/familyFacts";
 import { EMBEDDING_NOTE, embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, unreadWords, webAddress } from "@/fontInfo";

@@ -1,18 +1,6 @@
 import { cloneElement, useCallback, useState } from "react";
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import {
-  ContextMenuCheckboxItem,
-  ContextMenuGroup,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-} from "@/components/ui/context-menu";
-import {
   DropdownMenuCheckboxItem,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -23,7 +11,8 @@ import {
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@unicron/ui/dropdown-menu";
+import { Kbd } from "@unicron/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { shortcutAria, shortcutLabel, type ShortcutSpec } from "@/tips";
 import { IS_MAC } from "./TitleBar";
@@ -112,9 +101,9 @@ export function TipHost({ handle }: { handle: TipHandle }) {
   );
 }
 
-/** A shortcut inside a tooltip, after its words: how the menus show it, a little quieter. */
+/** A shortcut inside a tooltip, after its words, on a keycap. (Menus show the same signs plain.) */
 export function TipShortcut({ shortcut }: { shortcut: ShortcutSpec }) {
-  return <span className="shrink-0 tracking-widest text-background/70">{shortcutLabel(shortcut, IS_MAC)}</span>;
+  return <Kbd className="shrink-0">{shortcutLabel(shortcut, IS_MAC)}</Kbd>;
 }
 
 export interface TipProps {
@@ -242,15 +231,5 @@ export const DROPDOWN: Kit = {
   CheckboxItem: DropdownMenuCheckboxItem,
 };
 
-export const CONTEXT: Kit = {
-  Item: ContextMenuItem,
-  Group: ContextMenuGroup,
-  Label: ContextMenuLabel,
-  Separator: ContextMenuSeparator,
-  Sub: ContextMenuSub,
-  SubTrigger: ContextMenuSubTrigger,
-  SubContent: ContextMenuSubContent,
-  RadioGroup: ContextMenuRadioGroup,
-  RadioItem: ContextMenuRadioItem,
-  CheckboxItem: ContextMenuCheckboxItem,
-};
+/** A right-click menu's panel is Unicron's menu too (ui/context-menu.tsx), so its items are the same. */
+export const CONTEXT: Kit = DROPDOWN;

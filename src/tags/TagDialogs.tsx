@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import type { Family } from "@/library";
 import {
   AlertDialog,
@@ -76,7 +76,7 @@ function PickDialog({ dialog }: { dialog: Extract<TagDialog, { kind: "pick" }> |
   return (
     <Dialog open={!!dialog} onOpenChange={(o) => !o && close()}>
       {/* It opens from code, so focus goes back to what had it as it was asked for. */}
-      <DialogContent className="sm:max-w-sm" finalFocus={() => shown?.dialog.returnFocus?.() ?? true}>
+      <DialogContent finalFocus={() => shown?.dialog.returnFocus?.() ?? true}>
         <DialogHeader>
           <DialogTitle>Tags</DialogTitle>
           <DialogDescription className="truncate">{faces ? describeFaces(faces) : ""}</DialogDescription>
@@ -158,7 +158,7 @@ function NameDialog({
   return (
     <Dialog open={!!dialog} onOpenChange={(o) => !o && close()}>
       <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form onSubmit={submit} className="flex flex-col gap-(--c-dialog-padding-top)">
           <DialogHeader>
             <DialogTitle>{creating ? "New tag" : "Rename tag"}</DialogTitle>
             <DialogDescription>
@@ -221,13 +221,13 @@ function DeleteDialog({ tag, families, onDeleted }: { tag: Tag | null; families:
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete “{tag?.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {nested > 0 && `The ${nested} ${nested === 1 ? "tag" : "tags"} inside it will be deleted too. `}
-            {styles > 0
-              ? `${styles.toLocaleString()} ${styles === 1 ? "style loses" : "styles lose"} the tag. The fonts themselves aren't touched.`
-              : "No fonts have it."}
-          </AlertDialogDescription>
         </AlertDialogHeader>
+        <AlertDialogDescription>
+          {nested > 0 && `The ${nested} ${nested === 1 ? "tag" : "tags"} inside it will be deleted too. `}
+          {styles > 0
+            ? `${styles.toLocaleString()} ${styles === 1 ? "style loses" : "styles lose"} the tag. The fonts themselves aren't touched.`
+            : "No fonts have it."}
+        </AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction

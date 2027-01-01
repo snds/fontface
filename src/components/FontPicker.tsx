@@ -96,7 +96,6 @@ function PickerBody({ request, families, onClose }: { request: PickRequest; fami
 
   return (
     <DialogContent
-      className="flex flex-col sm:max-w-md"
       // A pick that opened a page leaves focus on that page's heading; otherwise focus goes back
       // to what had it (the picker opens from code, so Base UI can't tell what that was).
       finalFocus={() => (opensPage.current ? false : (request.returnFocus?.() ?? true))}

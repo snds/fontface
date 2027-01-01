@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { api, type AppSettings, type AppSettingsPatch } from "@/api";
 import { DEFAULT_PREVIEW } from "@/previewStyle";
 import { TRANSLUCENCY_BY_DEFAULT } from "@/translucency";

@@ -35,12 +35,12 @@ export function RemoveFontsDialog({ request, onConfirm, onCancel }: { request: R
       <AlertDialogContent finalFocus={() => shown?.returnFocus?.() ?? true}>
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {shown?.what} from the library?</AlertDialogTitle>
-          <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
-            {words.map((w) => (
-              <p key={w}>{w}</p>
-            ))}
-          </AlertDialogDescription>
         </AlertDialogHeader>
+        <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
+          {words.map((w) => (
+            <p key={w}>{w}</p>
+          ))}
+        </AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction variant="destructive" onClick={() => request && onConfirm(request)}>

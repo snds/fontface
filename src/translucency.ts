@@ -26,7 +26,7 @@ export const TRANSLUCENCY_LABEL = "Translucent window";
 /** What the setting does, under its name, and while the system rules it out, why (the choice
  *  is greyed out then, and this is the only place that says so). */
 export function translucencyDescription(platform: Platform, t: TranslucencyState): string {
-  const contrast = "Font lists and pages stay nearly solid, so text keeps its contrast, and dialogs and menus stay solid.";
+  const contrast = "Font lists and pages stay nearly solid, so text keeps its contrast, and dialogs stay solid.";
   const text =
     platform === "linux"
       ? "Your desktop shows through the window. Linux has no standard blur, so what's behind isn't softened and can make text harder to read, and some desktops can't show see-through windows at all. That's why it starts off."

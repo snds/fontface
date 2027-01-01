@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
 import { api, type PurchaseFind, type PurchaseImported, type PurchasesStatus } from "@/api";
 import {
   AlertDialog,
@@ -588,11 +588,11 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Where are these fonts from?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Fontface files purchases by store, and keeps their license with them.
-              {importStore ? " The store was read from the download." : ""}
-            </AlertDialogDescription>
           </AlertDialogHeader>
+          <AlertDialogDescription>
+            Fontface files purchases by store, and keeps their license with them.
+            {importStore ? " The store was read from the download." : ""}
+          </AlertDialogDescription>
           <StoreSelect label="Store" value={importStore} stores={status.stores} onChange={setImportStore} />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -624,14 +624,14 @@ export function PurchasesPanel({ version, busy, onStatus, onImport, onImportPath
                   ? `Mark “${confirm.item.label}” as transferred?`
                   : `Remove all ${confirm?.kind === "ended" ? confirm.name : ""} fonts?`}
             </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm?.kind === "remove"
-                ? "Its fonts are turned off and the copy Fontface made is deleted. Your original download isn't touched."
-                : confirm?.kind === "transferred"
-                  ? "Use this when you've passed the license on to someone else, so you can't keep using these fonts. They're turned off and the copy Fontface made is deleted. Fontface won't offer this download again. Your original download isn't touched."
-                  : "Fonts from this subscription may only be used while it's active. They'll be turned off and the copies Fontface made deleted."}
-            </AlertDialogDescription>
           </AlertDialogHeader>
+          <AlertDialogDescription>
+            {confirm?.kind === "remove"
+              ? "Its fonts are turned off and the copy Fontface made is deleted. Your original download isn't touched."
+              : confirm?.kind === "transferred"
+                ? "Use this when you've passed the license on to someone else, so you can't keep using these fonts. They're turned off and the copy Fontface made is deleted. Fontface won't offer this download again. Your original download isn't touched."
+                : "Fonts from this subscription may only be used while it's active. They'll be turned off and the copies Fontface made deleted."}
+          </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction

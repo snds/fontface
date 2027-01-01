@@ -3,7 +3,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { allBlocks, inBlockOrder, isAll, moreText, pickerLabel, pickerName, type BlockInfo } from "@/charBlocks";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
-import { Select, SelectContent, SelectSeparator } from "@/components/ui/select";
+import { Select, SelectContent, SelectSeparator } from "@unicron/ui/select";
 import { Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,6 @@ export function BlockSelect({
   /** While a search shows its results, which come from every block. */
   disabled?: boolean;
 }) {
-  const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const everything = isAll(picked, blocks);
   // "All blocks" is ticked while every block is.
@@ -53,19 +52,16 @@ export function BlockSelect({
 
   return (
     <div
-      ref={box}
       className={cn(
-        "flex h-8 w-fit max-w-72 min-w-48 items-center rounded-sm border border-input transition-colors dark:bg-input/30",
-        "has-[[data-blocks-trigger]:focus-visible]:border-ring has-[[data-blocks-trigger]:focus-visible]:ring-3 has-[[data-blocks-trigger]:focus-visible]:ring-ring/50",
+        "flex h-control-m w-fit max-w-72 min-w-48 items-center rounded bg-surface-raised rule-box",
         disabled && "opacity-50",
       )}
     >
       <Select multiple value={value} onValueChange={onValueChange} disabled={disabled}>
         <SelectPrimitive.Trigger
           ref={trigger}
-          data-blocks-trigger
           aria-label={pickerName(picked, blocks.length)}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-sm py-1 pr-1.5 pl-2.5 text-left text-sm whitespace-nowrap outline-none select-none enabled:hover:bg-surface-hover disabled:cursor-not-allowed data-popup-open:bg-surface-selected "
+          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded py-1 pr-2 pl-2.5 text-left type-ui whitespace-nowrap select-none enabled:hover:bg-surface-hover disabled:cursor-not-allowed data-popup-open:bg-surface-selected"
         >
           {label ? (
             <>
@@ -80,11 +76,11 @@ export function BlockSelect({
           ) : (
             <>
               <span className="min-w-0 flex-1 truncate text-muted-foreground">Unicode blocks</span>
-              <Icon name="chevron--sort" size={16} className="pointer-events-none shrink-0 text-muted-foreground" />
+              <Icon name="chevron--down" className="pointer-events-none shrink-0 text-support-foreground" />
             </>
           )}
         </SelectPrimitive.Trigger>
-        <SelectContent anchor={box} className="max-h-80 min-w-64">
+        <SelectContent className="max-h-80 min-w-64">
           <BlockItem value={ALL} name="All blocks" count={total} />
           <SelectSeparator />
           {blocks.map((b) => (
@@ -123,7 +119,7 @@ function BlockItem({ value, name, count }: { value: string; name: string; count:
       // Typing jumps by the name alone.
       label={name}
       aria-label={`${name}, ${n} ${count === 1 ? "character" : "characters"}`}
-      className="group/item flex w-full cursor-default items-center gap-2 rounded-sm py-1 pr-2 pl-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+      className="group/item flex w-full cursor-default items-center gap-2 rounded-lg min-h-10 type-ui py-2 pr-3 pl-3 outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
     >
       <span
         aria-hidden

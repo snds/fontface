@@ -21,7 +21,8 @@ import { activationIds, type Face } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
 import { nextSort } from "@/viewOptions";
 import { Button } from "@unicron/ui/button";
-import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuGroup, ContextMenuLabel, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
 import { LocationDots, TagChips } from "@/tags/TagChips";
@@ -335,16 +336,16 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
         })}
       </ContextMenuTrigger>
       <ContextMenuContent className="min-w-48">
-        <ContextMenuGroup>
-          <ContextMenuLabel>Columns</ContextMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Columns</DropdownMenuLabel>
           {columns
             .filter((c) => !c.def.pinned)
             .map((c) => (
-              <ContextMenuCheckboxItem key={c.def.id} checked={c.shown} onCheckedChange={(on: boolean) => onToggle(c.def.id, on)}>
+              <DropdownMenuCheckboxItem key={c.def.id} checked={c.shown} onCheckedChange={(on: boolean) => onToggle(c.def.id, on)}>
                 {c.def.label}
-              </ContextMenuCheckboxItem>
+              </DropdownMenuCheckboxItem>
             ))}
-        </ContextMenuGroup>
+        </DropdownMenuGroup>
       </ContextMenuContent>
     </ContextMenu>
   );

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { toast } from "sonner";
+import { toast } from "@unicron/ui/sonner";
+import { progressToast } from "@/toasts";
 import type { ActivationMode, ActivationOutcome } from "@/api";
 import type { Face } from "@/library";
 import { planTagSwitch, tagSwitchMessage, tagSwitchProgress, tagSwitchResult } from "@/tagActions";
@@ -96,7 +97,7 @@ export async function switchTag(tag: Tag, set: readonly Face[], on: boolean, sco
   setRun(tag.id, { on, done, total });
   // A count that moves, for sets that take more than one request.
   const progress = () => tagSwitchProgress(name, on, done, total);
-  const toastId = plan.batches.length > 1 ? toast.loading(progress().title, { description: progress().detail }) : undefined;
+  const toastId = plan.batches.length > 1 ? progressToast(progress().title, { description: progress().detail }) : undefined;
   const outcomes: ActivationOutcome[] = [];
   const failures: string[] = [];
   try {
@@ -108,7 +109,7 @@ export async function switchTag(tag: Tag, set: readonly Face[], on: boolean, sco
           if (error !== undefined) failures.push(String(error));
           done += batch.faces;
           setRun(tag.id, { on, done, total });
-          if (toastId !== undefined) toast.loading(progress().title, { id: toastId, description: progress().detail });
+          if (toastId !== undefined) progressToast(progress().title, { id: toastId, description: progress().detail });
         }),
       ),
     );
