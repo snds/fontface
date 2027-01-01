@@ -2,29 +2,34 @@
  * The sidebar's sections, its menus and when a row shows its count. Pure (no React, no DOM), so
  * `npm run test:ui` covers it; src/components/Sidebar.tsx and src/tags/TagsSection.tsx draw it.
  *
- * The sidebar has three sections and no headings. Library (All Fonts and the smart entries) comes
- * first. A thin divider with a small icon starts Sources, and another starts Tags. A divider is a
- * button: a click (or Left and Right) collapses or expands its section, and a right-click (or
- * Shift-F10) opens the section's menu. The "+" at the bottom of the sidebar makes a new tag, adds
- * a folder, or imports fonts or tags.
+ * The sidebar has three sections under small headings: Library (All Fonts and the smart entries),
+ * Sources and Tags. A click on the Sources or Tags heading (or Left and Right) closes or opens its
+ * section, and its "…" button or a right-click (or Shift-F10) opens the section's menu. "Add
+ * fonts" at the top of the sidebar makes a new tag, adds a folder, or imports fonts or tags.
  */
+import type { IconName } from "@unicron/ui/icon";
+import type { LibraryView } from "./library";
 
 export type SidebarSection = "sources" | "tags";
 
 export interface SectionInfo {
   /** Its name: what screen readers hear for its group of rows. */
   label: string;
-  /** Material Symbols name, drawn outlined on the divider. */
-  icon: IconName;
   /** Its open state's id in the sidebar's open-rows store (src/tags/expanded.ts). Sections start
    *  open, so only a collapsed one is remembered. */
   openId: string;
 }
 
 export const SECTIONS: Record<SidebarSection, SectionInfo> = {
-  sources: { label: "Sources", icon: "workspace--import", openId: "section:sources" },
-  tags: { label: "Tags", icon: "tag", openId: "section:tags" },
+  sources: { label: "Sources", openId: "section:sources" },
+  tags: { label: "Tags", openId: "section:tags" },
 };
+
+/** The section a place is in, which the toolbar says before the place's name ("Tags / Editorial"). */
+export function sectionOf(view: LibraryView): string {
+  if (view.kind === "tag") return SECTIONS.tags.label;
+  return view.kind === "installed" || view.kind === "service" || view.kind === "folder" ? SECTIONS.sources.label : "Library";
+}
 
 /** Sections start open. */
 export const SECTION_STARTS_OPEN = true;
@@ -38,16 +43,7 @@ export const SECTION_STARTS_OPEN = true;
  */
 export const sourceRevealed = (before: string | null, now: string | null): boolean => now !== null && now !== before;
 
-/** The divider's icon-only button's name, which its tooltip shows too: "Collapse Sources", or for
- *  a divider that doesn't collapse (Tags, whose click opens its menu), the section's name. */
-export function dividerLabel(section: SidebarSection, { open, collapsible }: { open: boolean; collapsible: boolean }): string {
-  const { label } = SECTIONS[section];
-  if (!collapsible) return label;
-  return `${open ? "Collapse" : "Expand"} ${label}`;
-}
-
 // ------------------------------------------------------------------------------------- counts
-import type { IconName } from "@unicron/ui/icon";
 
 /**
  * Where a row is. Library's rows (All Fonts and the smart entries) and the tag groups' headings
@@ -126,7 +122,7 @@ export interface MenuContext {
   tags: boolean;
 }
 
-/** The "+" at the bottom of the sidebar: make a tag, add a folder, or import fonts or tags. Tag
+/** "Add fonts" at the top of the sidebar: make a tag, add a folder, or import fonts or tags. Tag
  *  commands only while Tags shows, Purchases' only while Purchases does. */
 export function addMenu({ purchases, tags }: MenuContext): MenuLine[] {
   const make: MenuEntry[] = [...(tags ? [NEW_TAG] : []), ADD_FOLDER];
@@ -137,14 +133,14 @@ export function addMenu({ purchases, tags }: MenuContext): MenuLine[] {
   return imports.length ? [...make, "-", ...imports] : make;
 }
 
-/** "Collapse Section" or "Expand Section", last in a divider's menu. */
+/** "Collapse Section" or "Expand Section", last in a section's menu. */
 function toggleEntry(open: boolean): MenuEntry {
   return open
     ? { id: "toggleSection", label: "Collapse Section", icon: "collapse-all" }
     : { id: "toggleSection", label: "Expand Section", icon: "expand-all" };
 }
 
-export interface DividerMenuContext {
+export interface SectionMenuContext {
   /** The section's rows show. */
   open: boolean;
   /** Tags: there's at least one tag (Export needs one). */
@@ -153,9 +149,9 @@ export interface DividerMenuContext {
   anyNested?: boolean;
 }
 
-/** A divider's menu. Sources: Add Folder…, then Collapse (or Expand) Section. Tags, which is
- *  always shown: New Tag…, Import Tags…, Export Tags…, then Open and Close All Tags. */
-export function dividerMenu(section: SidebarSection, ctx: DividerMenuContext): MenuLine[] {
+/** A section's menu. Sources: Add Folder…. Tags: New Tag…, Import Tags…, Export Tags…, then Open
+ *  and Close All Tags. Both end with Collapse (or Expand) Section. */
+export function sectionMenu(section: SidebarSection, ctx: SectionMenuContext): MenuLine[] {
   if (section === "sources") return [ADD_FOLDER, "-", toggleEntry(ctx.open)];
   const out: MenuLine[] = [
     NEW_TAG,
@@ -169,5 +165,6 @@ export function dividerMenu(section: SidebarSection, ctx: DividerMenuContext): M
       { id: "closeAllTags", label: "Close All Tags", icon: "collapse-rows" },
     );
   }
+  out.push("-", toggleEntry(ctx.open));
   return out;
 }

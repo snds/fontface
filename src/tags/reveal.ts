@@ -1,4 +1,5 @@
-import { toggleOpen } from "./expanded";
+import { SECTION_STARTS_OPEN, SECTIONS } from "@/sidebar";
+import { setOpen, toggleOpen } from "./expanded";
 import { buildIndex } from "./model";
 import { organizeNow } from "./store";
 
@@ -6,8 +7,8 @@ import { organizeNow } from "./store";
 export const tagOpenId = (id: number) => `tag:${id}`;
 
 /**
- * Brings a tag's row into sight in the sidebar: opens the tags above it (the Tags section and its
- * groups are always open). Does nothing for a tag in Built-in while Settings › Sidebar hides that
+ * Brings a tag's row into sight in the sidebar: opens the tags above it (its group is
+ * always open; a closed Tags section stays closed, see followTag). Does nothing for a tag in Built-in while Settings › Sidebar hides that
  * group (`builtinHidden`).
  */
 export function revealTag(id: number, builtinHidden: boolean) {
@@ -33,6 +34,7 @@ function focusLost(): boolean {
  * (it's in Built-in and that's hidden), focus goes to the Tags section instead.
  */
 export function followTag(id: number, builtinHidden: boolean, force = false) {
+  setOpen(SECTIONS.tags.openId, true, SECTION_STARTS_OPEN);
   revealTag(id, builtinHidden);
   // A frame later: the row is drawn, and a closing menu has already put focus where it could.
   requestAnimationFrame(() => {

@@ -168,7 +168,7 @@ export function FontTiles({ view, ...display }: DisplayProps & { view: ListView 
             const index = scrolledAnchor(anchor.current.index, e.currentTarget.scrollTop, columns, stride);
             if (index !== anchor.current.index) anchor.current = { index, key: keyAt(index) };
           }}
-          className={cn("min-h-0 flex-1 overflow-y-auto", actions.ring && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
+          className={cn("min-h-0 flex-1 overflow-y-auto fade-y", actions.ring && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
           role="grid"
           aria-label="Fonts"
           aria-rowcount={rowCount(rows.length, columns)}

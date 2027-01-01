@@ -2,7 +2,6 @@ import { createContext, useContext, useRef } from "react";
 import type { ActivationMode } from "@/api";
 import { fontShortcut, markName, SWITCH_TIP, switchScope } from "@/fontActions";
 import { LOCK_LABELS, MARK_ICONS, markOf, stateDetails, switchLook, type LockKind, type StateMark as Mark, type StateSummary, type StateWording } from "@/fontState";
-import { Badge } from "@unicron/ui/badge";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -32,7 +31,7 @@ interface SwitchProps {
   busy?: boolean;
   /** -1 keeps it out of the Tab order (a list row that isn't the active one). */
   tabIndex?: number;
-  /** Tiles and Table: no "n/total" (StateControl shows a mark instead). */
+  /** Tiles and Table: no "n of total" (StateControl shows a mark instead). */
   compact?: boolean;
   /** The text that says more about the state, as the switch's description. */
   describedBy?: string;
@@ -45,7 +44,7 @@ interface SwitchProps {
 
 /**
  * The on/off switch. It's on when every style is on or set to turn on; with only some, it reads
- * as off with an "n/total" count of the styles that are on beside it (in Rows and on the font
+ * as off with an "n of total" count of the styles that are on beside it (in Rows and on the font
  * page), and switching it turns them all on. Set to turn on but not on yet, it's on and paler.
  * Its tooltip is its name ("Activate"), as it has no visible one.
  *
@@ -82,8 +81,8 @@ export function ActivationSwitch({ state, label, busy = false, tabIndex, compact
       {partial && !busy && !compact && (
         // The same count the item's name says ("3 of 12 on"); styles set to turn on have their own mark.
         <MarkTip text={markName("partial", state)} handle={tipHandle}>
-          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-            {state.on}/{state.total}
+          <span className="type-caption whitespace-nowrap text-text-label tabular-nums">
+            {state.on.toLocaleString()} of {state.total.toLocaleString()}
           </span>
         </MarkTip>
       )}
@@ -132,10 +131,10 @@ function MarkTip({ text, handle, children }: { text: string; handle?: TipHandle;
 export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; compact?: boolean; handle?: TipHandle }) {
   if (!compact) {
     return (
-      <Badge variant="secondary" className="gap-1">
-        <Icon name="locked" size={12} />
+      <span className="type-caption flex items-center gap-1 whitespace-nowrap text-text-label">
+        <Icon name="locked" size={14} />
         {LOCK_LABELS[kind]}
-      </Badge>
+      </span>
     );
   }
   return (
@@ -149,8 +148,17 @@ export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; c
 }
 
 /** The small mark beside a switch: on until logout, set to turn on but not on, turned on by
- *  another app, or (in Tiles and Table) partly on. Its tooltip is its name ("On until logout"). */
-export function StateMark({ mark, name, handle }: { mark: Mark; name: string; handle?: TipHandle }) {
+ *  another app, or (in Tiles and Table) partly on. Its tooltip is its name ("On until logout"), or
+ *  with `words` (Rows, which has the room) the name shows. */
+export function StateMark({ mark, name, handle, words }: { mark: Mark; name: string; handle?: TipHandle; words?: boolean }) {
+  if (words) {
+    return (
+      <span aria-hidden className={cn("type-caption flex items-center gap-1 whitespace-nowrap", mark === "waiting" ? "text-destructive" : "text-text-label")}>
+        <Icon name={MARK_ICONS[mark]} size={14} />
+        {name}
+      </span>
+    );
+  }
   return (
     <MarkTip text={name} handle={handle}>
       <Icon name={MARK_ICONS[mark]} size={14} className={mark === "waiting" ? "text-destructive/80" : "text-muted-foreground"} aria-hidden />
@@ -167,6 +175,8 @@ interface ControlProps {
   busy?: boolean;
   tabIndex?: number;
   compact?: boolean;
+  /** Rows: the mark's name shows beside it. */
+  words?: boolean;
   /** Id for the screen-reader text that says more (the item's description points at it). */
   srId?: string;
   /** In a virtualized list: the list's shared tooltip for the switch (see SwitchProps). */
@@ -177,7 +187,7 @@ interface ControlProps {
 
 /** A font's state wherever it shows: the lock (with why), or the switch with its mark. While a
  *  request runs, its spinner takes the mark's place, so the Table's on/off column always fits. */
-export function StateControl({ state, single, label, busy, tabIndex, compact, srId, tipHandle, onSwitch }: ControlProps) {
+export function StateControl({ state, single, label, busy, tabIndex, compact, words, srId, tipHandle, onSwitch }: ControlProps) {
   const wording = useStateWording();
   const details = stateDetails(state, single, wording);
   // The item's description (srId) leaves out the "n of N on" count its name already says; the
@@ -209,7 +219,7 @@ export function StateControl({ state, single, label, busy, tabIndex, compact, sr
   }
   return (
     <span className="flex items-center gap-1.5">
-      {mark && <StateMark mark={mark} name={markName(mark, state, wording.untilQuit)} handle={tipHandle} />}
+      {mark && <StateMark mark={mark} name={markName(mark, state, wording.untilQuit)} handle={tipHandle} words={words} />}
       <ActivationSwitch
         state={state}
         label={label}

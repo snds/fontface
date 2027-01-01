@@ -27,7 +27,7 @@ export function TagChip({ tag, partial, className, tipHandle }: { tag: Tag; part
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ background: colorVar(tag.color) }} aria-hidden />
       <CutShort tip={partial ? `${tag.name}: ${partial}` : tag.name} more={!!partial || leaf !== tag.name} handle={tipHandle}>
-        <span className="truncate" aria-hidden>
+        <span className="fade-truncate" aria-hidden>
           {leaf}
         </span>
       </CutShort>
@@ -144,7 +144,7 @@ export function LocationDots({
         // One place per line.
         <div className="flex min-w-0 flex-col">
           {places.slice(0, 8).map((p) => (
-            <div key={p} className="truncate">
+            <div key={p} className="fade-truncate">
               {p}
             </div>
           ))}
@@ -163,5 +163,36 @@ export function LocationDots({
         ))}
       </span>
     </Tip>
+  );
+}
+
+/**
+ * Where these copies are, in words: the source's name ("Google Fonts"), and how many more there
+ * are ("Client work +1"), whose full list is the tooltip. `srId` goes on the screen-reader text
+ * ("In …"), which has the folders too. `tipHandle`: a list's shared tooltip.
+ */
+export function PlaceNames({ copies, locations, srId, tipHandle }: { copies: FontSummary[]; locations: Locations; srId?: string; tipHandle?: TipHandle }) {
+  const names = [...new Set(copies.map(locations.sourceOf))].filter(Boolean);
+  const places = [...new Set(copies.map(locations.describeCopy))];
+  if (!names.length) return null;
+  const shown = (
+    <span aria-hidden className="min-w-0 fade-truncate">
+      {names[0]}
+      {names.length > 1 && ` +${names.length - 1}`}
+    </span>
+  );
+  return (
+    <>
+      <span className="sr-only" id={srId}>
+        In {places.join("; ")}.
+      </span>
+      {names.length > 1 ? (
+        <Tip tip={names.join(", ")} handle={tipHandle} contentClassName="max-w-md">
+          {shown}
+        </Tip>
+      ) : (
+        shown
+      )}
+    </>
   );
 }

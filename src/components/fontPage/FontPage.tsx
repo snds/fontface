@@ -8,7 +8,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/component
 import { Icon } from "@unicron/ui/icon";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@unicron/ui/tabs";
 import { useFontCharacters } from "@/components/CharacterGrid";
-import { dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
+import { BarStart, dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
 import { FontActionItems } from "@/components/FontActions";
 import { pageTarget } from "@/fontActions";
 import type { Locations } from "@/tags/locations";
@@ -73,7 +73,8 @@ function GonePage({ placeName, onBack, headingRef }: { placeName: string; onBack
   const titleBar = useTitleBar();
   return (
     <>
-      <header className="flex h-13 shrink-0 items-center gap-2 border-b px-3 select-none" {...dragRegion(titleBar)}>
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3 select-none" {...dragRegion(titleBar)}>
+        <BarStart />
         <BackButton placeName={placeName} onBack={onBack} />
         <h1 ref={headingRef} tabIndex={-1} className="truncate text-base font-semibold outline-none">
           Font not found

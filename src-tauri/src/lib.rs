@@ -364,6 +364,7 @@ pub fn run() {
             commands::backups_reveal,
             commands::app_data_reveal,
             window::title_bar_double_click,
+            window::user_name,
             translucency::translucency_get,
             window::set_menu_state,
             removed::fonts_remove,

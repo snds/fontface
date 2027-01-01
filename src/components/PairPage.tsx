@@ -8,7 +8,7 @@ import { useFontPicker } from "./FontPicker";
 import { FaceSample, SizeSlider, StylePicker, type FaceRef } from "./ComparePage";
 import { MissingHint } from "./FacePreview";
 import { BackButton, useNarrowerThan } from "./fontPage/PageHeader";
-import { dragRegion, useTitleBar } from "./TitleBar";
+import { BarStart, dragRegion, useTitleBar } from "./TitleBar";
 import { Tip } from "./Tip";
 
 interface Props {
@@ -66,7 +66,8 @@ export function PairPage({ page, faceOf, placeName, previewText, onBack, onChang
 
   return (
     <>
-      <header ref={headerRef} className="@container/pagehead flex h-13 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+      <header ref={headerRef} className="@container/pagehead flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+        <BarStart />
         <BackButton placeName={placeName} onBack={onBack} />
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           <h1 ref={headingRef} tabIndex={-1} className="truncate text-base font-semibold outline-none">

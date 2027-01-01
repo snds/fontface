@@ -1,7 +1,7 @@
 // Run with `npm run test:ui`. The sidebar's sections, menus and counts (sidebar.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addMenu, countClass, countShown, dividerLabel, dividerMenu, ROW_ACTIONS_CLASS, SECTIONS, sourceRevealed, stylesSaid, type MenuLine } from "./sidebar.ts";
+import { addMenu, countClass, countShown, ROW_ACTIONS_CLASS, SECTIONS, sectionMenu, sectionOf, sourceRevealed, stylesSaid, type MenuLine } from "./sidebar.ts";
 
 const labels = (lines: MenuLine[]) => lines.map((l) => (l === "-" ? "-" : l.label));
 
@@ -52,40 +52,35 @@ test("the + menu makes a tag, adds a folder, and imports fonts you bought and ta
   }
 });
 
-test("each divider's menu has its section's commands; only Sources collapses", () => {
-  assert.deepEqual(labels(dividerMenu("sources", { open: true })), ["Add Folder…", "-", "Collapse Section"]);
-  assert.deepEqual(labels(dividerMenu("sources", { open: false })), ["Add Folder…", "-", "Expand Section"]);
-  assert.deepEqual(labels(dividerMenu("tags", { open: true, anyTags: true, anyNested: true })), [
+test("each section's menu has its commands, and closes or opens it", () => {
+  assert.deepEqual(labels(sectionMenu("sources", { open: true })), ["Add Folder…", "-", "Collapse Section"]);
+  assert.deepEqual(labels(sectionMenu("sources", { open: false })), ["Add Folder…", "-", "Expand Section"]);
+  assert.deepEqual(labels(sectionMenu("tags", { open: true, anyTags: true, anyNested: true })), [
     "New Tag…",
     "Import Tags…",
     "Export Tags…",
     "-",
     "Open All Tags",
     "Close All Tags",
+    "-",
+    "Collapse Section",
   ]);
   // Open and Close All Tags only when some tag has tags inside it.
-  assert.deepEqual(labels(dividerMenu("tags", { open: true, anyTags: true, anyNested: false })), ["New Tag…", "Import Tags…", "Export Tags…"]);
+  assert.deepEqual(labels(sectionMenu("tags", { open: true, anyTags: true, anyNested: false })), ["New Tag…", "Import Tags…", "Export Tags…", "-", "Collapse Section"]);
   // Export is greyed out with no tags.
-  const none = dividerMenu("tags", { open: true, anyTags: false, anyNested: false });
+  const none = sectionMenu("tags", { open: true, anyTags: false, anyNested: false });
   const exportTags = none.find((l) => l !== "-" && l.id === "exportTags");
   assert.ok(exportTags && exportTags !== "-" && exportTags.disabled);
 });
 
-test("the dividers' icon-only buttons are named in a word or two", () => {
-  // The name is the button's aria-label and its tooltip: a label, not a sentence.
-  assert.equal(dividerLabel("sources", { open: true, collapsible: true }), `Collapse ${SECTIONS.sources.label}`);
-  assert.equal(dividerLabel("sources", { open: false, collapsible: true }), `Expand ${SECTIONS.sources.label}`);
-  assert.equal(dividerLabel("tags", { open: true, collapsible: false }), SECTIONS.tags.label, "Tags doesn't collapse: a click opens its menu");
-  for (const section of ["sources", "tags"] as const) {
-    for (const open of [true, false]) {
-      const label = dividerLabel(section, { open, collapsible: section === "sources" });
-      assert.ok(label.split(" ").length <= 3 && !label.endsWith("."), label);
-    }
-  }
+test("the toolbar names the section a place is in", () => {
+  assert.equal(sectionOf({ kind: "all" }), "Library");
+  assert.equal(sectionOf({ kind: "active" }), "Library");
+  assert.equal(sectionOf({ kind: "installed" }), "Sources");
+  assert.equal(sectionOf({ kind: "service", id: "google" }), "Sources");
+  assert.equal(sectionOf({ kind: "folder", id: 3 }), "Sources");
+  assert.equal(sectionOf({ kind: "tag", id: 3 }), "Tags");
   assert.notEqual(SECTIONS.sources.openId, SECTIONS.tags.openId);
-  // Plain outlined icons: a name ending in --filled would be the solid form.
-  assert.match(SECTIONS.sources.icon, /^(?!.*--filled$)[a-z0-9-]+$/);
-  assert.match(SECTIONS.tags.icon, /^(?!.*--filled$)[a-z0-9-]+$/);
 });
 
 test("the view moving to a source opens a collapsed Sources, so it keeps its row", () => {

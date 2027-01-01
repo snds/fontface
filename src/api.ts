@@ -891,6 +891,8 @@ export const api = {
   /** Several changes as one, with one undo. */
   familiesApply: (change: FamilyChange) => invoke<FamilyChange>("families_apply", { change }),
   /** A double-click on the title bar: zooms, minimizes or does nothing, as the macOS setting says. */
+  /** The full name on this account of the computer ("Ada Lovelace"); null if it doesn't say. */
+  userName: () => invoke<string | null>("user_name"),
   titleBarDoubleClick: () => invoke<void>("title_bar_double_click"),
   /** The macOS View and Font menus follow the page (fontActions.nativeMenuState). Elsewhere it does nothing. */
   setMenuState: (state: import("./fontActions").NativeMenuState) => invoke<void>("set_menu_state", { state }),

@@ -56,7 +56,7 @@ export function FacePreview({
     // One line, cut short with "…" where it doesn't fit (a card in Tiles, a Table cell) rather
     // than wrapping out of a fixed-height preview area; while it's cut, all of it shows on hover
     // (only rows in this state mount a tooltip). Screen readers have all of it anyway.
-    const words = <span className="min-w-0 truncate">{unavailable.text}</span>;
+    const words = <span className="min-w-0 fade-truncate">{unavailable.text}</span>;
     return (
       <div className="flex min-w-0 items-center gap-1.5 py-1 text-xs text-muted-foreground italic">
         <Icon name={unavailable.icon} size={14} />

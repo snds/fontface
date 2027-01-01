@@ -1,19 +1,20 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { viewKey, type Face, type Family, type LibraryView } from "@/library";
 import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
-import { SectionDivider } from "@/components/SectionDivider";
+import { SectionHeading } from "@/components/SectionHeading";
+import { SIDEBAR_COUNT, sidebarRow } from "@/components/sidebarRow";
 import { CONTEXT, DROPDOWN, Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
-import { countClass, countShown, dividerMenu, SECTIONS, stylesSaid, type SidebarCommand } from "@/sidebar";
+import { countClass, countShown, SECTION_STARTS_OPEN, sectionMenu, SECTIONS, stylesSaid, type SidebarCommand } from "@/sidebar";
 import { facesByTag, tagSwitchProgress } from "@/tagActions";
 import { colorVar } from "./api";
 import { openTagDialog } from "./dialogs";
 import { DragLayer, dropTarget, pressToDrag, useDrag } from "./drag";
-import { toggleOpen, useOpenRows } from "./expanded";
+import { isOpen, setOpen, toggleOpen, useOpenRows } from "./expanded";
 import { flatten, GROUP_LABELS, parentOf, useTagIndex, type TagGroup, type TagNode } from "./model";
 import { openMenuFromKeyboard, TagMenuItems } from "./menus";
 import { revealTag, tagOpenId as openId } from "./reveal";
@@ -22,12 +23,10 @@ import { useTagRun } from "./switching";
 
 const n = (v: number) => v.toLocaleString();
 
-const rowClass = (selected: boolean, dropping: boolean) =>
-  cn(
-    "group/item flex h-7 w-full items-center gap-1.5 rounded-sm pr-1 text-left text-sm",
-    selected ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/60",
-    dropping && "bg-primary/10 ring-2 ring-primary ring-inset",
-  );
+const rowClass = (selected: boolean, dropping: boolean) => cn(sidebarRow(selected), "gap-1 pr-1", dropping && "bg-primary/10 ring-2 ring-primary ring-inset");
+
+/** How far each level of nested tags steps in, px. */
+const INDENT = 16;
 
 // Design-system tooltips (components/Tip.tsx) only on the icon-only buttons (open/close, "…"),
 // showing their names. The tags, the group headings and the empty section's links show their
@@ -48,8 +47,8 @@ function setOpenDeep(node: TagNode, to: boolean) {
   for (const n of flatten([node])) if (n.children.length) toggleOpen(openId(n.tag.id), to);
 }
 
-/** The Tags divider's button, which Left reaches from the top of the section. */
-const dividerOf = (el: Element) => el.closest("[data-tags-section]")?.querySelector<HTMLElement>("[data-section-divider] button") ?? null;
+/** The Tags heading's button, which Left reaches from the top of the section. */
+const headingOf = (el: Element) => el.closest("[data-tags-section]")?.querySelector<HTMLElement>("[data-section-heading] button") ?? null;
 
 /** No fonts: the same empty list for every tag that has none, so rows don't redraw for nothing. */
 const NO_FACES: Face[] = [];
@@ -110,8 +109,8 @@ function TagRow({
         const row = (e.currentTarget as HTMLElement).closest("[data-tag-group]")?.parentElement?.querySelector<HTMLElement>(":scope > [data-tag-row] [data-tag-link]");
         row?.focus();
       } else {
-        // A top-level tag: up to the Tags divider (the group headings aren't controls).
-        const up = dividerOf(e.currentTarget as HTMLElement);
+        // A top-level tag: up to the Tags heading (the group headings aren't controls).
+        const up = headingOf(e.currentTarget as HTMLElement);
         if (up) {
           e.preventDefault();
           up.focus();
@@ -124,8 +123,8 @@ function TagRow({
     <div>
       <ContextMenu>
         <ContextMenuTrigger
-          className={rowClass(selected, dropping)}
-          style={{ paddingLeft: 8 + node.depth * 14 }}
+          className={cn(rowClass(selected, dropping), "relative")}
+          style={{ paddingLeft: 10 + node.depth * INDENT }}
           onKeyDown={onKeyDown}
           // Built-in tags don't move, so they don't drag either.
           onPointerDown={(e) => pressToDrag(e, () => (builtin ? null : { kind: "tag", tag: node.tag }))}
@@ -134,14 +133,37 @@ function TagRow({
           data-builtin={builtin ? "" : undefined}
           {...dropTarget(`tag:${node.tag.id}`)}
         >
-          {hasChildren ? (
+          {/* Fonts drop on the row and the row drags (pressToDrag above); built-in tags do
+              neither. */}
+          <button
+            // The whole row opens the tag, its empty end too (::after); its own buttons sit above.
+            className="flex min-w-0 items-center gap-2.5 after:absolute after:inset-0 after:rounded"
+            aria-current={selected ? "page" : undefined}
+            data-tag-link=""
+            onClick={() => onView(target)}
+          >
+            {/* Its color as a dot, on the rows' icon column. Built-in: a ring, so it reads as not
+                yours at a glance. */}
+            <span aria-hidden className="flex size-4.5 shrink-0 items-center justify-center">
+              <span
+                className="size-2 rounded-full"
+                style={builtin ? { boxShadow: `inset 0 0 0 1.5px ${colorVar(node.tag.color)}` } : { background: colorVar(node.tag.color) }}
+              />
+            </span>
+            <span className="fade-truncate">{node.label}</span>
+            <span className="sr-only">
+              , {stylesSaid(count)}
+              {builtin ? ", built-in" : ""}
+            </span>
+          </button>
+          {hasChildren && (
             // Right opens the row and Left closes it (onKeyDown above), from anywhere in the row.
             // The tooltip is the name without the tag's, which shows beside it.
             <Tip tip={open ? "Hide tags inside" : "Show tags inside"} shortcut={open ? "Left" : "Right"}>
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="-ml-1 size-5 shrink-0"
+                className="relative z-10 size-5 shrink-0"
                 aria-label={open ? `Hide tags inside ${node.label}` : `Show tags inside ${node.label}`}
                 aria-expanded={open}
                 data-no-drag=""
@@ -150,33 +172,16 @@ function TagRow({
                 <Icon name="chevron--right" className={cn("size-4 transition-transform", open && "rotate-90")} />
               </Button>
             </Tip>
-          ) : (
-            <span className="w-4 shrink-0" aria-hidden />
           )}
-          {/* Fonts drop on the row and the row drags (pressToDrag above); built-in tags do
-              neither. */}
-          <button
-            className={cn("flex min-w-0 flex-1 items-center gap-2", builtin && !selected && "text-muted-foreground")}
-            aria-current={selected ? "page" : undefined}
-            data-tag-link=""
-            onClick={() => onView(target)}
-          >
-            {/* Built-in: an outlined label, so it reads as not yours at a glance. */}
-            <Icon name={builtin ? "tag" : "tag--filled"} size={18} style={{ color: colorVar(node.tag.color) }} />
-            <span className="truncate">{node.label}</span>
-            <span className="sr-only">
-              , {stylesSaid(count)}
-              {builtin ? ", built-in" : ""}
-            </span>
-          </button>
+          <span aria-hidden className="flex-1" />
           {run ? (
             // Short, so the name keeps its room; the toast has the full count.
-            <span className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground tabular-nums" aria-hidden>
+            <span className="flex items-center gap-1 type-caption text-text-label tabular-nums" aria-hidden>
               <Spinner aria-hidden className="size-3.5" />
               {Math.floor((run.done / Math.max(1, run.total)) * 100)}%
             </span>
           ) : (
-            <span aria-hidden className={cn("font-mono text-xs text-muted-foreground tabular-nums", countClass(countShown("tag", selected), false))}>
+            <span aria-hidden className={cn(SIDEBAR_COUNT, countClass(countShown("tag", selected), false))}>
               {n(count)}
             </span>
           )}
@@ -192,7 +197,7 @@ function TagRow({
                     aria-label={`More for ${node.tag.name}`}
                     data-no-drag=""
                     // Invisible until hover or focus, but always there for keyboard and VoiceOver users.
-                    className={cn("opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100", menu && "opacity-100")}
+                    className={cn("relative z-10 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100", menu && "opacity-100")}
                   />
                 }
               >
@@ -227,7 +232,7 @@ function TopLevelTarget() {
     <div
       {...dropTarget("top")}
       className={cn(
-        "mx-1 mb-1 flex h-7 items-center gap-2 rounded-sm border border-dashed px-2 text-xs text-muted-foreground",
+        "mx-1 mb-1 flex h-8 items-center gap-2 rounded border border-dashed px-2 text-xs text-muted-foreground",
         drag.over === "top" && "border-primary bg-primary/10 text-foreground",
       )}
     >
@@ -266,9 +271,9 @@ function TagGroupList({
   // A heading, not a control: the groups are always open.
   return (
     <div data-tags-group={group} role="group" aria-labelledby={labelId}>
-      <div className="flex h-6 w-full items-center gap-1 pr-1 pl-2 text-xs font-medium text-muted-foreground">
+      <div className="type-caption flex h-7 w-full items-center gap-1 pr-2.5 pl-2.5 text-text-label">
         <span id={labelId} className="flex min-w-0 flex-1 items-center gap-1">
-          <span className="truncate">{GROUP_LABELS[group]}</span>
+          <span className="fade-truncate">{GROUP_LABELS[group]}</span>
           {group === "builtin" && <Icon name="locked" size={12} aria-hidden />}
           <span className="sr-only">
             , {total === 1 ? "1 tag" : `${n(total)} tags`}
@@ -276,7 +281,7 @@ function TagGroupList({
           </span>
         </span>
         {/* Always shown (sidebar.ts, countShown "group"): how many tags, not fonts. */}
-        <span className="text-[11px] font-normal tabular-nums" aria-hidden>
+        <span className="tabular-nums" aria-hidden>
           {n(total)}
         </span>
       </div>
@@ -286,9 +291,9 @@ function TagGroupList({
 }
 
 /**
- * The sidebar's Tags section: a divider (a tag icon), then every tag as a view, nested by "/",
- * with style counts on hover. A click or right-click on the divider opens its menu: New Tag…,
- * Import Tags…, Export Tags…, Open and Close All Tags (SectionDivider, sidebar.ts). Tags are loaded, and their dialogs shown, by App
+ * The sidebar's Tags section: a heading, then every tag as a view, nested by "/", with style
+ * counts on hover. A click on the heading closes or opens the section; its "…" button and a
+ * right-click have its menu (SectionHeading, sidebar.ts). Tags are loaded, and their dialogs shown, by App
  * (TagDialogHost), so they work while this section is hidden or settings are open.
  *
  * Tags come in two groups: My tags, then Built-in (from Font Book and Typeface, read-only), each
@@ -302,6 +307,7 @@ export function TagsSection({
   onView,
   onFallback = onView,
   showBuiltin = true,
+  viewSettled = true,
 }: {
   families: Family[];
   view: LibraryView;
@@ -311,6 +317,8 @@ export function TagsSection({
    *  click (App keeps an open font page). */
   onFallback?: (v: LibraryView) => void;
   showBuiltin?: boolean;
+  /** The place to open with is settled: until then a change of view is the launch restoring it. */
+  viewSettled?: boolean;
 }) {
   const { loaded } = useOrganize();
   const index = useTagIndex();
@@ -343,8 +351,22 @@ export function TagsSection({
   }, [viewPlace]);
 
   const contentId = useId();
+  const sectionOpen = isOpen(useOpenRows(), SECTIONS.tags.openId, SECTION_STARTS_OPEN);
+  const setSectionOpen = useCallback((to: boolean) => setOpen(SECTIONS.tags.openId, to, SECTION_STARTS_OPEN), []);
+  const dragging = useDrag() !== null;
+  // The view went to a tag by other means than its row (New Tag…, say): a closed section opens, so
+  // that tag has its row. The place reopened at launch isn't such a move (as Sources: Sidebar.tsx).
+  const lastTag = useRef(viewTag);
+  const settledBefore = useRef(viewSettled);
+  useEffect(() => {
+    const before = lastTag.current;
+    lastTag.current = viewTag;
+    const wasSettled = settledBefore.current;
+    settledBefore.current = viewSettled && loaded;
+    if (wasSettled && viewTag !== null && viewTag !== before) setSectionOpen(true);
+  }, [viewTag, viewSettled, loaded, setSectionOpen]);
 
-  /** The divider menu's commands. */
+  /** The section menu's commands. */
   const run = (id: SidebarCommand) => {
     if (id === "newTag") openTagDialog({ kind: "create" });
     else if (id === "importTags") openTagDialog({ kind: "import" });
@@ -352,23 +374,26 @@ export function TagsSection({
     else if (id === "openAllTags") {
       groups.forEach((g) => toggleOpen(openId(g.tag.id), true));
     } else if (id === "closeAllTags") groups.forEach((g) => toggleOpen(openId(g.tag.id), false));
+    else if (id === "toggleSection") setSectionOpen(!sectionOpen);
   };
 
   return (
     <div data-tags-section="">
-      <SectionDivider
+      <SectionHeading
         section="tags"
-        open
-        onOpenChange={() => {}}
+        open={sectionOpen}
+        onOpenChange={setSectionOpen}
         contentId={contentId}
-        collapsible={false}
-        menu={dividerMenu("tags", { open: true, anyTags: index.tags.length > 0, anyNested: groups.length > 0 })}
+        count={flatten(mine).length + flatten(builtin).length}
+        enter="[data-tag-link]"
+        menu={sectionMenu("tags", { open: sectionOpen, anyTags: index.tags.length > 0, anyNested: groups.length > 0 })}
         run={run}
+        dragging={dragging}
       />
-      {
-        <div id={contentId} role="group" aria-label={SECTIONS.tags.label}>
+      {sectionOpen && (
+        <div id={contentId} role="group" aria-label={SECTIONS.tags.label} className="flex flex-col gap-0.5">
           {loaded && index.tags.length === 0 && (
-            <div className="flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground" data-tags-empty="">
+            <div className="flex flex-col gap-1 px-2.5 py-1 text-xs text-muted-foreground" data-tags-empty="">
               <TextAction onClick={() => openTagDialog({ kind: "create" })}>
                 Create a tag…
               </TextAction>
@@ -378,7 +403,7 @@ export function TagsSection({
             </div>
           )}
           {loaded && mine.length === 0 && hiddenBuiltin > 0 && (
-            <div className="flex flex-col gap-1 px-2 py-1 text-xs text-muted-foreground" data-tags-empty="">
+            <div className="flex flex-col gap-1 px-2.5 py-1 text-xs text-muted-foreground" data-tags-empty="">
               <TextAction onClick={() => openTagDialog({ kind: "create" })}>
                 Create a tag…
               </TextAction>
@@ -391,7 +416,7 @@ export function TagsSection({
           <TagGroupList group="mine" nodes={mine} labelled={labelled && mine.length > 0} sets={sets} view={view} onView={onView} />
           <TagGroupList group="builtin" nodes={builtin} labelled={labelled} sets={sets} view={view} onView={onView} />
         </div>
-      }
+      )}
       <DragLayer />
     </div>
   );

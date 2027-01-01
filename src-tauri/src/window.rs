@@ -479,6 +479,20 @@ fn double_click_setting() -> DoubleClick {
     }
 }
 
+/// The full name on this account of the computer, for the foot of the sidebar; `None` if the
+/// computer doesn't say. Only shown: never saved, synced or sent.
+#[tauri::command(async)]
+pub fn user_name() -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let said = std::process::Command::new("/usr/bin/id").arg("-F").output().ok()?;
+        let name = String::from_utf8(said.stdout).ok()?.trim().to_string();
+        (said.status.success() && !name.is_empty()).then_some(name)
+    }
+    #[cfg(not(target_os = "macos"))]
+    None
+}
+
 /// A double-click on the title bar (the page's top row) does what the macOS setting says, on
 /// the main window. The page calls this instead of Tauri's own handling, which always zooms.
 /// Nothing happens in full screen, where there's no title bar.

@@ -1,11 +1,9 @@
 import type { LibraryLayout } from "@/api";
-import type { StatusFilter } from "@/library";
+import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
-import { ChoiceGroup } from "./ChoiceGroup";
 import { Input } from "@unicron/ui/input";
-import { cn } from "@/lib/utils";
-import { Tip } from "./Tip";
-import { dragRegion, useTitleBar } from "./TitleBar";
+import { Kbd } from "@unicron/ui/kbd";
+import { IS_MAC, BarStart, dragRegion, useTitleBar } from "./TitleBar";
 import { LayoutSwitch } from "./ViewOptions";
 
 /** The search field's id, so ⌘F can focus it (also from a font page). */
@@ -14,12 +12,15 @@ export const LIBRARY_SEARCH_ID = "library-search";
 interface Props {
   query: string;
   onQuery: (q: string) => void;
-  status: StatusFilter;
-  onStatus: (s: StatusFilter) => void;
-  /** All / Active / Inactive. Hidden in Active, where it would add nothing. */
-  showStatus?: boolean;
-  variableOnly: boolean;
-  onVariableOnly: (on: boolean) => void;
+  /** The sidebar section the place is in, before its name ("Tags / Editorial"). */
+  section: string;
+  /** The place in view. */
+  title: string;
+  /** After its name: what's listed and how many are on. */
+  count?: string;
+  /** What View options narrow the list to ("Active only"), with a button that clears it: a
+   *  narrowed list always says so. */
+  narrowed?: { label: string; onClear: () => void };
   layout: LibraryLayout;
   onLayout: (layout: LibraryLayout) => void;
   /** The View options button and its popover (none on the Google Fonts view, which has no
@@ -27,7 +28,7 @@ interface Props {
   viewOptions?: React.ReactNode;
   /** On Purchases: Browse, which opens its own page. */
   browse?: React.ReactNode;
-  /** In place of All / Active / Inactive: the Google Fonts view's own filter. */
+  /** The Google Fonts view's own filters. */
   filter?: React.ReactNode;
   /** What the search field searches, when it isn't the library: "Search Google Fonts". */
   searchLabel?: string;
@@ -35,26 +36,19 @@ interface Props {
   unavailableLayouts?: readonly LibraryLayout[];
 }
 
-const STATUS: { value: StatusFilter; label: string }[] = [
-  { value: "any", label: "All" },
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-];
-
 /**
- * The list view's top bar: what to show (All / Active / Inactive, or Google Fonts' own filter),
- * Variable, Search, then Browse (Purchases), View options and the layout switch at the right.
+ * The list view's top bar: where you are and how much is in it, then Search, Browse (Purchases),
+ * the layout switch and View options (which also narrows the list: on or off, variable only).
  * How previews look (your own text, the size, the styling) is the preview bar's, at the bottom
- * of the list (PreviewBar.tsx), and the counts are in the footer rail (FooterRail.tsx).
+ * of the list (PreviewBar.tsx).
  */
 export function Toolbar({
   query,
   onQuery,
-  status,
-  onStatus,
-  showStatus = true,
-  variableOnly,
-  onVariableOnly,
+  section,
+  title,
+  count,
+  narrowed,
   layout,
   onLayout,
   viewOptions,
@@ -67,34 +61,31 @@ export function Toolbar({
   return (
     // On macOS this row is also the window's title bar (see TitleBar.tsx). It can be narrow (a
     // small window gives it well under 800px), so under 800px (a container query on the width
-    // inside its padding) the layout switch folds into View options and search gets narrower.
-    // Search always keeps room to type, and nothing paints past the window's edge.
+    // inside its padding) the layout switch folds into View options, search gets narrower and
+    // the section's name goes. Search always keeps room to type, and nothing paints past the
+    // window's edge.
     <header
-      className="@container/toolbar flex h-13 shrink-0 items-center gap-3 overflow-hidden border-b px-4 select-none"
+      className="@container/toolbar flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b pr-3 pl-4 select-none"
       {...dragRegion(titleBar)}
     >
-      {/* All / Active / Inactive and Variable narrow whatever view is selected in the sidebar
-          (Google Fonts has its own filter instead). */}
-      <div className="flex shrink-0 items-center gap-1.5">
-        {filter ?? (showStatus && <ChoiceGroup label="Show fonts" value={status} options={STATUS} onChange={onStatus} />)}
-        {/* An icon only, the same size on or off, so nothing beside it moves when it's pressed. Its
-            tooltip is its name. */}
-        <Tip tip="Variable fonts only">
-          <button
-            type="button"
-            aria-pressed={variableOnly}
-            aria-label="Variable fonts only"
-            onClick={() => onVariableOnly(!variableOnly)}
-            className={cn(
-              "flex size-7.5 shrink-0 items-center justify-center rounded-sm border outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-              variableOnly ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Icon name="line-weight" size={16} />
-          </button>
-        </Tip>
+      <BarStart />
+      <div className="type-ui flex min-w-0 flex-1 items-baseline gap-2 whitespace-nowrap">
+        <span aria-hidden className="shrink-0 text-text-label @max-[800px]/toolbar:hidden">
+          {section} /
+        </span>
+        <h1 className="type-ui-emphasis min-w-12 fade-truncate">{title}</h1>
+        {count && <span className="type-caption min-w-0 fade-truncate text-text-label tabular-nums">{count}</span>}
+        {narrowed && (
+          <span className="shrink-0 self-center">
+            <Button variant="secondary" size="xs" aria-label={`${narrowed.label}. Show all`} onClick={narrowed.onClear}>
+              {narrowed.label}
+              <Icon name="close" size={14} />
+            </Button>
+          </span>
+        )}
       </div>
-      <div className="relative w-64 min-w-36 @max-[800px]/toolbar:w-48 @max-[800px]/toolbar:min-w-32">
+      {filter}
+      <div className="relative w-60 min-w-36 shrink-0 @max-[800px]/toolbar:w-44">
         <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           id={LIBRARY_SEARCH_ID}
@@ -103,13 +94,18 @@ export function Toolbar({
           aria-label={searchLabel}
           value={query}
           onChange={(e) => onQuery(e.target.value)}
-          className="pl-8"
+          className={query ? "pl-8" : "pr-12 pl-8"}
         />
+        {/* Gone once there are words, where the field's own clear button is. */}
+        {!query && (
+          <Kbd aria-hidden className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+            {IS_MAC ? "⌘F" : "Ctrl+F"}
+          </Kbd>
+        )}
       </div>
-      <span className="min-w-0 flex-1" />
       {browse}
-      {viewOptions}
       <LayoutSwitch value={layout} onChange={onLayout} unavailable={unavailableLayouts} className="@max-[800px]/toolbar:hidden" />
+      {viewOptions}
     </header>
   );
 }

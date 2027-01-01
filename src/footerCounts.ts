@@ -13,6 +13,12 @@ const counted = (n: number, one: string, many: string) => `${digits(n)} ${n === 
 export const libraryCountText = (families: number, styles: number) =>
   `${counted(families, "family", "families")} · ${counted(styles, "style", "styles")}`;
 
+/** "2,514 families · 11,047 styles · 312 on", beside a place's name in the toolbar. `on` counts
+ *  styles, as the sidebar's counts do. `single`: "Group styles into families" is off, so styles
+ *  are what's listed. */
+export const placeCountText = (families: number, styles: number, on: number, single = false) =>
+  `${single ? counted(styles, "style", "styles") : libraryCountText(families, styles)} · ${digits(on)} on`;
+
 /** "1,918 families · 644 installed", or "312 of 1,918 families · 644 installed" while the search,
  *  a filter or a category narrows the list. `installed`: families you have, downloaded here or
  *  already in your library (the catalog's "Installed"). */

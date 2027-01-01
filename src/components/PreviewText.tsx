@@ -92,7 +92,7 @@ export function PreviewText(props: Props) {
       // The paper drawn here, if any: a color font's palette follows it (colorPalette.ts).
       data-paper={paper ? look.colors.paperTone : undefined}
       aria-hidden={sample || undefined}
-      className={cn("truncate transition-opacity", !ready && "preview-loading", className)}
+      className={cn("fade-truncate transition-opacity", !ready && "preview-loading", className)}
       style={{ ...style, ...css, fontFamily, fontFeatureSettings: features ?? look.featureCss, ...sized }}
     >
       {text}

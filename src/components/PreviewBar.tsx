@@ -1,9 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Toggle } from "@base-ui/react/toggle";
-import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toolbar } from "@base-ui/react/toolbar";
-import type { PreviewAlign, PreviewOptions } from "@/api";
+import type { PreviewOptions } from "@/api";
 import {
   DEFAULT_PREVIEW,
   isDefaultPreview,
@@ -33,42 +32,44 @@ import { Icon, type IconName } from "@unicron/ui/icon";
 import { Input } from "@unicron/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@unicron/ui/popover";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger } from "@unicron/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { ColorChoice, colorName, ContrastNote, INKS, PAPERS } from "./PreviewOptions";
 import { Tip, TipShortcut } from "./Tip";
 import { IS_MAC } from "./TitleBar";
 
 /*
- * The preview bar: a pill that floats over the bottom of every list view (the library's
- * layouts, the sources and tags, the Google Fonts and Adobe Fonts views) with everything that
- * changes how previews look: your own text (a flyout), the size (a select of common sizes, or
- * "Custom…" for any size), alignment, case, outline, underline, OpenType features, ink and paper
+ * The preview bar: floats over the bottom of every list view (the library's layouts, the sources
+ * and tags, the Google Fonts and Adobe Fonts views) with everything that changes how previews
+ * look: your own text, the size (a slider, and a select of common sizes or "Custom…" for any
+ * size), then alignment, case (with outline and underline), OpenType features, ink and paper
  * colors (with the contrast), and Reset.
  *
- * It's a toolbar (role="toolbar"): one Tab stop, Left and Right move along it, Home and End go
- * to its ends. Its controls are icons, so each has its name (and shortcut) as a tooltip; groups
- * that don't fit as one toggle open a small panel above the bar. The panels sit outside the
- * toolbar (Base UI's detached popover triggers), so their own keys and buttons stay theirs. The
- * list keeps room under its last row for the bar (PREVIEW_BAR_SPACE), so the bar never hides it.
+ * The text and the slider are fields of their own. The rest is a toolbar (role="toolbar"): one
+ * Tab stop, Left and Right move along it, Home and End go to its ends. Its controls are icons, so
+ * each has its name (and shortcut) as a tooltip, and most open a small panel above the bar. The
+ * panels sit outside the toolbar (Base UI's detached popover triggers), so their own keys and
+ * buttons stay theirs. The list keeps room under its last row for the bar (PREVIEW_BAR_SPACE), so
+ * the bar never hides it. In a narrow list the slider goes; the select stays.
  *
  * Every choice but the text and the size is saved as a setting at once (Settings › Reset covers
  * it); the text and the size last the session, starting from Settings' defaults.
  */
 
 /** Room a list keeps under its last row and when it scrolls a row into view, so the bar (about
- *  40px tall, 12px up from the bottom) never covers it. */
-export const PREVIEW_BAR_SPACE = 64;
+ *  50px tall, 20px up from the bottom) never covers it. */
+export const PREVIEW_BAR_SPACE = 88;
 
 /** Cmd+= and Cmd+- (Ctrl on Windows) step through the common sizes (App, and View › Bigger and
  *  Smaller Preview). */
 const BIGGER = "Mod+=";
 const SMALLER = "Mod+-";
 
-/** One of the bar's buttons: round, the same size in every state, so nothing moves. Pressed
+/** One of the bar's buttons: the same size in every state, so nothing moves. Pressed
  *  toggles (data-pressed) and buttons whose panel holds a choice that isn't the default (`ON`)
  *  are shaded. */
 const ITEM =
-  "relative flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors select-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-pressed:bg-foreground/10 data-pressed:text-foreground data-popup-open:bg-foreground/5 data-popup-open:text-foreground";
+  "relative flex size-8 shrink-0 items-center justify-center rounded text-muted-foreground outline-none transition-colors select-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent data-pressed:bg-foreground/10 data-pressed:text-foreground data-popup-open:bg-foreground/5 data-popup-open:text-foreground";
 const ON = "bg-foreground/10 text-foreground";
 /** A choice in a panel: a toggle button with room for its check, so pressing it moves nothing. */
 const CHOICE =
@@ -93,177 +94,150 @@ function usePanel() {
   const [open, setOpen] = useState(false);
   return { handle, open, setOpen };
 }
-type Panel = ReturnType<typeof usePanel>;
 
 export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, onPreview, dark }: Props) {
-  const textPanel = usePanel();
+  const alignPanel = usePanel();
   const casePanel = usePanel();
   const featuresPanel = usePanel();
-  const inkPanel = usePanel();
-  const paperPanel = usePanel();
+  const colorsPanel = usePanel();
 
   const colors = resolveColors(preview, dark);
   const theme = dark ? THEME_COLORS.dark : THEME_COLORS.light;
   const inkShown = colors.ink ?? theme.ink;
   const paperShown = colors.paper ?? theme.paper;
-  const typed = previewText !== "";
   const plain = isDefaultPreview(preview);
+  const currentAlign = PREVIEW_ALIGNS.find((a) => a.id === preview.align) ?? PREVIEW_ALIGNS[0];
   const currentCase = PREVIEW_CASES.find((c) => c.id === preview.case) ?? PREVIEW_CASES[0];
   const features = PREVIEW_FEATURES.filter((f) => preview.features.includes(f.id));
-  const lowContrast = colors.low ? ". Hard to read with these colors" : "";
+  const caseSaid = [currentCase.label, preview.outline && "outline", preview.underline && "underline"].filter(Boolean).join(", ");
 
   return (
     <>
-      <Toolbar.Root
-        aria-label="Preview"
-        // About 450px wide; a list area narrower than that scrolls the bar sideways rather than
-        // painting it past the edges.
-        className="absolute bottom-3 left-1/2 z-10 flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-full border bg-popover p-1 text-popover-foreground shadow-popover [scrollbar-width:none]"
-        // Keys from a select's list (portaled, but React still passes its events up) aren't the bar's.
-        onKeyDown={(e) => {
-          if (!e.currentTarget.contains(e.target as Node)) e.preventBaseUIHandler();
-        }}
-      >
-        <Tip tip="Preview text" hide={textPanel.open}>
-          <Toolbar.Button
-            render={<PopoverTrigger handle={textPanel.handle} />}
-            aria-label="Preview text"
-            className={cn(ITEM, typed && ON)}
-          >
-            <Icon name="text--creation" size={18} />
-          </Toolbar.Button>
-        </Tip>
-        <SizeField size={size} onSize={onSize} />
-
-        <Toolbar.Separator className="mx-1 h-4 w-px shrink-0 bg-border" />
-
-        {/* One alignment at a time: pressing the one already on leaves it on. */}
-        <ToggleGroup
-          aria-label="Alignment"
-          value={[preview.align]}
-          onValueChange={(value) => value[0] && onPreview({ align: value[0] as PreviewAlign })}
-          className="flex shrink-0 gap-0.5"
+      <div className="pointer-events-none absolute inset-x-6 bottom-5 z-10 @container/bar">
+        <div
+          role="group"
+          aria-label="Preview"
+          className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border bg-popover py-2 pr-2.5 pl-2 text-popover-foreground shadow-popover"
         >
-          {PREVIEW_ALIGNS.map((a) => {
-            const name = `Align ${a.label.toLowerCase()}`;
-            return (
-              <Tip key={a.id} tip={name}>
-                <Toolbar.Button render={<Toggle value={a.id} />} aria-label={name} className={ITEM}>
-                  <Icon name={a.icon} size={18} />
-                </Toolbar.Button>
-              </Tip>
-            );
-          })}
-        </ToggleGroup>
-        <Tip tip="Case" hide={casePanel.open}>
-          <Toolbar.Button
-            render={<PopoverTrigger handle={casePanel.handle} />}
-            aria-label={`Case: ${currentCase.label}`}
-            className={cn(ITEM, "text-[13px] font-medium", preview.case !== "asTyped" && ON)}
+          <TextField text={previewText} onText={onPreviewText} />
+          <span className="type-caption flex shrink-0 items-center gap-2 text-text-label @max-[640px]/bar:hidden">
+            <span aria-hidden>Size</span>
+            {/* 2px a step; the select beside it has any size. */}
+            <Slider
+              aria-label="Preview size"
+              className="w-28"
+              min={MIN_SIZE}
+              max={MAX_SIZE}
+              step={2}
+              value={[size]}
+              onValueChange={(v) => onSize(Array.isArray(v) ? v[0] : v)}
+            />
+          </span>
+          <Toolbar.Root
+            aria-label="Preview style"
+            className="flex shrink-0 items-center gap-0.5"
+            // Keys from a select's list (portaled, but React still passes its events up) aren't the bar's.
+            onKeyDown={(e) => {
+              if (!e.currentTarget.contains(e.target as Node)) e.preventBaseUIHandler();
+            }}
           >
-            <span aria-hidden>{preview.case === "asTyped" ? "Aa" : currentCase.short}</span>
-          </Toolbar.Button>
-        </Tip>
-        <Tip tip="Outline">
-          <Toolbar.Button
-            render={<Toggle pressed={preview.outline} onPressedChange={(on) => onPreview({ outline: on })} />}
-            aria-label="Outline"
-            className={ITEM}
-          >
-            {/* An outlined letter: what Outline does. */}
-            <span aria-hidden className="text-[15px] leading-none font-semibold" style={{ WebkitTextStroke: "1px currentColor", WebkitTextFillColor: "transparent" }}>
-              A
-            </span>
-          </Toolbar.Button>
-        </Tip>
-        <Tip tip="Underline">
-          <Toolbar.Button
-            render={<Toggle pressed={preview.underline} onPressedChange={(on) => onPreview({ underline: on })} />}
-            aria-label="Underline"
-            className={ITEM}
-          >
-            <Icon name="text--underline" size={18} />
-          </Toolbar.Button>
-        </Tip>
-        <Tip tip="OpenType features" hide={featuresPanel.open}>
-          <Toolbar.Button
-            render={<PopoverTrigger handle={featuresPanel.handle} />}
-            aria-label="OpenType features"
-            className={cn(ITEM, "text-[13px] font-medium italic", features.length > 0 && ON)}
-          >
-            {/* "fi": the letters a ligature joins, for the features. */}
-            <span aria-hidden>fi</span>
-          </Toolbar.Button>
-        </Tip>
+            <SizeField size={size} onSize={onSize} />
+            <Toolbar.Separator className="mx-1.5 h-5 w-px shrink-0 bg-border" />
+            <Tip tip="Alignment" hide={alignPanel.open}>
+              <Toolbar.Button
+                render={<PopoverTrigger handle={alignPanel.handle} />}
+                aria-label={`Alignment: ${currentAlign.label}`}
+                className={cn(ITEM, preview.align !== DEFAULT_PREVIEW.align && ON)}
+              >
+                <Icon name={currentAlign.icon} size={18} />
+              </Toolbar.Button>
+            </Tip>
+            <Tip tip="Case and lines" hide={casePanel.open}>
+              <Toolbar.Button
+                render={<PopoverTrigger handle={casePanel.handle} />}
+                aria-label={`Case and lines: ${caseSaid}`}
+                className={cn(ITEM, "text-[13px] font-medium", (preview.case !== "asTyped" || preview.outline || preview.underline) && ON)}
+              >
+                <span
+                  aria-hidden
+                  className={cn(preview.underline && "underline underline-offset-2")}
+                  style={preview.outline ? { WebkitTextStroke: "0.75px currentColor", WebkitTextFillColor: "transparent" } : undefined}
+                >
+                  {preview.case === "asTyped" ? "Aa" : currentCase.short}
+                </span>
+              </Toolbar.Button>
+            </Tip>
+            <Tip tip="OpenType features" hide={featuresPanel.open}>
+              <Toolbar.Button
+                render={<PopoverTrigger handle={featuresPanel.handle} />}
+                aria-label="OpenType features"
+                className={cn(ITEM, "text-[13px] font-medium italic", features.length > 0 && ON)}
+              >
+                {/* "fi": the letters a ligature joins, for the features. */}
+                <span aria-hidden>fi</span>
+              </Toolbar.Button>
+            </Tip>
+            <Tip tip="Ink and paper" hide={colorsPanel.open}>
+              <Toolbar.Button
+                render={<PopoverTrigger handle={colorsPanel.handle} />}
+                aria-label={`Ink and paper: ${colorName(preview.ink, INKS)} on ${colorName(preview.paper, PAPERS)}${colors.low ? ". Hard to read with these colors" : ""}`}
+                className={ITEM}
+              >
+                {/* The ink, on a ring of the paper. */}
+                <span aria-hidden className="size-4 rounded-full border-3 ring-1 ring-foreground/25" style={{ background: inkShown, borderColor: paperShown }} />
+                {colors.low && <WarningDot />}
+              </Toolbar.Button>
+            </Tip>
+            {/* Greyed out once there's nothing to reset, but still focusable, like the bar's other items. */}
+            <Tip tip="Reset preview">
+              <Toolbar.Button disabled={plain} aria-label="Reset preview" className={ITEM} onClick={() => !plain && onPreview({ ...DEFAULT_PREVIEW })}>
+                <Icon name="reset" size={18} />
+              </Toolbar.Button>
+            </Tip>
+          </Toolbar.Root>
+        </div>
+      </div>
 
-        <Toolbar.Separator className="mx-1 h-4 w-px shrink-0 bg-border" />
-
-        <Tip tip="Ink" hide={inkPanel.open}>
-          <Toolbar.Button
-            render={<PopoverTrigger handle={inkPanel.handle} />}
-            aria-label={`Ink: ${colorName(preview.ink, INKS)}${lowContrast}`}
-            className={ITEM}
-          >
-            <span aria-hidden className="size-4 rounded-full border border-foreground/25" style={{ background: inkShown }} />
-            {colors.low && <WarningDot />}
-          </Toolbar.Button>
-        </Tip>
-        <Tip tip="Paper" hide={paperPanel.open}>
-          <Toolbar.Button
-            render={<PopoverTrigger handle={paperPanel.handle} />}
-            aria-label={`Paper: ${colorName(preview.paper, PAPERS)}${lowContrast}`}
-            className={ITEM}
-          >
-            {/* The paper, with a letter in the ink on it. */}
-            <span
-              aria-hidden
-              className="flex size-4.5 items-center justify-center rounded-[4px] border border-foreground/25 text-[10px] leading-none font-semibold"
-              style={{ background: paperShown, color: inkShown }}
-            >
-              A
-            </span>
-            {colors.low && <WarningDot />}
-          </Toolbar.Button>
-        </Tip>
-
-        <Toolbar.Separator className="mx-1 h-4 w-px shrink-0 bg-border" />
-
-        {/* Greyed out once there's nothing to reset, but still focusable, like the bar's other items. */}
-        <Tip tip="Reset preview">
-          <Toolbar.Button disabled={plain} aria-label="Reset preview" className={ITEM} onClick={() => !plain && onPreview({ ...DEFAULT_PREVIEW })}>
-            <Icon name="text--clear-format" size={18} />
-          </Toolbar.Button>
-        </Tip>
-      </Toolbar.Root>
-
-      <TextPanel panel={textPanel} text={previewText} onText={onPreviewText} />
+      <Popover handle={alignPanel.handle} onOpenChange={alignPanel.setOpen}>
+        <PopoverContent side="top" sideOffset={8} className="w-auto">
+          <PopoverTitle>Alignment</PopoverTitle>
+          <div role="group" aria-label="Alignment" className="flex gap-1">
+            {PREVIEW_ALIGNS.map((a) => (
+              // One alignment at a time: pressing the one already on leaves it on.
+              <Toggle key={a.id} pressed={preview.align === a.id} onPressedChange={(on) => on && onPreview({ align: a.id })} className={CHOICE}>
+                <Icon name={a.icon} size={16} />
+                {a.label}
+              </Toggle>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
 
       <Popover handle={casePanel.handle} onOpenChange={casePanel.setOpen}>
         <PopoverContent side="top" sideOffset={8} className="w-auto">
           <PopoverTitle>Case</PopoverTitle>
           <div role="group" aria-label="Case" className="flex gap-1">
-            {PREVIEW_CASES.map((c) => {
-              const toggle = (
-                <Toggle
-                  key={c.id}
-                  pressed={preview.case === c.id}
-                  // One case at a time: pressing the one already on leaves it on.
-                  onPressedChange={(on) => on && onPreview({ case: c.id })}
-                  aria-label={c.label}
-                  className={cn(CHOICE, "min-w-9 justify-center")}
-                >
-                  {c.id === "asTyped" ? c.label : <span aria-hidden>{c.short}</span>}
-                </Toggle>
-              );
-              // "As typed" shows its name; the others show only letters ("AB"), so their name is a tooltip.
-              return c.id === "asTyped" ? (
-                toggle
-              ) : (
-                <Tip key={c.id} tip={c.label}>
-                  {toggle}
-                </Tip>
-              );
-            })}
+            {PREVIEW_CASES.map((c) => (
+              <Toggle
+                key={c.id}
+                pressed={preview.case === c.id}
+                // One case at a time: pressing the one already on leaves it on.
+                onPressedChange={(on) => on && onPreview({ case: c.id })}
+                className={CHOICE}
+              >
+                {c.label}
+              </Toggle>
+            ))}
+          </div>
+          <div role="group" aria-label="Lines" className="flex gap-1">
+            <Toggle pressed={preview.outline} onPressedChange={(on) => onPreview({ outline: on })} className={cn(CHOICE, "group/choice pr-2.5 pl-1.5")}>
+              <Icon name="checkmark" size={14} className="invisible group-data-pressed/choice:visible" />
+              Outline
+            </Toggle>
+            <Toggle pressed={preview.underline} onPressedChange={(on) => onPreview({ underline: on })} className={cn(CHOICE, "group/choice pr-2.5 pl-1.5")}>
+              <Icon name="checkmark" size={14} className="invisible group-data-pressed/choice:visible" />
+              Underline
+            </Toggle>
           </div>
         </PopoverContent>
       </Popover>
@@ -289,19 +263,10 @@ export function PreviewBar({ previewText, onPreviewText, size, onSize, preview, 
         </PopoverContent>
       </Popover>
 
-      <Popover handle={inkPanel.handle} onOpenChange={inkPanel.setOpen}>
+      <Popover handle={colorsPanel.handle} onOpenChange={colorsPanel.setOpen}>
         <PopoverContent side="top" sideOffset={8} className="w-auto">
-          <PopoverTitle className="sr-only">Ink</PopoverTitle>
+          <PopoverTitle className="sr-only">Ink and paper</PopoverTitle>
           <ColorChoice label="Ink" value={preview.ink} theme={theme.ink} presets={INKS} onChange={(ink) => onPreview({ ink })} />
-          <div className="max-w-64">
-            <ContrastNote colors={colors} inkChosen={!!preview.ink} />
-          </div>
-        </PopoverContent>
-      </Popover>
-
-      <Popover handle={paperPanel.handle} onOpenChange={paperPanel.setOpen}>
-        <PopoverContent side="top" sideOffset={8} className="w-auto">
-          <PopoverTitle className="sr-only">Paper</PopoverTitle>
           <ColorChoice label="Paper" value={preview.paper} theme={theme.paper} presets={PAPERS} onChange={(paper) => onPreview({ paper })} />
           <div className="max-w-64">
             <ContrastNote colors={colors} inkChosen={!!preview.ink} />
@@ -317,57 +282,40 @@ function WarningDot() {
   return <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-destructive ring-1 ring-popover" />;
 }
 
-/**
- * Your own words, in a field that flies out above the bar. Previews follow as you type; Return
- * or Esc closes it (focus goes back to its button), and Clear goes back to font names.
- */
-function TextPanel({ panel, text, onText }: { panel: Panel; text: string; onText: (text: string) => void }) {
+/** Your own words: previews follow as you type. Return keeps them and leaves the field, and its
+ *  Clear goes back to font names. */
+function TextField({ text, onText }: { text: string; onText: (text: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const hintId = useId();
   return (
-    <Popover handle={panel.handle} onOpenChange={panel.setOpen}>
-      <PopoverContent side="top" sideOffset={8} initialFocus={inputRef}>
-        <PopoverTitle className="sr-only">Preview text</PopoverTitle>
-        <div className="relative">
-          <Icon name="text--creation" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            ref={inputRef}
-            value={text}
-            placeholder="Type to preview…"
-            aria-label="Preview text"
-            aria-describedby={hintId}
-            onChange={(e) => onText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                panel.handle.close();
-              }
+    <div className="relative min-w-0 flex-1">
+      <Input
+        ref={inputRef}
+        value={text}
+        placeholder="Type to preview…"
+        aria-label="Preview text"
+        onChange={(e) => onText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        // Bare in the bar, as the bar is its box.
+        className="h-8 bg-transparent pr-8 pl-2 not-focus:[--line-rule:transparent]"
+      />
+      {text && (
+        <Tip tip="Clear preview text">
+          <button
+            type="button"
+            aria-label="Clear preview text"
+            onClick={() => {
+              onText("");
+              inputRef.current?.focus();
             }}
-            className="pr-8 pl-8"
-          />
-          {/* Always there, so the field never changes shape; greyed out with nothing to clear, like
-              the bar's own items (aria-disabled keeps it reachable). */}
-          <Tip tip="Clear preview text">
-            <button
-              type="button"
-              aria-label="Clear preview text"
-              aria-disabled={!text || undefined}
-              onClick={() => {
-                if (!text) return;
-                onText("");
-                inputRef.current?.focus();
-              }}
-              className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
-            >
-              <Icon name="close" size={14} />
-            </button>
-          </Tip>
-        </div>
-        <p id={hintId} className="text-xs text-muted-foreground">
-          Every preview shows these words. Leave it empty to show each font&rsquo;s name.
-        </p>
-      </PopoverContent>
-    </Popover>
+            className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Icon name="close" size={14} />
+          </button>
+        </Tip>
+      )}
+    </div>
   );
 }
 
@@ -428,7 +376,7 @@ function SizeField({ size, onSize }: { size: number; onSize: (size: number) => v
   if (draft) {
     const now = draftSize(draft);
     return (
-      <div className="flex h-7 w-[4.75rem] shrink-0 items-center rounded-full pr-0.5 pl-2.5 ring-1 ring-ring/60 focus-within:ring-3 focus-within:ring-ring/50">
+      <div className="flex h-8 w-[4.75rem] shrink-0 items-center rounded pr-0.5 pl-2.5 ring-1 ring-ring/60 focus-within:ring-3 focus-within:ring-ring/50">
         <Tip tip="Preview size">
           <Toolbar.Input
             ref={inputRef}
@@ -492,7 +440,7 @@ function SizeField({ size, onSize }: { size: number; onSize: (size: number) => v
           render={<SelectTrigger size="sm" />}
           aria-label="Preview size"
           aria-keyshortcuts={`${shortcutAria(SMALLER, IS_MAC)} ${shortcutAria(BIGGER, IS_MAC)}`}
-          className="h-7 w-[4.75rem] shrink-0 rounded-full border-transparent data-[size=sm]:rounded-full bg-transparent pr-1 pl-2.5 text-xs text-muted-foreground hover:bg-foreground/5 hover:text-foreground data-popup-open:bg-foreground/5 data-popup-open:text-foreground dark:bg-transparent dark:hover:bg-foreground/5"
+          className="h-8 w-[4.75rem] shrink-0 rounded border-transparent bg-transparent pr-1 pl-2.5 text-xs text-muted-foreground not-focus:[--line-rule:transparent] hover:bg-foreground/5 hover:text-foreground data-popup-open:bg-foreground/5 data-popup-open:text-foreground dark:bg-transparent dark:hover:bg-foreground/5"
         >
           <span className="min-w-0 flex-1 text-left tabular-nums">{sizeLabel(size)}</span>
         </Toolbar.Button>
