@@ -35,9 +35,14 @@
       *::before,
       *::after {
         transition: none !important;
-        animation: none !important;
         scroll-behavior: auto !important;
         caret-color: transparent !important;
+      }
+      /* Unicron's fades follow the scroll position, not time, so they stay. */
+      *:not([class*="fade-"]),
+      *::before,
+      *::after {
+        animation: none !important;
       }
     </style>
     <link rel="stylesheet" href="app.css" />

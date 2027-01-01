@@ -73,8 +73,8 @@ export function Toolbar({
         <span aria-hidden className="shrink-0 text-text-label @max-[800px]/toolbar:hidden">
           {section} /
         </span>
-        <h1 className="type-ui-emphasis min-w-12 truncate">{title}</h1>
-        {count && <span className="type-caption min-w-0 truncate text-text-label tabular-nums">{count}</span>}
+        <h1 className="type-ui-emphasis min-w-12 fade-truncate">{title}</h1>
+        {count && <span className="type-caption min-w-0 fade-truncate text-text-label tabular-nums">{count}</span>}
         {narrowed && (
           <span className="shrink-0 self-center">
             <Button variant="secondary" size="xs" aria-label={`${narrowed.label}. Show all`} onClick={narrowed.onClear}>

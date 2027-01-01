@@ -150,7 +150,7 @@ function TagRow({
                 style={builtin ? { boxShadow: `inset 0 0 0 1.5px ${colorVar(node.tag.color)}` } : { background: colorVar(node.tag.color) }}
               />
             </span>
-            <span className="truncate">{node.label}</span>
+            <span className="fade-truncate">{node.label}</span>
             <span className="sr-only">
               , {stylesSaid(count)}
               {builtin ? ", built-in" : ""}
@@ -273,7 +273,7 @@ function TagGroupList({
     <div data-tags-group={group} role="group" aria-labelledby={labelId}>
       <div className="type-caption flex h-7 w-full items-center gap-1 pr-2.5 pl-2.5 text-text-label">
         <span id={labelId} className="flex min-w-0 flex-1 items-center gap-1">
-          <span className="truncate">{GROUP_LABELS[group]}</span>
+          <span className="fade-truncate">{GROUP_LABELS[group]}</span>
           {group === "builtin" && <Icon name="locked" size={12} aria-hidden />}
           <span className="sr-only">
             , {total === 1 ? "1 tag" : `${n(total)} tags`}

@@ -159,14 +159,14 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
           <Monogram letters={icon.letters} size={18} />
         )}
         <span className="flex min-w-0 flex-col text-left">
-          <span className="truncate">{label}</span>
+          <span className="fade-truncate">{label}</span>
           {scan && (
-            <span className="type-caption truncate pb-1 text-text-label tabular-nums" aria-hidden>
+            <span className="type-caption fade-truncate pb-1 text-text-label tabular-nums" aria-hidden>
               {scanStatus(scan)}
             </span>
           )}
           {missing && !scan && (
-            <span className="type-caption truncate pb-1 text-destructive" aria-hidden>
+            <span className="type-caption fade-truncate pb-1 text-destructive" aria-hidden>
               Can't be found
             </span>
           )}
@@ -404,7 +404,7 @@ export function Sidebar(props: Props) {
       </div>
       <div className="flex h-9 shrink-0 items-center gap-2 pr-2.5 pl-5">
         <AppMark />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">Fontface</span>
+        <span className="min-w-0 flex-1 fade-truncate text-sm font-semibold">Fontface</span>
         <DropdownMenu>
           <Tip tip="Add fonts">
             <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Add fonts" />}>
@@ -435,7 +435,7 @@ export function Sidebar(props: Props) {
               return (
                 <button key={entry.kind} className={sidebarRow(selected)} aria-current={selected ? "page" : undefined} onClick={() => onView({ kind: entry.kind })}>
                   <Icon name={entry.icon} size={18} className="shrink-0" />
-                  <span className="flex-1 truncate">{entry.label}</span>
+                  <span className="flex-1 fade-truncate">{entry.label}</span>
                   <span className={SIDEBAR_COUNT}>{n(counts[entry.kind])}</span>
                 </button>
               );
@@ -475,7 +475,7 @@ export function Sidebar(props: Props) {
           onClick={() => props.onSettings("sync")}
         >
           <Icon name="sync" size={16} className={cn("shrink-0", sync.syncing && "animate-spin motion-reduce:animate-none")} />
-          <span className="truncate">{sync.syncing ? "Syncing…" : sync.lastSync ? `Synced ${ago(sync.lastSync)}` : "Not synced yet"}</span>
+          <span className="fade-truncate">{sync.syncing ? "Syncing…" : sync.lastSync ? `Synced ${ago(sync.lastSync)}` : "Not synced yet"}</span>
         </button>
       )}
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-t pr-2.5 pl-5">
@@ -484,7 +484,7 @@ export function Sidebar(props: Props) {
             {[...userName][0].toUpperCase()}
           </span>
         )}
-        <span className="type-ui-emphasis min-w-0 flex-1 truncate">{userName ?? `This ${IS_MAC ? "Mac" : "computer"}`}</span>
+        <span className="type-ui-emphasis min-w-0 flex-1 fade-truncate">{userName ?? `This ${IS_MAC ? "Mac" : "computer"}`}</span>
         <Tip tip="Settings" shortcut="Mod+,">
           <Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={() => props.onSettings()}>
             <Icon name="settings" size={18} />

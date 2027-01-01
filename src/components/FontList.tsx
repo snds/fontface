@@ -96,7 +96,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
           }}
           {...view.container}
           // Keyboard focus shows on the active row; while that row is out of sight, on the list itself.
-          className={cn("min-h-0 flex-1 overflow-y-auto", actions.ring && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
+          className={cn("min-h-0 flex-1 overflow-y-auto fade-y", actions.ring && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
           role="listbox"
           aria-label="Fonts"
           aria-activedescendant={focused && activeItem ? optionId(activeIndex) : undefined}
@@ -213,7 +213,7 @@ function FamilyRow(props: RowProps & { family: Family }) {
         </Tip>
       )}
       <div className={NAME_COLUMN}>
-        <span className="type-ui-emphasis truncate">{family.name}</span>
+        <span className="type-ui-emphasis fade-truncate">{family.name}</span>
         <span className={META}>
           <span className="shrink-0">{facts.join(" · ")} ·</span>
           <PlaceNames copies={copies} locations={locations} srId={`${props.id}-places`} tipHandle={actions.tips} />
@@ -274,7 +274,7 @@ function FaceRow(props: RowProps & { face: Face }) {
     // read as the family's. The name's column gives up the inset, so previews keep one line.
     <div {...attrs} className={cn(attrs.className, "pl-13 before:absolute before:inset-y-0 before:left-4 before:w-px before:bg-border")}>
       <div className={cn(NAME_COLUMN, "w-47 @max-[640px]/row:w-35")}>
-        <span className="type-ui truncate">{face.style}</span>
+        <span className="type-ui fade-truncate">{face.style}</span>
         <span className={META}>
           <span className="shrink-0">
             {[`${font.weight}${font.italic ? " italic" : ""}`, font.variable && "variable"].filter(Boolean).join(" · ")} ·

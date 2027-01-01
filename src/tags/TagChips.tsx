@@ -27,7 +27,7 @@ export function TagChip({ tag, partial, className, tipHandle }: { tag: Tag; part
     >
       <span className="size-1.5 shrink-0 rounded-full" style={{ background: colorVar(tag.color) }} aria-hidden />
       <CutShort tip={partial ? `${tag.name}: ${partial}` : tag.name} more={!!partial || leaf !== tag.name} handle={tipHandle}>
-        <span className="truncate" aria-hidden>
+        <span className="fade-truncate" aria-hidden>
           {leaf}
         </span>
       </CutShort>
@@ -144,7 +144,7 @@ export function LocationDots({
         // One place per line.
         <div className="flex min-w-0 flex-col">
           {places.slice(0, 8).map((p) => (
-            <div key={p} className="truncate">
+            <div key={p} className="fade-truncate">
               {p}
             </div>
           ))}
@@ -176,7 +176,7 @@ export function PlaceNames({ copies, locations, srId, tipHandle }: { copies: Fon
   const places = [...new Set(copies.map(locations.describeCopy))];
   if (!names.length) return null;
   const shown = (
-    <span aria-hidden className="min-w-0 truncate">
+    <span aria-hidden className="min-w-0 fade-truncate">
       {names[0]}
       {names.length > 1 && ` +${names.length - 1}`}
     </span>
