@@ -157,9 +157,6 @@ function loadRemote(name: string, url: string): Promise<Outcome> {
 /** The face has loaded and was added to the page: text in it draws (and measures) in it. */
 export const isFaceLoaded = (name: string) => loaded.has(name);
 
-/** Loaded faces kept on the page, and how many of them no row shows (for checking the limit). */
-export const fontMemoryStats = () => ({ kept: memory.size, unused: memory.unused, limit: KEEP_UNUSED });
-
 /**
  * One face's state while a row shows it. The state belongs to the face: when a row starts
  * showing another one, it reads "loading" at once, not the last face's "ready". `attempt`:

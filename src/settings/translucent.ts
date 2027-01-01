@@ -6,7 +6,9 @@ import { api, type TranslucencyState } from "@/api";
  * The see-through window, on the page's side. The back end decides what shows (the setting, the
  * system, Reduce transparency) and puts the OS's blur behind the window
  * (src-tauri/src/translucency.rs). This puts `data-translucent` (the look) and, for Whole
- * window, `data-translucent-window` on <html> to match; src/index.css does the rest.
+ * window, `data-translucent-window` on <html> to match; src/app-extension.css does the rest.
+ * `data-reduce-transparency` is there while anything asks for less see-through or more contrast,
+ * whatever the setting, and makes the menus solid too.
  *
  * The web view's own `prefers-reduced-transparency` and `prefers-contrast: more` also make the
  * window solid, where WebKit knows them (an unknown query reads "not all").
@@ -33,6 +35,7 @@ function paint() {
   if (current.look) root.dataset.translucent = current.look;
   else delete root.dataset.translucent;
   root.toggleAttribute("data-translucent-window", current.window);
+  root.toggleAttribute("data-reduce-transparency", current.reduced);
   try {
     localStorage.setItem(KEY, current.look ? `${current.look}${current.window ? "+window" : ""}` : "");
   } catch {
