@@ -13,7 +13,10 @@ export const UPDATE_EVENT = "fontface://update";
 /** The label of the "Check automatically" switch. */
 export const AUTO_CHECK_LABEL = "Check for updates automatically";
 
-/** The one status line under "Check for updates". */
+/** The update row's name: the news, once there is some. */
+export const updateLabel = (s: UpdateStatus): string => (s.enabled && s.state === "ready" ? "An update is ready" : "Updates");
+
+/** The one status line under it. */
 export function updateLine(s: UpdateStatus): string {
   if (!s.enabled) return s.off ?? "Updates are off in this build.";
   switch (s.state) {
@@ -26,7 +29,7 @@ export function updateLine(s: UpdateStatus): string {
     case "downloading":
       return `Downloading version ${s.offered ?? "the update"}… ${s.percent ?? 0}%`;
     case "ready":
-      return `Version ${s.offered ?? "the update"} is ready. Restart to update, or it installs when you quit.`;
+      return "Restart to use it, or it installs when you quit.";
     case "available":
       return `Version ${s.offered ?? "a newer build"} is out. ${s.link_why ?? ""}`.trim();
     case "failed":
@@ -34,15 +37,22 @@ export function updateLine(s: UpdateStatus): string {
   }
 }
 
-/** The channel as Settings names it. */
+/** When a build was made, from its version's own time stamp ("0.1.0-main.20261231234720", in
+ *  UTC); null without one. */
+export function builtAt(version: string): Date | null {
+  const m = /\.(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)$/.exec(version);
+  return m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
+}
+
+/** The channel, as Settings says it. */
 export function channelName(s: UpdateStatus): string {
   switch (s.channel) {
     case "main":
-      return "main channel (every merged change)";
+      return "You're on the main channel.";
     case "local":
-      return "local channel (this Mac's own builds)";
+      return "This Mac's own build.";
     default:
-      return "stable channel";
+      return "You're on the stable channel.";
   }
 }
 

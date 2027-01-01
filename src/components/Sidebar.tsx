@@ -16,6 +16,7 @@ import { sidebarIsShown, toggleSidebar, useSidebarShown } from "@/sidebarShown";
 import { ago } from "@/sync/SyncSection";
 import { useSync } from "@/sync/store";
 import { useUserName } from "@/userName";
+import { AppTile } from "./AppTile";
 import { DROPDOWN, Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
 import { openTagDialog } from "@/tags/dialogs";
@@ -189,15 +190,6 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
       </span>
       {actions && <span className={cn("relative z-10 -my-1 items-center", ROW_ACTIONS_CLASS)}>{actions}</span>}
     </div>
-  );
-}
-
-/** Fontface's mark: the one place besides main actions, switches and links that's teal. */
-function AppMark() {
-  return (
-    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded bg-primary-fill text-[11px] leading-none font-semibold text-primary-on-fill">
-      Aa
-    </span>
   );
 }
 
@@ -403,7 +395,7 @@ export function Sidebar(props: Props) {
         </Tip>
       </div>
       <div className="flex h-9 shrink-0 items-center gap-2 pr-2.5 pl-5">
-        <AppMark />
+        <AppTile />
         <span className="min-w-0 flex-1 fade-truncate text-sm font-semibold">Fontface</span>
         <DropdownMenu>
           <Tip tip="Add fonts">

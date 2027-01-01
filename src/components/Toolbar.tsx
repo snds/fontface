@@ -15,7 +15,7 @@ interface Props {
   query: string;
   onQuery: (q: string) => void;
   /** The sidebar section the place is in, before its name ("Tags / Editorial"). */
-  section: string;
+  section?: string;
   /** The place in view. */
   title: string;
   /** After its name: what's listed and how many are on. */
@@ -75,9 +75,11 @@ export function Toolbar({
     >
       <BarStart />
       <div className="type-ui flex min-w-0 flex-1 items-baseline gap-2 whitespace-nowrap">
-        <span aria-hidden className="shrink-0 text-text-label @max-[800px]/toolbar:hidden">
-          {section} /
-        </span>
+        {section && (
+          <span aria-hidden className="shrink-0 text-text-label @max-[800px]/toolbar:hidden">
+            {section} /
+          </span>
+        )}
         <h1 className="type-ui-emphasis min-w-12 fade-truncate">{title}</h1>
         {count && <span className="type-caption min-w-0 fade-truncate text-text-label tabular-nums">{count}</span>}
         {narrowed && (

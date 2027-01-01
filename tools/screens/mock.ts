@@ -435,7 +435,7 @@ for (const spec of FAMILIES) {
 }
 
 const count = (folderId: number) => fonts.filter((f) => f.folderId === folderId).length;
-const folders: Folder[] = [
+const allFolders: Folder[] = [
   { id: 1, path: SYS, kind: "system", label: "macOS System Fonts", fontCount: count(1), missing: false },
   { id: 2, path: CLIENT, kind: "user", label: "Client work", fontCount: count(2), missing: false },
   { id: 3, path: GOOGLE_DIR, kind: "service", label: "Google Fonts", fontCount: count(3), missing: false },
@@ -443,8 +443,12 @@ const folders: Folder[] = [
   ...(BOUGHT ? [{ id: 5, path: PURCHASES_DIR, kind: "service" as const, label: "Purchases", fontCount: count(5), missing: false }] : []),
 ];
 
+// A first run (?first=1): only the computer's own fonts.
+const FIRST = query.has("first");
+const folders = FIRST ? allFolders.filter((f) => f.kind === "system") : allFolders;
+
 const services: ServiceInfo[] = [
-  { id: "google", folderId: 3 },
+  { id: "google", folderId: FIRST ? null : 3 },
   { id: "adobe", folderId: null },
   { id: "purchases", folderId: BOUGHT ? 5 : null },
 ];
@@ -603,6 +607,19 @@ const sync: SyncStatus = {
   cloudFolder: false,
   cloned: false,
   newerFormat: false,
+};
+// Sync on, with something in every card (?busy=1).
+const syncing: SyncStatus = {
+  ...sync,
+  enabled: true,
+  folder: "/Users/demo/Library/Mobile Documents/com~apple~CloudDocs",
+  deviceName: "Studio Mac",
+  lastSync: NOW - 120_000,
+  devices: [
+    { id: "a", name: "Travel MacBook", group: null, lastSeen: NOW - 3_600_000, appVersion: "0.1.0", problem: null },
+    { id: "b", name: "Office PC", group: null, lastSeen: NOW - 26 * 3_600_000, appVersion: "0.1.0", problem: null },
+  ],
+  missing: ["Halden Grotesk", "Marrow Mono", "Northline Serif", "Osier Display"].map((family) => ({ key: `ps:${family}|static|r`, family, style: "Regular" })),
 };
 
 // ------------------------------------------------------------------------------- font pages
@@ -763,7 +780,11 @@ mockIPC(
       case "list_folders":
         return folders;
       case "list_fonts":
-        return fonts;
+        return FIRST ? fonts.filter((f) => f.installed) : fonts;
+      case "scan_folder":
+        // Never finishes: a folder being read.
+        void emit("scan-progress", { folderId: args.folderId, phase: "reading", found: 2169, done: 1204, cloud: 0, current: "" });
+        return new Promise(() => {});
       case "list_services":
         return services;
       case "get_font":
@@ -777,7 +798,7 @@ mockIPC(
       case "font_facts":
         return facts(args.fontId as number);
       case "fonts_removed":
-        return [];
+        return query.has("busy") ? ["Draft One.otf", "Draft Two.otf"].map((f) => ({ path: `${CLIENT}/${f}`, folderId: 2, removedAt: nowSeconds - DAY })) : [];
       case "families_get":
         return { choices: [], rules: [] };
       case "activation_pending_restore":
@@ -828,7 +849,9 @@ mockIPC(
       // Updates: a build that doesn't check, so nothing about them changes between runs
       case "update_status":
       case "update_check":
-        return updates;
+        return query.has("busy")
+          ? { ...updates, version: "0.1.0-main.20260529170000", channel: "main", enabled: true, off: null, state: "ready", offered: "0.1.0-main.20260531120000" }
+          : updates;
       case "update_restart":
       case "app_reload":
         return null;
@@ -839,7 +862,7 @@ mockIPC(
 
       // Sync
       case "sync_status":
-        return sync;
+        return query.has("busy") ? syncing : sync;
       case "sync_exceptions":
         return {};
 

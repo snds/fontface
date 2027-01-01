@@ -5,6 +5,7 @@ import { toast } from "@unicron/ui/sonner";
 import {
   api,
   type AppSettings,
+  type Folder,
   type FontSummary,
   type PurchaseImported,
   type PurchasesStatus,
@@ -15,7 +16,7 @@ import {
   type UpdateStatus,
 } from "@/api";
 import { previewCacheButton } from "@/googlePreviews";
-import { AUTO_CHECK_LABEL, canCheck, channelName, updateLine } from "@/updates";
+import { AUTO_CHECK_LABEL, builtAt, canCheck, channelName, updateLabel, updateLine } from "@/updates";
 import { refreshGooglePreviews, useGooglePreviewAnswers } from "@/googlePreviewStore";
 import { INSTALLED_LABEL } from "@/library";
 import { canCheckNow, WATCH_LABEL, watchExplainer } from "@/purchaseWatch";
@@ -33,7 +34,8 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { createTipHandle, CutShort, Tip, TipHost } from "@/components/Tip";
 import { openTagDialog } from "@/tags/dialogs";
-import { useSyncSection } from "@/sync/SyncSection";
+import { ago, useSyncSection } from "@/sync/SyncSection";
+import { AppTile } from "@/components/AppTile";
 import { PLATFORM, TRANSLUCENCY_LABEL, TRANSLUCENCY_OPTIONS, translucencyDescription, translucencyDisabledReason, translucencyShown } from "@/translucency";
 import { ConfirmButton, describe, NumberField, SECTION_LIST, TextSetting, type GroupDef, type RowDef, type RowIds, type SectionDef, type SectionId } from "./parts";
 import { useTranslucency } from "./translucent";
@@ -69,12 +71,66 @@ const RESTORE_CHOICES = [
   { value: "never", label: "Leave them off", does: "They show as off in Fontface too." },
 ];
 
+/** Your folders, and what can be done with each (App's own, as in the sidebar). */
+export interface FolderActions {
+  list: Folder[];
+  /** When each was last checked while Fontface has been open (ms), by folder id. */
+  checked: ReadonlyMap<number, number>;
+  /** The ones being read now. */
+  reading: (id: number) => boolean;
+  onAdd: () => void;
+  onRescan: (f: Folder) => void;
+  onLocate: (f: Folder) => void;
+  onReveal: (f: Folder) => void;
+  onRemove: (f: Folder) => void;
+}
+
+function folderRow(f: Folder, { checked, reading, onRescan, onLocate, onReveal, onRemove }: FolderActions): RowDef {
+  const at = checked.get(f.id);
+  return {
+    id: `folder-${f.id}`,
+    label: f.label,
+    icon: f.missing ? "folder--off" : "folder",
+    description: [`${n(f.fontCount)} ${f.fontCount === 1 ? "font" : "fonts"}`, reading(f.id) ? "checking now…" : at && `checked ${ago(at)}`].filter(Boolean).join(" · "),
+    problem: f.missing ? "Fontface can't find this folder" : null,
+    keywords: `folder library locations rescan remove locate ${f.path}`,
+    control: (ids) => (
+      <>
+        {f.missing && (
+          <Button size="sm" variant="outline" aria-label={`Locate ${f.label}…`} aria-describedby={ids.description} onClick={() => onLocate(f)}>
+            Locate…
+          </Button>
+        )}
+        <DropdownMenu>
+          <Tip tip="More">
+            <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label={`More for ${f.label}`} />}>
+              <Icon name="overflow-menu--horizontal" size={18} />
+            </DropdownMenuTrigger>
+          </Tip>
+          <DropdownMenuContent align="end" width="auto" className="min-w-44">
+            {!f.missing && (
+              <>
+                <DropdownMenuItem disabled={reading(f.id)} onClick={() => onRescan(f)}>
+                  Rescan
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onReveal(f)}>Show in {FILE_BROWSER}</DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuItem variant="destructive" onClick={() => onRemove(f)}>
+              Remove from Library…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>
+    ),
+  };
+}
+
 export interface SectionProps {
   /** The library, for counting the fonts Fontface has turned on. */
   fonts: FontSummary[];
-  /** Folders the user added. */
-  userFolders: number;
-  onAddFolder: () => void;
+  folders: FolderActions;
   onTurnOffAll: () => Promise<TurnOffAllReport>;
   /** Purchases, as App keeps them, and what can be done with them (usePurchases). */
   purchases: {
@@ -169,6 +225,7 @@ function useRemovedFonts(onPutBack: (paths: string[]) => Promise<void>) {
   const [files, setFiles] = useState<RemovedFile[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(false);
   // One tooltip shared by the list's rows: after "Show all" it can hold thousands.
   const [tips] = useState(createTipHandle);
   const load = useCallback(() => api.fontsRemoved().then(setFiles, () => setFiles([])), []);
@@ -189,7 +246,7 @@ function useRemovedFonts(onPutBack: (paths: string[]) => Promise<void>) {
       });
     }
   };
-  return { files, busy, putBack, all, showAll: () => setAll(true), tips };
+  return { files, busy, putBack, all, showAll: () => setAll(true), open, toggle: () => setOpen((o) => !o), tips };
 }
 
 /** Things the settings show that live outside the settings themselves, read when the screen opens. */
@@ -572,46 +629,54 @@ export function useSections(props: SectionProps): SectionDef[] | null {
     groups: [
       {
         id: "folders",
+        title: "Folders",
+        action: (
+          <Button size="sm" variant="outline" onClick={props.folders.onAdd}>
+            <Icon name="add" size={16} />
+            Add Folder…
+          </Button>
+        ),
         rows: [
-          {
-            id: "folders",
-            label: "Folders",
-            description:
-              (props.userFolders === 0
-                ? "You haven't added a folder yet."
-                : `You've added ${n(props.userFolders)} ${props.userFolders === 1 ? "folder" : "folders"}.`) +
-              " Fontface reads fonts where they are; nothing is copied or moved.",
-            keywords: "add folder library locations",
-            control: (ids) => (
-              <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onAddFolder}>
-                <Icon name="folder--add" size={16} />
-                Add Folder…
-              </Button>
-            ),
-          },
+          ...(props.folders.list.length
+            ? props.folders.list.map((f) => folderRow(f, props.folders))
+            : [
+                {
+                  id: "folders",
+                  label: "No folders yet",
+                  description: "Fontface reads fonts where they are. Nothing is copied or moved.",
+                  keywords: "add folder library locations",
+                },
+              ]),
           {
             id: "scanAtLaunch",
-            label: "Check folders for changes when Fontface opens",
-            description: "Finds fonts added, changed or removed while it was closed. When off, use Rescan on a folder in the sidebar.",
-            keywords: "scan rescan launch startup",
+            label: "Check folders when Fontface opens",
+            description: "Finds fonts added, changed, or removed while it was closed.",
+            keywords: "scan rescan launch startup changes",
             labelsControl: true,
             control: (ids) => flag("scanAtLaunch", ids),
           },
         ],
       },
       {
-        id: "families",
-        title: "Families",
+        id: "shows",
+        title: "What the library shows",
         rows: [
+          {
+            id: "showInstalledInAll",
+            label: "Installed fonts in All Fonts",
+            description: `When off, fonts that are only in ${OS}'s own folders stay under ${INSTALLED_LABEL}.`,
+            keywords: `system installed all fonts hide show ${OS} folders library fonts`,
+            labelsControl: true,
+            control: (ids) => flag("showInstalledInAll", ids),
+          },
           {
             id: "familyGroups",
             label: "Family groups",
-            description: "See how styles are grouped into families, and change it. To turn grouping by name on or off, use View options in the library.",
+            description: "See how styles are grouped into families, and change it.",
             keywords: "family families group groups by name merge keep separate move styles automatic weight bold italic combine split typeface",
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onReviewFamilyGroups}>
-                <Icon name="flow" size={16} />
-                Family groups…
+                Review Groups…
               </Button>
             ),
           },
@@ -625,25 +690,29 @@ export function useSections(props: SectionProps): SectionDef[] | null {
             id: "removedFonts",
             label: removed.files?.length ? `${n(removed.files.length)} removed font ${removed.files.length === 1 ? "file" : "files"}` : "Removed fonts",
             description: removed.files?.length
-              ? "Fonts you removed with Remove from Library. Fontface doesn't list them; their files are where they were. Put Back lists them again."
-              : "Fonts you remove with Remove from Library are listed here, to put back. Their files are never touched.",
+              ? "Your files were never deleted."
+              : "Fonts you remove from the library can be put back from here. Their files are never deleted.",
             keywords: "removed remove from library hidden excluded put back restore undo",
             control: (ids) =>
-              removed.files && removed.files.length > 1 ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  aria-describedby={ids.description}
-                  disabled={removed.busy}
-                  focusableWhenDisabled
-                  onClick={() => removed.putBack(removed.files!.map((f) => f.path))}
-                >
-                  <Icon name="undo" size={16} />
-                  Put All Back
-                </Button>
+              removed.files?.length ? (
+                <>
+                  <Button size="sm" variant="ghost" aria-expanded={removed.open} onClick={removed.toggle}>
+                    {removed.open ? "Hide Files" : "Show Files"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-describedby={ids.description}
+                    disabled={removed.busy}
+                    focusableWhenDisabled
+                    onClick={() => removed.putBack(removed.files!.map((f) => f.path))}
+                  >
+                    {removed.files.length === 1 ? "Put Back" : "Put All Back"}
+                  </Button>
+                </>
               ) : null,
             below: () =>
-              !removed.files?.length ? null : (
+              !removed.open || !removed.files?.length ? null : (
                 <>
                   <TipHost handle={removed.tips} />
                   <ul className="flex flex-col divide-y rounded-lg border bg-background" aria-label="Removed fonts">
@@ -671,20 +740,6 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                   )}
                 </>
               ),
-          },
-        ],
-      },
-      {
-        id: "all",
-        title: "All Fonts",
-        rows: [
-          {
-            id: "showInstalledInAll",
-            label: "Show installed fonts in All Fonts",
-            description: `When off, All Fonts leaves out fonts that are only in ${OS}'s font folders, including ones you installed yourself. ${INSTALLED_LABEL} still lists them.`,
-            keywords: `system installed all fonts hide ${OS} folders library fonts`,
-            labelsControl: true,
-            control: (ids) => flag("showInstalledInAll", ids),
           },
         ],
       },
@@ -983,6 +1038,8 @@ export function useSections(props: SectionProps): SectionDef[] | null {
     ],
   };
 
+  const version = updates?.version ?? outside.version ?? "";
+  const built = builtAt(version);
   const about: SectionDef = {
     ...meta("about"),
     groups: [
@@ -991,19 +1048,16 @@ export function useSections(props: SectionProps): SectionDef[] | null {
         rows: [
           {
             id: "version",
-            label: "Fontface",
-            description: updates
-              ? `Version ${updates.version} · ${channelName(updates)}`
-              : outside.version
-                ? `Version ${outside.version}`
-                : "Version unknown",
+            label: `Fontface ${version.replace(/-.*/, "")}`.trim(),
+            description: [built && `Built ${built.toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" })}.`, updates && channelName(updates)].filter(Boolean).join(" ") || "Version unknown",
+            picture: <AppTile className="size-10 rounded-[10px] text-lg" />,
             keywords: "about version app name channel",
           },
           ...(updates
             ? ([
                 {
                   id: "updates",
-                  label: "Updates",
+                  label: updateLabel(updates),
                   description: updateLine(updates),
                   keywords: "update updates check new version download install restart reload upgrade",
                   control: (ids) => <UpdateActions status={updates} describedBy={ids.description} />,
@@ -1019,7 +1073,7 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                       {
                         id: "updateAutoCheck",
                         label: AUTO_CHECK_LABEL,
-                        description: "When Fontface opens and every six hours. A newer build downloads quietly and installs when you restart or quit.",
+                        description: "When Fontface opens, and every six hours.",
                         keywords: "update updates automatic auto check background",
                         labelsControl: true,
                         control: (ids) => flag("updateAutoCheck", ids),
@@ -1028,27 +1082,33 @@ export function useSections(props: SectionProps): SectionDef[] | null {
                   : []),
               ] satisfies RowDef[])
             : []),
+        ],
+      },
+      {
+        id: "data",
+        title: "Your data",
+        rows: [
           {
             id: "appData",
             label: "App data",
-            description: "Your library list, tags, Google Fonts downloads, purchases and backups.",
+            description: "Your library list, tags, downloads, purchases, and backups.",
             keywords: `data folder database application support show reveal ${FILE_BROWSER}`,
             control: (ids) => (
               <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={() => api.appDataReveal().catch((e) => toast.error(String(e)))}>
                 <Icon name="folder--open" size={16} />
-                Show app data folder
+                Show in {FILE_BROWSER}
               </Button>
             ),
           },
           {
             id: "reset",
             label: "Reset all settings",
-            description: "Put every setting back the way it started. Your fonts, folders and tags aren't touched. Sync and watching for purchases stay as they are.",
+            description: "Your fonts, folders, and tags aren't touched.",
             keywords: "defaults reset restore factory",
             control: (ids) => (
               <ConfirmButton
                 variant="ghost-destructive"
-                label="Reset to defaults…"
+                label="Reset…"
                 aria-describedby={ids.description}
                 title="Reset all settings?"
                 description={`Every setting on these pages goes back to how it started${IS_MAC ? ", and Fontface stops opening at login" : ""}. Sync and watching for font purchases stay as they are. Your fonts, folders, tags and purchased fonts aren't touched.`}
@@ -1068,8 +1128,8 @@ export function useSections(props: SectionProps): SectionDef[] | null {
 }
 
 /**
- * Settings › About's update actions: Check for updates, then Restart to update once an update is
- * ready, Reload app otherwise, and the download page where Fontface can't replace itself.
+ * Settings › About's update actions: Restart to Update once an update is ready, Reload App and
+ * Check for Updates otherwise, and the download page where Fontface can't replace itself.
  */
 function UpdateActions({ status, describedBy }: { status: UpdateStatus; describedBy: string }) {
   const run = (p: Promise<unknown>, failure: string) => p.catch((e) => toast.error(failure, { description: String(e) }));
@@ -1078,32 +1138,33 @@ function UpdateActions({ status, describedBy }: { status: UpdateStatus; describe
       {status.state === "available" && status.link && (
         <Button size="sm" variant="outline" onClick={() => run(openUrl(status.link!), "Couldn't open the download page")}>
           <Icon name="launch" size={16} />
-          Get it from GitHub
+          Get It from GitHub
         </Button>
       )}
       {status.state === "ready" ? (
         <Button size="sm" onClick={() => run(api.updateRestart(), "Couldn't restart to update")}>
-          <Icon name="restart" size={16} />
-          Restart to update
+          Restart to Update
         </Button>
       ) : (
-        <Button size="sm" variant="ghost" onClick={() => run(api.appReload(), "Couldn't reload Fontface")}>
-          <Icon name="replay" size={16} />
-          Reload app
-        </Button>
+        <>
+          <Button size="sm" variant="ghost" onClick={() => run(api.appReload(), "Couldn't reload Fontface")}>
+            <Icon name="replay" size={16} />
+            Reload App
+          </Button>
+          {/* Stays focusable while it's busy, so keyboard focus isn't lost. */}
+          <Button
+            size="sm"
+            variant="outline"
+            aria-describedby={describedBy}
+            disabled={!canCheck(status)}
+            focusableWhenDisabled
+            onClick={() => run(api.updateCheck(), "Couldn't check for updates")}
+          >
+            {status.state === "checking" || status.state === "downloading" ? <Spinner aria-hidden className="size-4" /> : <Icon name="renew" size={16} />}
+            Check for Updates
+          </Button>
+        </>
       )}
-      {/* Stays focusable while it's busy, so keyboard focus isn't lost. */}
-      <Button
-        size="sm"
-        variant="outline"
-        aria-describedby={describedBy}
-        disabled={!canCheck(status)}
-        focusableWhenDisabled
-        onClick={() => run(api.updateCheck(), "Couldn't check for updates")}
-      >
-        {status.state === "checking" || status.state === "downloading" ? <Spinner aria-hidden className="size-4" /> : <Icon name="renew" size={16} />}
-        Check for updates
-      </Button>
     </>
   );
 }

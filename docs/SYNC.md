@@ -71,11 +71,11 @@ never waits, but it can make a sync slow. The page suggests keeping the folder d
   when that choice is read while the font is still coming in (sync runs while the folder is
   rescanned, finds the font off already, and would otherwise count the choice as carried out
   before Fontface turns the font on).
-- **A font this computer doesn't have** keeps its choice and is listed under "Not on this
-  computer". It turns on when it arrives (from Google Fonts, a purchase, or a drive you connect).
+- **A font this computer doesn't have** keeps its choice and is listed under "Waiting
+  for fonts". It turns on when it arrives (from Google Fonts, a purchase, or a drive you connect).
 - **A font whose file isn't there** (on a drive that isn't connected; the library keeps such
   fonts) is left as it is: nothing is turned on or recorded as on, and the choice isn't counted
-  as carried out. It's listed under "Not on this computer", with no problem message. The first
+  as carried out. It's listed under "Waiting for fonts", with no problem message. The first
   sync after a copy's file is back turns it on, through the same switch as the window, with the
   activation mode; that needs no rescan of its folder. Removing its folder meanwhile, or
   relaunching with "Leave them off", changes nothing: launch only deals with fonts recorded as
@@ -154,7 +154,7 @@ same file, so a plain file-sync service can't create conflicts or mix two versio
 | `tagDel` | `id`. Final |
 | `add` | `tag`, `key`. Its clock value is its id |
 | `remove` | `tag`, `key`, and `dots`: the adds it saw |
-| `face` | `key` and `set`: `on`; `family` and `style` (for "Not on this computer"); `prints` (fingerprints); `x:<device id>` and `xg:<group>` exceptions, `"on"`, `"off"` or null |
+| `face` | `key` and `set`: `on`; `family` and `style` (for "Waiting for fonts"); `prints` (fingerprints); `x:<device id>` and `xg:<group>` exceptions, `"on"`, `"off"` or null |
 
 `set` is a field map on purpose, so a later version can add a field without a new format
 version. `group` arrived that way: files from before tag groups don't have it, and still apply.

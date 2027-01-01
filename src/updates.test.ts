@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { UpdateStatus } from "./api.ts";
-import { canCheck, channelName, updateLine } from "./updates.ts";
+import { builtAt, canCheck, channelName, updateLabel, updateLine } from "./updates.ts";
 
 const status = (over: Partial<UpdateStatus> = {}): UpdateStatus => ({
   version: "0.1.0-main.20261108093000",
@@ -34,7 +34,7 @@ test("each state has its line", () => {
   assert.equal(updateLine(status({ state: "downloading", offered: "0.1.0-main.2", percent: 40 })), "Downloading version 0.1.0-main.2… 40%");
   assert.equal(
     updateLine(status({ state: "ready", offered: "0.1.0-main.2" })),
-    "Version 0.1.0-main.2 is ready. Restart to update, or it installs when you quit.",
+    "Restart to use it, or it installs when you quit.",
   );
   assert.equal(
     updateLine(status({ state: "available", offered: "0.1.0-main.2", link_why: "Fontface can't update itself when installed from a Linux package." })),
@@ -52,7 +52,17 @@ test("checking can't be pressed while a check or download runs", () => {
 });
 
 test("the channel is named in plain words", () => {
-  assert.equal(channelName(status()), "main channel (every merged change)");
-  assert.equal(channelName(status({ channel: "stable" })), "stable channel");
-  assert.equal(channelName(status({ channel: "local" })), "local channel (this Mac's own builds)");
+  assert.equal(channelName(status()), "You're on the main channel.");
+  assert.equal(channelName(status({ channel: "stable" })), "You're on the stable channel.");
+  assert.equal(channelName(status({ channel: "local" })), "This Mac's own build.");
+});
+
+test("a build's date comes from its version", () => {
+  assert.equal(builtAt("0.1.0-main.20261231234720")?.toISOString(), "2026-12-31T23:47:20.000Z");
+  assert.equal(builtAt("0.1.0"), null);
+});
+
+test("the update row is named for the update once it's ready", () => {
+  assert.equal(updateLabel(status()), "Updates");
+  assert.equal(updateLabel(status({ state: "ready" })), "An update is ready");
 });

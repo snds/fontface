@@ -30,6 +30,8 @@ export interface RowDef {
   problem?: string | null;
   /** A picture before the words (a folder). */
   icon?: IconName;
+  /** A picture before the words that isn't an icon (the app's). */
+  picture?: React.ReactNode;
   /** More words search should find it by. */
   keywords?: string;
   /** The control on the right. */
@@ -44,6 +46,8 @@ export interface GroupDef {
   id: string;
   title?: string;
   rows: RowDef[];
+  /** At the end of the heading: a button that adds to the card. */
+  action?: React.ReactNode;
   /** Under the card: a button that adds to it. */
   footer?: React.ReactNode;
 }
@@ -85,15 +89,18 @@ export function SettingRow({ row }: { row: RowDef }) {
   const Label = row.labelsControl ? "label" : "div";
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5">
-      <div className={cn("flex items-center", row.icon ? "gap-3" : "gap-6")}>
+      <div className={cn("flex items-center", row.icon || row.picture ? "gap-3.5" : "gap-6")}>
         {row.icon && <Icon name={row.icon} size={20} className={cn("shrink-0", row.problem ? "text-destructive" : "text-text-secondary")} />}
+        {row.picture}
         <div className="flex min-w-0 flex-1 flex-col">
           <Label id={ids.label} htmlFor={row.labelsControl ? ids.control : undefined} className="type-ui">
             {row.label}
           </Label>
-          <p id={ids.description} className={cn("type-caption text-pretty", row.problem ? "text-destructive" : "text-text-label")}>
-            {row.problem ?? row.description}
-          </p>
+          {(row.problem || row.description) && (
+            <p id={ids.description} className={cn("type-caption text-pretty break-words", row.problem ? "text-destructive" : "text-text-label")}>
+              {row.problem ?? row.description}
+            </p>
+          )}
         </div>
         {row.control && <div className="flex shrink-0 items-center gap-2">{row.control(ids)}</div>}
       </div>
@@ -103,14 +110,17 @@ export function SettingRow({ row }: { row: RowDef }) {
 }
 
 /** A card of rows, with an optional heading above it. */
-export function SettingGroup({ id, title, footer, children }: { id: string; title?: string; footer?: React.ReactNode; children: React.ReactNode }) {
+export function SettingGroup({ id, title, action, footer, children }: { id: string; title?: string; action?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode }) {
   const headingId = `group-${id}`;
   return (
     <section aria-labelledby={title ? headingId : undefined} className="flex flex-col gap-2">
       {title && (
-        <h2 id={headingId} className="type-label px-1 text-text-label">
-          {title}
-        </h2>
+        <div className="flex items-end justify-between gap-3">
+          <h2 id={headingId} className="type-label px-1 text-text-label">
+            {title}
+          </h2>
+          {action}
+        </div>
       )}
       <div className="divide-y rounded-xl border bg-surface-raised">{children}</div>
       {footer && <div className="pt-1">{footer}</div>}
