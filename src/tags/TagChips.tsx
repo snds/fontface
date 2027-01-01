@@ -37,10 +37,10 @@ export function TagChip({ tag, partial, className, tipHandle }: { tag: Tag; part
 
 /**
  * The tags on some faces (one style, or a family's styles). A tag only some of them have is
- * drawn dashed. Shows at most `max`, then "+n". `srId` goes on the screen-reader text ("Tags:
+ * drawn dashed. Shows at most `max`, then "+n"; `wrap` lets them take more than one line. `srId` goes on the screen-reader text ("Tags:
  * …", every tag), so a list row can point its description at it.
  */
-export function TagChips({ faces, index, max = 3, srId, tipHandle }: { faces: Face[]; index: TagIndex; max?: number; srId?: string; tipHandle?: TipHandle }) {
+export function TagChips({ faces, index, max = 3, wrap, srId, tipHandle }: { faces: Face[]; index: TagIndex; max?: number; wrap?: boolean; srId?: string; tipHandle?: TipHandle }) {
   const counts = new Map<number, number>();
   for (const face of faces) for (const id of index.tagsOf(face)) counts.set(id, (counts.get(id) ?? 0) + 1);
   if (!counts.size) return null;
@@ -51,7 +51,7 @@ export function TagChips({ faces, index, max = 3, srId, tipHandle }: { faces: Fa
     .map((t) => (counts.get(t.id)! < faces.length ? `${t.name} (on ${counts.get(t.id)} of ${faces.length} styles)` : t.name))
     .join(", ");
   return (
-    <span className="flex min-w-0 items-center gap-1">
+    <span className={cn("flex min-w-0 items-center gap-1", wrap && "flex-wrap")}>
       <span className="sr-only" id={srId}>
         Tags: {label}.
       </span>

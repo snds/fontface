@@ -91,6 +91,8 @@ import { Toaster } from "@unicron/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Sidebar, currentSidebarRow, scanStatus } from "@/components/Sidebar";
+import { setDetailsTarget, toggleDetails, useDetailsShown } from "@/detailsPanel";
+import { FamilyDetails } from "@/components/FamilyDetails";
 import { toggleSidebar, useSidebarShown } from "@/sidebarShown";
 import { sectionOf } from "@/sidebar";
 import { EmptyState } from "@unicron/ui/empty";
@@ -432,17 +434,20 @@ export default function App() {
     // Once All Fonts shows its toolbar (another place, or the Adobe Fonts view, may be in view).
     if (!pageOpen) requestAnimationFrame(() => focusSearch());
   };
+  const toggleDetailsRef = useRef(() => {});
   const searchRef = useRef(searchLibrary);
   searchRef.current = searchLibrary;
-  // ⌘K searches the library from anywhere, and ⌘\ hides or shows the sidebar (Ctrl on Windows).
+  // ⌘K searches the library from anywhere, ⌘\ hides or shows the sidebar, and ⌘. the
+  // details panel beside the list (Ctrl on Windows).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(IS_MAC ? e.metaKey : e.ctrlKey) || e.altKey || e.shiftKey || e.repeat) return;
       const key = e.key.toLowerCase();
-      if (key !== "k" && key !== "\\") return;
+      if (key !== "k" && key !== "\\" && key !== ".") return;
       if (settingsOpenRef.current || popupOpen() || isDragging()) return;
       e.preventDefault();
       if (key === "k") searchRef.current();
+      else if (key === ".") toggleDetailsRef.current();
       else toggleSidebar();
     };
     window.addEventListener("keydown", onKey);
@@ -1177,6 +1182,14 @@ export default function App() {
   // The View options (settings): layout, grouping, sort and the Table's columns. Grouping off
   // lists every style on its own; the sort runs after filtering.
   const { layout, groupStyles, sort: savedSort, tableColumns, tableDensity } = settings ?? DEFAULT_SETTINGS;
+  const detailsShown = useDetailsShown(layout);
+  toggleDetailsRef.current = () => {
+    // Only where the list shows: not over a page, on the catalogs, or with nothing listed.
+    if (pageOpen || googleView || adobePage) return;
+    // No room for the panel, so its button is hidden too.
+    if (!document.querySelector("[data-details-toggle]")?.getClientRects().length) return;
+    announce(toggleDetails(layout) ? "Details shown" : "Details hidden");
+  };
   // Recently Added has a sort of its own (newest first to start with); everywhere else uses the saved one.
   const sort = view.kind === "recent" ? recentSort : savedSort;
   // The Source sort goes by the place the Table's Source column names first.
@@ -1809,6 +1822,7 @@ export default function App() {
                 onLayout={googleView ? () => {} : chooseLayout}
                 unavailableLayouts={googleView ? GOOGLE_LAYOUTS : undefined}
                 browse={browsePurchases ? <BrowseButton newPurchases={newPurchases} onBrowse={() => openCatalog("purchases")} /> : undefined}
+                details={googleView ? undefined : { shown: detailsShown, onToggle: () => toggleDetailsRef.current() }}
                 viewOptions={
                   googleView ? undefined : (
                   <ViewOptions
@@ -1869,6 +1883,8 @@ export default function App() {
                 </PreviewStyleContext.Provider>
                 </ListFrame>
               ) : (
+              <div className="@container/library relative flex min-h-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col">
               <ListFrame bar={families.length > 0 ? previewBar : undefined}>
               {families.length > 0 ? (
                 <PreviewStyleContext.Provider value={previewStyle}>
@@ -1889,6 +1905,7 @@ export default function App() {
                   onOpen={openFont}
                   onTarget={(target) => {
                     listTarget.current = target;
+                    setDetailsTarget(target);
                     scheduleMenus();
                   }}
                   showAdded={view.kind === "recent"}
@@ -1941,6 +1958,19 @@ export default function App() {
                 />
               )}
               </ListFrame>
+              </div>
+              {detailsShown && families.length > 0 && (
+                <PreviewStyleContext.Provider value={previewStyle}>
+                  <FamilyDetails
+                    previewText={previewText}
+                    busy={busy}
+                    locations={locations}
+                    revealLabel={REVEAL_LABEL}
+                    onActivate={(ids, on, scope) => void setActivation(ids, on, undefined, scope)}
+                  />
+                </PreviewStyleContext.Provider>
+              )}
+              </div>
               )}
               </>
               )}

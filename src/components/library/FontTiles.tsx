@@ -5,20 +5,21 @@ import { addedAt, addedDateText } from "@/familyFacts";
 import { stateWords, summarize } from "@/fontState";
 import { activationIds, type Family } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
-import { Badge } from "@unicron/ui/badge";
 import { ContextMenuTrigger } from "@/components/ui/context-menu";
 import { cn } from "@/lib/utils";
-import { LocationDots, TagDots } from "@/tags/TagChips";
+import { TagDots } from "@/tags/TagChips";
 import { CutShort } from "../Tip";
 import { StateControl, useStateWording } from "../ActivationSwitch";
 import { FacePreview, MissingHint, SampleBadge } from "../FacePreview";
 import { PREVIEW_BAR_SPACE } from "../PreviewBar";
 import { activeInSight, describedBy, rowKey, useKeepFocus, type DisplayProps, type ListView, type Row } from "./LibraryPane";
 import {
+  areaHeight,
   firstVisibleIndex,
   GRID_PADDING,
   gridHeight,
   keptOffset,
+  lettersSize,
   pageItems,
   reloadShift,
   rowCount,
@@ -211,7 +212,11 @@ export function FontTiles({ view, ...display }: DisplayProps & { view: ListView 
 
 type TileProps = DisplayProps & { actions: ListView["actions"]; row: Row; id: string; column: number; height: number };
 
-/** One card: name, style count and on/off; one fitted preview line; places, tags and marks. */
+/** Profiles that draw the font's own name, so the font has the letters for "Aa". */
+const HAS_LETTERS = new Set(["name", "trim", "case"]);
+
+/** One card: "Aa" (or your own text, or a sample of a font with no letters) on a sunken area, then
+ *  the name, the facts with tag dots, and on/off. The details panel has the rest in words. */
 function Tile({ row, actions, id, column, height, previewText, size, busy, locations, onActivate, showAdded }: TileProps) {
   const family: Family = row.family;
   const single = !!family.ungroupedFrom;
@@ -229,7 +234,10 @@ function Tile({ row, actions, id, column, height, previewText, size, busy, locat
   const wording = useStateWording();
   const label = `${family.name}${single ? "" : `, ${styles}`}${variable ? ", variable" : ""}, ${stateWords(state, wording)}`;
   const added = showAdded ? addedDateText(addedAt(family.faces)) : "";
-  const marks = [mono && "Monospaced", family.faces.some((f) => f.copies.length > 1) && "Has duplicate files", added && `Added ${added}`].filter(Boolean).join(". ");
+  const places = [...new Set(copies.map(locations.describeCopy))].join("; ");
+  const marks = [places && `In ${places}`, mono && "Monospaced", family.faces.some((f) => f.copies.length > 1) && "Has duplicate files", added && `Added ${added}`].filter(Boolean).join(". ");
+  const letters = !previewText && (!preview.profile || HAS_LETTERS.has(preview.profile.kind));
+  const facts = added ? `Added ${added}` : [!single && styles, variable && "variable", mono && "mono"].filter(Boolean).join(" · ");
   return (
     <div
       id={id}
@@ -237,27 +245,60 @@ function Tile({ row, actions, id, column, height, previewText, size, busy, locat
       aria-colindex={column}
       aria-selected={selected}
       aria-label={label}
-      aria-describedby={describedBy(id, ["state", "marks"])}
+      aria-describedby={describedBy(id, ["state", "tags", "sample", "marks"])}
       data-row-key={key}
       onClick={(e) => actions.onRowClick(e, key)}
       onDoubleClick={(e) => actions.onRowDoubleClick(e, row)}
       style={{ height }}
       className={cn(
-        "group/row flex min-w-0 cursor-default flex-col rounded-lg border px-3 py-3",
+        "group/row flex min-w-0 cursor-default flex-col overflow-hidden rounded-lg border",
         selected ? "border-line-strong bg-surface-selected" : "bg-card hover:bg-surface-hover",
         // Several selected: a stronger edge, since the fill alone is faint.
         selected && actions.selection.keys.size > 1 && "ring-2 ring-primary/70",
         active && actions.ring && "outline-2 outline-offset-2 outline-ring/60",
       )}
     >
-      <div className="flex h-7 shrink-0 items-center gap-2">
-        <CutShort tip={family.name} handle={actions.tips}>
-          <span className="min-w-0 truncate text-sm font-semibold">{family.name}</span>
-        </CutShort>
-        {!single && <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">{count}</span>}
-        <span className="flex-1" />
-        {/* No tag button on a card (there's no room): tag from the right-click menu (Shift-F10),
-            the selection bar, or by dragging onto a tag. */}
+      <div
+        style={{ height: areaHeight(size) }}
+        className={cn("relative flex shrink-0 items-center justify-center overflow-hidden bg-surface-sunken px-3", !state.lock && state.on === 0 && "text-text-label")}
+      >
+        {/* Centered while it fits; longer text starts at the left and fades at the right. */}
+        <div className="max-w-full min-w-0">
+          <FacePreview
+            font={family.representative.primary}
+            preview={preview}
+            typed={letters ? "Aa" : previewText}
+            own={single ? "full" : "family"}
+            size={letters ? lettersSize(size) : size}
+            family={family.name}
+          />
+        </div>
+        <span className="absolute right-2 bottom-2 flex items-center gap-1.5">
+          <SampleBadge profile={preview.profile} row={single ? "full" : "family"} id={`${id}-sample`} />
+          <MissingHint text={previewText} profile={preview.profile} srId={`${id}-missing`} />
+        </span>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center gap-2 px-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <CutShort tip={family.name} handle={actions.tips}>
+            <span className="type-ui-emphasis fade-truncate">{family.name}</span>
+          </CutShort>
+          <span className="type-caption flex min-w-0 items-center gap-1.5 text-text-label">
+            {facts && (
+              <span className="min-w-0 fade-truncate" aria-hidden>
+                {facts}
+              </span>
+            )}
+            <TagDots faces={family.faces} index={actions.index} srId={`${id}-tags`} tipHandle={actions.tips} />
+          </span>
+          {marks && (
+            <span className="sr-only" id={`${id}-marks`}>
+              {marks}.
+            </span>
+          )}
+        </div>
+        {/* No tag button on a card (there's no room): tag from the details panel, the right-click
+            menu (Shift-F10), the selection bar, or by dragging onto a tag. */}
         <StateControl
           compact
           state={state}
@@ -269,31 +310,6 @@ function Tile({ row, actions, id, column, height, previewText, size, busy, locat
           tipHandle={actions.tips}
           onSwitch={(on, scope) => onActivate(activationIds(family.switchable, on), on, scope)}
         />
-      </div>
-      <div className="flex min-h-0 flex-1 items-center overflow-hidden">
-        <div className="min-w-0 flex-1">
-          <FacePreview font={family.representative.primary} preview={preview} typed={previewText} own={single ? "full" : "family"} size={size} family={family.name} />
-        </div>
-      </div>
-      <div className="flex h-6 shrink-0 items-center gap-1.5 overflow-hidden text-xs text-muted-foreground">
-        <LocationDots copies={copies} locations={locations} srId={`${id}-places`} tipHandle={actions.tips} />
-        <TagDots faces={family.faces} index={actions.index} srId={`${id}-tags`} tipHandle={actions.tips} />
-        <span className="flex-1" />
-        {/* On a narrow card the date is cut short first, before the badges. */}
-        {added && (
-          <span className="min-w-0 truncate" aria-hidden>
-            Added {added}
-          </span>
-        )}
-        {variable && <Badge variant="outline">Variable</Badge>}
-        {mono && <Badge variant="outline">Mono</Badge>}
-        {marks && (
-          <span className="sr-only" id={`${id}-marks`}>
-            {marks}.
-          </span>
-        )}
-        <SampleBadge profile={preview.profile} row={single ? "full" : "family"} id={`${id}-sample`} />
-        <MissingHint text={previewText} profile={preview.profile} srId={`${id}-missing`} />
       </div>
     </div>
   );
