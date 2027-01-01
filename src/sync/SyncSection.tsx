@@ -4,8 +4,9 @@ import { toast } from "@unicron/ui/sonner";
 import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
-import { ConfirmButton, describe, SECTION_LIST, TextSetting, type GroupDef, type SectionDef } from "@/settings/parts";
+import { ConfirmButton, describe, SECTION_LIST, TextSetting, type GroupDef, type RowDef, type SectionDef } from "@/settings/parts";
 import { syncApi, type SyncStatus } from "./api";
+import { folderWords } from "./folderWords";
 import { loadSync, setSyncStatus, useSync } from "./store";
 
 const COMPUTER = IS_MAC ? "Mac" : "computer";
@@ -39,12 +40,13 @@ async function chooseFolder(title: string) {
 export function useSyncSection(): SectionDef {
   const { status } = useSync();
   const [busy, setBusy] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   // Fresh status each time settings open (a device may have checked in since).
   useEffect(() => {
     loadSync();
   }, []);
   const meta = SECTION_LIST.find((s) => s.id === "sync")!;
-  const intro = `Share your tags and which fonts are on with your other computers, through a folder that iCloud Drive, Dropbox, OneDrive, Google Drive, Syncthing or another sync app keeps up to date. Font files aren't copied: each ${COMPUTER} uses its own.`;
+  const intro = "Your tags, and which fonts are on, shared through a folder you choose. Font files aren't copied.";
 
   if (!status || !status.enabled) {
     return {
@@ -58,7 +60,7 @@ export function useSyncSection(): SectionDef {
               id: "syncFolder",
               label: "Sync folder",
               description: status
-                ? "Choose a folder your sync app keeps up to date. Fontface makes a “Fontface Sync” folder inside it. Choose the same folder on each computer."
+                ? "Choose one that iCloud Drive, Dropbox, OneDrive, Google Drive, Syncthing, or another sync app keeps up to date, and the same one on each computer. Fontface makes a “Fontface Sync” folder inside it."
                 : "Sync is starting…",
               keywords: "sync folder cloud icloud dropbox onedrive google drive syncthing nextcloud other computers devices",
               control: (ids) => (
@@ -106,7 +108,6 @@ export function useSyncSection(): SectionDef {
   const groups: GroupDef[] = [
     {
       id: "sync-folder",
-      title: "Folder",
       rows: [
         {
           id: "syncStatus",
@@ -124,7 +125,7 @@ export function useSyncSection(): SectionDef {
         {
           id: "syncFolderPath",
           label: "Sync folder",
-          description: status.folder ?? "",
+          description: status.folder ? folderWords(status.folder) : "",
           keywords: `sync folder change move turn off stop ${FILE_BROWSER}`,
           control: (ids) => (
             <>
@@ -133,7 +134,7 @@ export function useSyncSection(): SectionDef {
               </Button>
               <ConfirmButton
                 variant="ghost-destructive"
-                label="Turn Off Sync…"
+                label="Turn Off…"
                 aria-describedby={ids.description}
                 title="Turn off sync?"
                 description={`This ${COMPUTER} stops sharing changes. Your tags and fonts here stay as they are, and so do the files in the sync folder, so your other computers keep what they have.`}
@@ -180,7 +181,7 @@ export function useSyncSection(): SectionDef {
               {...describe(ids)}
               value={status.deviceName}
               maxLength={100}
-              className="w-60"
+              className="w-50"
               onCommit={(name) => name.trim() && setDevice(name, status.group ?? "")}
             />
           ),
@@ -188,7 +189,7 @@ export function useSyncSection(): SectionDef {
         {
           id: "syncDeviceGroup",
           label: "Device group",
-          description: "Optional. Computers in the same group, like “Work Macs”, can share exceptions to the synced choices.",
+          description: "Optional. Computers in a group can share exceptions.",
           keywords: "device group work home",
           labelsControl: true,
           control: (ids) => (
@@ -198,7 +199,7 @@ export function useSyncSection(): SectionDef {
               value={status.group ?? ""}
               maxLength={100}
               placeholder="None"
-              className="w-60"
+              className="w-50"
               onCommit={(group) => setDevice(status.deviceName, group)}
             />
           ),
@@ -208,34 +209,26 @@ export function useSyncSection(): SectionDef {
     {
       id: "sync-others",
       title: "Other computers",
-      rows: [
-        {
-          id: "syncDevices",
-          label: status.devices.length ? `${n(status.devices.length)} ${status.devices.length === 1 ? "computer" : "computers"}` : "None yet",
-          description: status.devices.length
-            ? "Computers that sync through this folder."
-            : `Choose the same folder in Fontface on your other computers. They appear here once their sync app has copied their files to this ${COMPUTER}.`,
-          keywords: "devices computers macs last seen",
-          below: () =>
-            status.devices.length > 0 && (
-              <ul className="flex flex-col divide-y rounded-lg border bg-background text-sm">
-                {status.devices.map((d) => (
-                  <li key={d.id} className="flex items-center gap-3 px-3 py-2">
-                    <Icon name={d.problem ? "warning" : "laptop"} size={18} className={d.problem ? "text-destructive" : "text-muted-foreground"} />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate">
-                        {d.name}
-                        {d.group && <span className="text-muted-foreground"> · {d.group}</span>}
-                      </span>
-                      {d.problem && <span className="text-xs text-destructive">{d.problem}</span>}
-                    </div>
-                    <span className="shrink-0 text-xs text-muted-foreground">{d.lastSeen ? `Seen ${ago(d.lastSeen)}` : "Not seen yet"}</span>
-                  </li>
-                ))}
-              </ul>
-            ),
-        },
-      ],
+      rows: status.devices.length
+        ? status.devices.map(
+            (d): RowDef => ({
+              id: `syncDevice-${d.id}`,
+              label: d.name,
+              description: d.group ?? "",
+              problem: d.problem,
+              icon: d.problem ? "warning" : "laptop",
+              keywords: "devices computers macs last seen synced",
+              control: () => <span className="type-caption text-text-label">{d.lastSeen ? `Synced ${ago(d.lastSeen)}` : "Not synced yet"}</span>,
+            }),
+          )
+        : [
+            {
+              id: "syncDevices",
+              label: "None yet",
+              description: `Choose the same folder in Fontface on your other computers. They appear here once their sync app has copied their files to this ${COMPUTER}.`,
+              keywords: "devices computers macs last seen",
+            },
+          ],
     },
   ];
 
@@ -243,26 +236,32 @@ export function useSyncSection(): SectionDef {
     const shown = status.missing.slice(0, 100);
     groups.push({
       id: "sync-missing",
-      title: `Not on this ${COMPUTER}`,
+      title: "Waiting for fonts",
       rows: [
         {
           id: "syncMissing",
-          label: `${n(status.missing.length)} ${status.missing.length === 1 ? "font is" : "fonts are"} on elsewhere but not on this ${COMPUTER}`,
-          description: "Each keeps its choice and turns on here when the font arrives, for example from Google Fonts, a purchase or a drive you connect.",
+          label: `${n(status.missing.length)} ${status.missing.length === 1 ? "font is" : "fonts are"} on elsewhere but not here`,
+          description: `Each turns on when its file arrives on this ${COMPUTER}.`,
           keywords: "missing not on this device absent fonts",
-          below: () => (
-            <ul className="max-h-60 overflow-y-auto rounded-lg border bg-background px-3 py-1.5 text-sm">
-              {shown.map((m) => (
-                <li key={m.key} className="truncate py-0.5">
-                  {m.family || m.key.slice(3).split("|")[0]}
-                  {m.style && <span className="text-muted-foreground"> {m.style}</span>}
-                </li>
-              ))}
-              {status.missing.length > shown.length && (
-                <li className="py-0.5 text-muted-foreground">and {n(status.missing.length - shown.length)} more</li>
-              )}
-            </ul>
+          control: (ids) => (
+            <Button size="sm" variant="outline" aria-expanded={showMissing} aria-describedby={ids.description} onClick={() => setShowMissing(!showMissing)}>
+              {showMissing ? "Hide Fonts" : "Show Fonts"}
+            </Button>
           ),
+          below: () =>
+            showMissing && (
+              <ul className="max-h-60 overflow-y-auto rounded-lg border bg-background px-3 py-1.5 text-sm">
+                {shown.map((m) => (
+                  <li key={m.key} className="truncate py-0.5">
+                    {m.family || m.key.slice(3).split("|")[0]}
+                    {m.style && <span className="text-muted-foreground"> {m.style}</span>}
+                  </li>
+                ))}
+                {status.missing.length > shown.length && (
+                  <li className="py-0.5 text-muted-foreground">and {n(status.missing.length - shown.length)} more</li>
+                )}
+              </ul>
+            ),
         },
       ],
     });
@@ -278,6 +277,6 @@ function describeStatus(s: SyncStatus): string {
   if (s.newerFormat) parts.push(`Another computer uses a newer version of Fontface. Update Fontface on this ${COMPUTER} to sync with it.`);
   parts.push(...s.problems);
   if (s.pending > 0) parts.push(`${n(s.pending)} ${s.pending === 1 ? "change is" : "changes are"} waiting to be written to the folder.`);
-  if (!parts.length) parts.push("Changes here are shared within a few seconds; changes from other computers arrive when their sync app delivers them.");
+  if (!parts.length) parts.push("Changes here are shared within a few seconds.");
   return parts.join(" ");
 }

@@ -286,10 +286,13 @@ async function openTogether(page, families, item) {
   await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
 }
 
-async function openSettings(page) {
+async function openSettings(page, section) {
   // Cmd+, as on a Mac.
   await page.key(",", "Comma", 188, 4);
   await waitFor(page, `document.getElementById("settings-search")`, "Settings");
+  if (!section) return;
+  const row = await find(page, "nav[aria-label=Settings] button", section, { exact: true });
+  await page.click(row.x, row.y);
 }
 
 /** Opens a place from the sidebar. */
@@ -300,7 +303,8 @@ async function openPlace(page, label) {
 }
 
 /** Each screen: its name, the library layout it starts from, and what opens it.
- *  `query`: more fonts for it to show (mock.ts): "purchases=some", or "variable=1". */
+ *  `query`: more fonts for it to show (mock.ts): "purchases=some", "variable=1", "busy=1" (sync on, an
+ *  update ready), or "first=1" (a first run). */
 const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
@@ -343,14 +347,20 @@ const SCREENS = [
   { name: "purchases", layout: "rows", query: "purchases=some", open: (page) => openPlace(page, "Purchases") },
   { name: "purchases-empty", layout: "rows", open: (page) => openPlace(page, "Purchases") },
   { name: "settings", layout: "rows", open: openSettings },
+  { name: "settings-library", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "Library") },
+  { name: "settings-sync", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "Sync") },
+  { name: "settings-purchases", layout: "rows", query: "purchases=some", open: (page) => openSettings(page, "Purchases") },
+  { name: "settings-about", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "About") },
+  { name: "first-run", layout: "rows", query: "first=1", open: (page) => waitFor(page, `document.querySelector("main h1")?.textContent.startsWith("Welcome")`, "the first-run page") },
   {
-    name: "settings-purchases",
+    name: "scanning",
     layout: "rows",
-    query: "purchases=some",
     async open(page) {
-      await openSettings(page);
-      const section = await find(page, "nav[aria-label=Settings] button", "Purchases");
-      await page.click(section.x, section.y);
+      const row = await find(page, "aside button, aside [role=treeitem]", "Client work");
+      await page.click(row.x, row.y, { button: "right" });
+      const rescan = await find(page, "[role=menuitem]", "Rescan");
+      await page.click(rescan.x, rescan.y);
+      await waitFor(page, `document.querySelector("main [role=progressbar]")`, "the folder being read");
     },
   },
   {

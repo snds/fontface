@@ -118,6 +118,8 @@ import { useGoogleView } from "@/components/google/useGoogleView";
 import { wasStopped, type DownloadProgress } from "@/googleCatalog";
 import { adobeCountText, catalogCountText, placeCountText } from "@/footerCounts";
 import { ListFrame } from "@/components/ListFrame";
+import { ScanLine } from "@/components/ScanLine";
+import { useWelcomed, Welcome } from "@/components/Welcome";
 import { PREVIEW_BAR_SPACE, PreviewBar } from "@/components/PreviewBar";
 import { useAdobeView } from "@/components/adobe";
 import { AdobeActions, AdobeFontsPanel } from "@/components/AdobeFontsPanel";
@@ -278,6 +280,11 @@ export default function App() {
   // Folders with a scan in flight. Progress events can land after a scan's result does,
   // so events for folders not in this set are ignored, to keep finished spinners from coming back.
   const activeScans = useRef(new Set<number>());
+  /** Folders whose scan you asked for (or a new folder's): those show their progress over the
+   *  list. A quiet check at launch doesn't. */
+  const [shownScans, setShownScans] = useState<ReadonlySet<number>>(new Set());
+  /** When each folder was last checked while Fontface has been open. */
+  const [checkedAt, setCheckedAt] = useState<ReadonlyMap<number, number>>(new Map());
   // Folders removed this session (ids are never reused). Their scans end quietly.
   const removedFolders = useRef(new Set<number>());
   const foldersRef = useRef<Folder[]>([]);
@@ -540,13 +547,17 @@ export default function App() {
       const name = folder.label || fileName(folder.path);
       // Show the scanning state right away, before the first progress event arrives.
       setScan(folder.id, { folderId: folder.id, phase: "starting", found: 0, done: 0, cloud: 0, current: "" });
-      if (!quiet) announce(`Scanning ${name}`);
+      if (!quiet) {
+        announce(`Scanning ${name}`);
+        setShownScans((s) => new Set(s).add(folder.id));
+      }
       try {
         const r = await api.scanFolder(folder.id);
         activeScans.current.delete(folder.id);
         setScan(folder.id, null);
         await refresh();
         if (removedFolders.current.has(folder.id)) return;
+        if (!r.cancelled) setCheckedAt((m) => new Map(m).set(folder.id, Date.now()));
         const changed = r.added + r.updated + r.removed > 0;
         const description = `${r.added.toLocaleString()} added · ${r.updated.toLocaleString()} updated · ${r.removed.toLocaleString()} removed`;
         // One more line, about files it found but can't use yet, when that's news: on a scan you
@@ -589,6 +600,12 @@ export default function App() {
         if (removedFolders.current.has(folder.id)) return;
         toast.error(`Couldn't scan ${name}`, { description: String(e) });
         announce(`Couldn't scan ${name}`);
+      } finally {
+        setShownScans((s) => {
+          const next = new Set(s);
+          next.delete(folder.id);
+          return next;
+        });
       }
     }
   };
@@ -747,9 +764,13 @@ export default function App() {
     };
   }, [openSettingsByShortcut]);
 
-  const addFolder = async () => {
+  const revealFolder = (f: Folder) => void api.revealFolder(f.id).catch((e) => toast.error(`Couldn't show ${f.label}`, { description: String(e) }));
+
+  /** `onPicked`: once a folder is chosen, before the library goes to it. */
+  const addFolder = async (onPicked?: () => void) => {
     const path = await open({ directory: true, multiple: false, title: "Add a font folder" });
     if (typeof path !== "string") return;
+    onPicked?.();
     try {
       const folder = await api.addFolder(path);
       await refresh();
@@ -1366,6 +1387,8 @@ export default function App() {
   // (no folder) keeps offering ways to add some while another folder is scanned. Other places can gain
   // fonts from any scan.
   const viewScan = source ? sourceRoots.map((f) => scans.get(f.id)).find(Boolean) : [...scans.values()][0];
+  // The one whose progress shows over the list: this place's own, or any where fonts can come from any.
+  const lineScan = [...scans.values()].find((p) => shownScans.has(p.folderId) && (view.kind === "folder" ? view.id === p.folderId : !source || sourceRoots.some((f) => f.id === p.folderId)));
   const resetKey = `${viewKey(view)}:${listStatus}:${variableOnly}:${query}`;
   // Empty list with filters on: say which fonts were asked for, e.g. "No active variable fonts here."
   const filtersOn = !!query || listStatus !== "any" || variableOnly;
@@ -1394,6 +1417,11 @@ export default function App() {
       setVariableOnly(last.variableOnly);
     },
   });
+
+  // First run: no folder and no font of your own yet, so All Fonts asks where they are.
+  const [welcomed, finishWelcome] = useWelcomed();
+  const welcome =
+    !welcomed && view.kind === "all" && viewSettled && !filtersOn && folders.length > 0 && !folders.some((f) => f.kind === "user") && fonts.every((f) => f.installed);
 
   const toggleExpanded = (familyId: string) =>
     setExpanded((s) => {
@@ -1790,7 +1818,7 @@ export default function App() {
               // Falling back to All Fonts (the viewed tag was deleted or hidden) keeps an open
               // page, like the other fallbacks.
               onFallback={setView}
-              onAddFolder={addFolder}
+              onAddFolder={() => void addFolder()}
               onRemoveFolder={setPendingRemoval}
               onRescan={(f) => scan(f)}
               onCancelScan={(f) => api.cancelScan(f.id).catch((e) => toast.error(String(e)))}
@@ -1799,7 +1827,7 @@ export default function App() {
                 buys.actions.pick(false);
               }}
               onLocateFolder={relocate}
-              onRevealFolder={(f) => api.revealFolder(f.id).catch((e) => toast.error(`Couldn't show ${f.label}`, { description: String(e) }))}
+              onRevealFolder={revealFolder}
               onShowSkipped={showSkipped}
               onSearch={searchLibrary}
               onSettings={(section) => {
@@ -1814,19 +1842,19 @@ export default function App() {
               <Toolbar
                 query={query}
                 onQuery={setQuery}
-                section={sectionOf(view)}
-                title={placeName}
+                section={welcome ? undefined : sectionOf(view)}
+                title={welcome ? "Welcome to Fontface" : placeName}
                 count={
                   googleView
                     ? google.catalog && catalogCountText(google.visible.length, google.catalog.families.length, google.counts.downloaded)
                     : adobePage
                       ? adobe.families.length > 0 && adobeCountText(adobe.visible.length, adobe.families.length)
-                      : !purchasesBare && placeCountText(families.length, listedStyles, listedOn, !groupStyles)
+                      : !purchasesBare && !welcome && placeCountText(families.length, listedStyles, listedOn, !groupStyles)
                 }
                 narrowed={narrowedTo ? { label: narrowedTo, onClear: clearFilters } : undefined}
                 // Google Fonts and Adobe Fonts have search words of their own, one layout, and no
                 // details panel. With no purchases at all there's nothing to search or arrange.
-                bare={purchasesBare}
+                bare={purchasesBare || welcome}
                 searchLabel={googleView ? "Search Google Fonts" : adobePage ? "Search Adobe Fonts" : purchasesView ? "Search purchases" : undefined}
                 layout={ownList ? "rows" : layout}
                 onLayout={ownList ? () => {} : chooseLayout}
@@ -1918,9 +1946,25 @@ export default function App() {
                     <AdobeFontsPanel view={adobe} query={query} previewText={previewText} size={size} />
                   </PreviewStyleContext.Provider>
                 </ListFrame>
+              ) : welcome ? (
+                <Welcome
+                  installed={allFamilies.length}
+                  onAddFolder={() => void addFolder()}
+                  onPurchases={() => goToPlace({ kind: "service", id: "purchases" })}
+                  onGoogle={() => goToPlace({ kind: "service", id: "google" })}
+                  onSkip={finishWelcome}
+                />
               ) : (
               <div className="@container/library relative flex min-h-0 flex-1">
               <div className="flex min-w-0 flex-1 flex-col">
+              {lineScan && (
+                <ScanLine
+                  name={folders.find((f) => f.id === lineScan.folderId)?.label || "the folder"}
+                  scan={lineScan}
+                  usable={families.length > 0}
+                  onStop={() => void api.cancelScan(lineScan.folderId).catch((e) => toast.error(String(e)))}
+                />
+              )}
               {reviewing && purchases && (
                 // Over the list, which keeps room for a few rows and scrolls on its own.
                 <div className={cn("flex flex-col gap-5 overflow-y-auto fade-y px-4 pt-4 pb-3", families.length > 0 || filtersOn ? "max-h-[calc(100%-280px)] shrink-0" : "min-h-0 flex-1")}>
@@ -1961,7 +2005,9 @@ export default function App() {
                   }}
                 />
                 </PreviewStyleContext.Provider>
-              ) : reviewing && !filtersOn ? null : viewScan ? (
+              ) : reviewing && !filtersOn ? null : lineScan ? (
+                <p className="type-ui m-auto p-6 text-center text-text-label">Fonts appear here as they're read.</p>
+              ) : viewScan ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                   <Spinner aria-hidden className="size-8 text-muted-foreground" />
                   <h2 className="text-lg font-semibold">Scanning fonts…</h2>
@@ -2003,7 +2049,7 @@ export default function App() {
                   view={view}
                   libraryEmpty={allFamilies.length === 0}
                   folder={view.kind === "folder" ? folders.find((f) => f.id === view.id) : undefined}
-                  onAddFolder={addFolder}
+                  onAddFolder={() => void addFolder()}
                   onShowSkipped={showSkipped}
                 />
               )}
@@ -2109,8 +2155,17 @@ export default function App() {
               onSection={setSettingsSection}
               onClose={closeSettings}
               fonts={fonts}
-              userFolders={folders.filter((f) => f.kind === "user").length}
-              onAddFolder={addFolder}
+              folders={{
+                list: folders.filter((f) => f.kind === "user"),
+                checked: checkedAt,
+                reading: (id) => scans.has(id),
+                // Its fonts arrive in the new folder's own view, so Settings closes.
+                onAdd: () => void addFolder(closeSettings),
+                onRescan: (f) => void scan(f),
+                onLocate: (f) => void relocate(f),
+                onReveal: revealFolder,
+                onRemove: setPendingRemoval,
+              }}
               onTurnOffAll={turnOffAll}
               purchases={{ status: purchases, error: purchasesError, busy: purchaseBusy, ...buys }}
               onReviewFamilyGroups={() => openFamilyGroups()}
