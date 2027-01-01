@@ -40,7 +40,7 @@ import { IS_MAC } from "./TitleBar";
 
 /*
  * The preview bar: floats over the bottom of every list view (the library's layouts, the sources
- * and tags, the Google Fonts and Adobe Fonts views) with everything that changes how previews
+ * and tags, the Google Fonts and Adobe Fonts views) and Compare, with everything that changes how previews
  * look: your own text, the size (a slider, and a select of common sizes or "Custom…" for any
  * size), then alignment, case (with outline and underline), OpenType features, ink and paper
  * colors (with the contrast), and Reset.

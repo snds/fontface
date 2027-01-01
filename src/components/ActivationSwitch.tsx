@@ -126,9 +126,10 @@ function MarkTip({ text, handle, children }: { text: string; handle?: TipHandle;
 /**
  * Shown instead of a switch for fonts in one of the OS's font folders: they're always on. It
  * says why: "System font" or "Installed". `compact` (Tiles, Table): the lock alone, named for
- * screen readers, with its name as a tooltip.
+ * screen readers, with its name as a tooltip. `inSlot` (Table): centered in a switch's width, so
+ * locks and switches line up.
  */
-export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; compact?: boolean; handle?: TipHandle }) {
+export function LockBadge({ kind, compact = false, inSlot, handle }: { kind: LockKind; compact?: boolean; inSlot?: boolean; handle?: TipHandle }) {
   if (!compact) {
     return (
       <span className="type-caption flex items-center gap-1 whitespace-nowrap text-text-label">
@@ -139,8 +140,8 @@ export function LockBadge({ kind, compact = false, handle }: { kind: LockKind; c
   }
   return (
     <MarkTip text={LOCK_LABELS[kind]} handle={handle}>
-      <span className="flex items-center text-muted-foreground">
-        <Icon name="locked" size={14} />
+      <span className={cn("flex items-center text-text-label", inSlot && "w-11 justify-center")}>
+        <Icon name="locked" size={inSlot ? 16 : 14} />
         <span className="sr-only">{LOCK_LABELS[kind]}</span>
       </span>
     </MarkTip>
@@ -175,6 +176,8 @@ interface ControlProps {
   busy?: boolean;
   tabIndex?: number;
   compact?: boolean;
+  /** Table: the switch comes first and its mark after it, so every row's switch lines up. */
+  switchFirst?: boolean;
   /** Rows: the mark's name shows beside it. */
   words?: boolean;
   /** Id for the screen-reader text that says more (the item's description points at it). */
@@ -187,7 +190,7 @@ interface ControlProps {
 
 /** A font's state wherever it shows: the lock (with why), or the switch with its mark. While a
  *  request runs, its spinner takes the mark's place, so the Table's on/off column always fits. */
-export function StateControl({ state, single, label, busy, tabIndex, compact, words, srId, tipHandle, onSwitch }: ControlProps) {
+export function StateControl({ state, single, label, busy, tabIndex, compact, switchFirst, words, srId, tipHandle, onSwitch }: ControlProps) {
   const wording = useStateWording();
   const details = stateDetails(state, single, wording);
   // The item's description (srId) leaves out the "n of N on" count its name already says; the
@@ -212,13 +215,13 @@ export function StateControl({ state, single, label, busy, tabIndex, compact, wo
   if (state.lock) {
     return (
       <>
-        <LockBadge kind={state.lock} compact={compact} handle={tipHandle} />
+        <LockBadge kind={state.lock} compact={compact} inSlot={switchFirst} handle={tipHandle} />
         {said}
       </>
     );
   }
   return (
-    <span className="flex items-center gap-1.5">
+    <span className={cn("flex items-center gap-1.5", switchFirst && "flex-row-reverse")}>
       {mark && <StateMark mark={mark} name={markName(mark, state, wording.untilQuit)} handle={tipHandle} words={words} />}
       <ActivationSwitch
         state={state}

@@ -233,6 +233,8 @@ async function settle(page) {
 const LIBRARY_READY = `document.querySelector("aside") && document.querySelector("main") && document.fonts.status === "loaded"`;
 /** The family the font page, the menu and the dialog use: its files are in node_modules. */
 const FAMILY = "IBM Plex Sans";
+/** The families Compare and Pair show: their files are in node_modules too. */
+const TOGETHER = ["IBM Plex Mono", "IBM Plex Sans"];
 const familyRow = `[role=option][aria-label^="${FAMILY},"]`;
 
 /** Scrolls the list until FAMILY's row is in the middle (the list only draws the rows near what
@@ -263,6 +265,22 @@ async function openFontPage(page) {
   await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
 }
 
+/** Selects families that have files of their own, and opens Compare or Pair from their menu. */
+async function openTogether(page, families, item) {
+  await familyName(page);
+  for (const [i, family] of families.entries()) {
+    const name = await find(page, `[role=option][aria-label^="${family},"] span`, family, { exact: true });
+    await page.click(name.x, name.y, { modifiers: i ? 4 : 0 });
+  }
+  const last = await find(page, `[role=option][aria-label^="${families[families.length - 1]},"] span`, families[families.length - 1], { exact: true });
+  await page.click(last.x, last.y, { button: "right" });
+  await waitFor(page, `document.querySelector("[role=menu]")`, "the font menu");
+  const choice = await find(page, "[role=menuitem]", item);
+  await page.click(choice.x, choice.y);
+  await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent === ${JSON.stringify(item)}`, item);
+  await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
+}
+
 async function openSettings(page) {
   // Cmd+, as on a Mac.
   await page.key(",", "Comma", 188, 4);
@@ -285,6 +303,17 @@ const SCREENS = [
       await waitFor(page, `document.querySelector("button[data-cell]")`, "the characters");
     },
   },
+  { name: "compare-lines", layout: "rows", open: (page) => openTogether(page, TOGETHER, "Compare") },
+  {
+    name: "compare-columns",
+    layout: "rows",
+    async open(page) {
+      await openTogether(page, TOGETHER, "Compare");
+      const columns = await find(page, "[data-page-top] [role=radio]", "Columns");
+      await page.click(columns.x, columns.y);
+    },
+  },
+  { name: "pair", layout: "rows", open: (page) => openTogether(page, TOGETHER.slice(0, 2), "Pair") },
   { name: "settings", layout: "rows", open: openSettings },
   {
     name: "settings-activation",

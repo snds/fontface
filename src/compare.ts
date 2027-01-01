@@ -90,16 +90,24 @@ export const swapPair = (p: PairFonts): PairFonts => ({ heading: p.body, body: p
 
 /** The Pair page's own words: a headline, a line under it, and a paragraph. */
 export const PAIR_TEXT = {
-  heading: "Type sets the tone",
-  subheading: "A heading and its text, side by side",
-  body: "A heading draws the eye; the text keeps it. One face can be loud and the other quiet, as long as they share a rhythm: similar proportions, a matching sense of weight, and letters that feel made for the same page. Set the two together, change their sizes, then swap them to see which way round reads best.",
+  heading: "The quiet work of good letters",
+  subheading: "How two typefaces share one page",
+  body: "A heading sets the tone, and the body carries the reader. When the two agree on proportion but differ in character, each makes the other easier to read.",
+  more: "Look at the height of the lowercase letters first. Then check the weight of the heading against the color of the paragraph, and the figures in both: 1985, 2027, 64%.",
 } as const;
+
+/** The short word set large over each column: its letters tell fonts apart quickly. */
+export const COMPARE_WORD = "Rag";
+export const COMPARE_WORD_SIZE = 72;
+
+/** The sizes Lines and Columns start at, px. */
+export const COMPARE_SIZES = { lines: 56, columns: 19 };
 
 /** Text set for comparing, before you type your own. */
 export const COMPARE_TEXT = {
-  lines: "The quick brown fox jumps over the lazy dog",
+  lines: "Sphinx of black quartz",
   columns:
-    "Every typeface has a voice. Set a few lines and you can hear it: whether the letters sit calmly or lean forward, whether the spaces between words breathe, and how the figures 0123456789 keep pace with the text around them.",
+    "Good type is quiet. It carries a voice across the page without asking to be looked at, and it holds its shape at the size people really read. Set the same words in each font, then look at the color of the paragraph, the width of the line, and the figures: 1234567890.",
 } as const;
 
 // ----------------------------------------------------------------------------- search

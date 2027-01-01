@@ -25,7 +25,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/component
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
-import { LocationDots, TagChips } from "@/tags/TagChips";
+import { PlaceNames, TagChips } from "@/tags/TagChips";
 import { StateControl, useStateWording } from "../ActivationSwitch";
 import { FacePreview, MissingHint, SampleBadge } from "../FacePreview";
 import { PREVIEW_BAR_SPACE } from "../PreviewBar";
@@ -247,6 +247,9 @@ function widthWords(id: ColumnId, asked: number): string {
   return `${def.label || def.srLabel} column, ${width} pixels wide${end}`;
 }
 
+/** A column's width as drawn: in a wide window it can be more than its setting (gridTemplate). */
+const drawnWidth = (cell: Element | null, column: Column) => Math.round(cell?.getBoundingClientRect().width ?? column.width);
+
 /** The header row: sort buttons, resize edges, and a right-click menu to show or hide columns. */
 function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, onToggle, onDrag, onResized }: HeaderProps) {
   const shown = shownColumns(columns);
@@ -262,7 +265,7 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
       e.preventDefault();
       e.stopPropagation();
       if (e.shiftKey) {
-        onResized(column.def.id, column.width + (e.key === "ArrowLeft" ? -RESIZE_STEP : RESIZE_STEP), true);
+        onResized(column.def.id, drawnWidth(e.currentTarget.parentElement, column) + (e.key === "ArrowLeft" ? -RESIZE_STEP : RESIZE_STEP), true);
         return;
       }
       const all = headers();
@@ -285,7 +288,7 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
             ref={rowRef}
             role="row"
             aria-rowindex={1}
-            className="sticky top-0 z-10 grid border-b bg-background text-xs font-medium text-muted-foreground"
+            className="sticky top-0 z-10 grid border-b bg-background text-text-label"
             style={{ gridTemplateColumns: template, width, minWidth: "100%", height: HEADER_HEIGHT }}
           />
         }
@@ -299,15 +302,16 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
               data-header
               tabIndex={def.id === tabStop ? 0 : -1}
               aria-describedby={def.sort ? `${hintId}-sorts` : `${hintId}-fixed`}
-              aria-label={def.label ? undefined : def.srLabel}
+              aria-label={def.srLabel}
               onFocus={() => setRoving(def.id)}
               onClick={() => def.sort && onSort(def.sort)}
               onKeyDown={(e) => onKeyDown(e, column)}
               className={cn(
-                "flex h-full min-w-0 flex-1 items-center gap-1 rounded-sm px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+                "type-caption flex h-full min-w-0 flex-1 items-center gap-1 rounded-sm px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset",
+                def.id === "state" && "pl-4",
                 def.numeric && "justify-end text-right",
                 def.sort ? "hover:text-foreground" : "cursor-default",
-                sorted && "text-foreground",
+                sorted && "text-text-body",
               )}
             >
               <span className="truncate">{def.label}</span>
@@ -322,14 +326,7 @@ function HeaderRow({ hintId, columns, template, width, sort, pinStyle, onSort, o
               className={cn("relative flex min-w-0 items-center bg-background", def.numeric && "justify-end")}
               style={pinStyle(def.id)}
             >
-              {/* A header shows its column's name; one with none (On or off) has it as a tooltip. */}
-              {def.label ? (
-                header
-              ) : (
-                <Tip tip={def.srLabel}>
-                  {header}
-                </Tip>
-              )}
+              {header}
               <ResizeEdge column={column} onDrag={onDrag} onResized={onResized} />
             </div>
           );
@@ -366,7 +363,7 @@ function ResizeEdge({ column, onDrag, onResized }: { column: Column; onDrag: Hea
           e.preventDefault();
           e.stopPropagation();
           const from = e.clientX;
-          const start = column.width;
+          const start = drawnWidth(e.currentTarget.parentElement, column);
           const at = (x: number) => Math.max(column.def.min, start + x - from);
           const target = e.currentTarget;
           target.setPointerCapture(e.pointerId);
@@ -432,7 +429,7 @@ function TableRow(props: RowProps) {
       data-row-key={key}
       onClick={(e) => actions.onRowClick(e, key)}
       onDoubleClick={(e) => actions.onRowDoubleClick(e, row)}
-      className={cn("group/row absolute left-0 grid cursor-default border-b text-sm", selected ? "bg-row-selected" : "bg-background hover:bg-row-hover")}
+      className={cn("group/row absolute left-0 type-ui grid cursor-default border-b", selected ? "bg-row-selected" : "bg-background hover:bg-row-hover")}
       style={{ transform: `translateY(${top}px)`, height, gridTemplateColumns: template, width: "100%" }}
     >
       {columns.map((c) => (
@@ -440,15 +437,14 @@ function TableRow(props: RowProps) {
           key={c.def.id}
           role="gridcell"
           className={cn(
-            "flex min-w-0 items-center overflow-hidden px-2",
-            c.def.numeric && "justify-end font-mono text-xs tabular-nums",
+            "flex min-w-0 items-center overflow-hidden text-text-secondary",
+            c.def.id === "state" ? "pr-1 pl-4" : "px-2",
+            c.def.numeric && "justify-end tabular-nums",
             // Pinned cells cover what scrolls under them, in the row's own color.
             c.def.pinned && "bg-inherit",
             // Several rows selected: a bar at the left edge, on the on/off cell, which stays at
             // the left while the table scrolls sideways (and would cover a bar on the row).
             several && c.def.id === "state" && "shadow-[inset_3px_0_0_var(--primary)]",
-            // A style row: a rail under its family's chevron, as in Rows.
-            face && c.def.id === "name" && "relative before:absolute before:inset-y-0 before:left-5 before:w-px before:bg-border",
           )}
           style={pinStyle(c.def.id)}
         >
@@ -515,7 +511,7 @@ type CellProps = RowProps & { column: ColumnId; faces: Face[]; face: Face | unde
 function Cell({ column, row, faces, face, font, expandable, active, state, actions, id, previewText, previewSize, busy, locations, onActivate, expanded, onToggleExpanded }: CellProps) {
   const family = row.family;
   const tab = active ? 0 : -1;
-  const muted = "truncate text-xs text-muted-foreground";
+  const muted = "fade-truncate";
   const fact = { id, column, handle: actions.tips };
   switch (column) {
     case "state": {
@@ -523,6 +519,7 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
       return (
         <StateControl
           compact
+          switchFirst
           state={state}
           single={!!face || !!family.ungroupedFrom}
           label={`Activate ${face ? `${face.family} ${face.style}` : family.name}`}
@@ -536,8 +533,8 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
     }
     case "name":
       return (
-        // A style's name sits one step (the chevron and its gap) past its family's.
-        <span className={cn("flex min-w-0 items-center gap-1", face && "pl-14")}>
+        // A style's name lines up with its family's, past the chevron and its gap.
+        <span className={cn("flex min-w-0 items-center gap-1", face && "pl-7")}>
           {expandable ? (
             // An icon only: its name ("Expand", "Collapse") is its tooltip.
             <Tip handle={actions.tips} tip={expanded.has(family.id) ? "Collapse" : "Expand"}>
@@ -560,9 +557,9 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
             !face && <span className="size-6 shrink-0" aria-hidden />
           )}
           <CutShort tip={face ? face.style : family.name} handle={actions.tips}>
-            <span className={cn("truncate", face ? "font-medium" : "font-semibold")}>{face ? face.style : family.name}</span>
+            <span className={cn("fade-truncate text-text-body", !face && "type-ui-emphasis")}>{face ? face.style : family.name}</span>
           </CutShort>
-          {font.variable && face && <span className="shrink-0 text-xs text-muted-foreground">(Variable)</span>}
+          {font.variable && face && <span className="type-caption shrink-0 text-text-label">(Variable)</span>}
         </span>
       );
     case "preview":
@@ -570,7 +567,7 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
     case "styles":
       return face || family.ungroupedFrom ? null : <span>{family.faces.length}</span>;
     case "weights":
-      return <Fact {...fact} text={weightText(faces)} className="truncate font-mono text-xs" />;
+      return <Fact {...fact} text={weightText(faces)} className={cn(muted, "tabular-nums")} />;
     case "foundry": {
       const text = face ? (font.manufacturer ?? "") : foundryOf(family);
       return <Fact {...fact} text={text} className={muted} full={text} />;
@@ -582,32 +579,25 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
       // The same places, in the same order, as the Source sort goes by (familySources).
       const names = face ? sourcesOf([face], locations.sourceOf) : familySources(family, locations.sourceOf);
       return (
-        <span className="flex min-w-0 items-center gap-1.5">
-          <LocationDots copies={copies} locations={locations} max={2} srId={`${id}-places`} tipHandle={actions.tips} />
-          {/* Every place's name, when there's more than one or it's cut short. */}
-          <CutShort tip={names.join(", ")} more={names.length > 1} handle={actions.tips}>
-            <span className={muted}>
-              {names[0] ?? ""}
-              {names.length > 1 ? ` +${names.length - 1}` : ""}
-            </span>
-          </CutShort>
+        <span className="flex min-w-0">
+          <PlaceNames copies={copies} locations={locations} names={names} srId={`${id}-places`} tipHandle={actions.tips} />
         </span>
       );
     }
     case "added":
       return <Fact {...fact} text={addedDateText(face ? faceAddedAt(face) : addedAt(family.faces))} className={muted} />;
     case "tags":
-      return <TagChips faces={faces} index={actions.index} max={2} srId={`${id}-tags`} tipHandle={actions.tips} />;
+      return <TagChips plain faces={faces} index={actions.index} max={2} srId={`${id}-tags`} tipHandle={actions.tips} />;
     case "version": {
       const full = font.version ?? "";
-      return <Fact {...fact} text={shortVersion(full)} className={cn(muted, "font-mono")} full={full} />;
+      return <Fact {...fact} text={shortVersion(full)} className={cn(muted, "tabular-nums")} full={full} />;
     }
     case "designer": {
       const text = face ? (font.designer ?? "") : designerOf(family);
       return <Fact {...fact} text={text} className={muted} full={text} />;
     }
     case "file":
-      return <Fact {...fact} text={fileNameOf(font)} className={cn(muted, "font-mono")} full={font.path} />;
+      return <Fact {...fact} text={fileNameOf(font)} className={muted} full={font.path} />;
     case "size":
       return <Fact {...fact} text={formatBytes(fileSizeOf(faces))} />;
     case "glyphs":
@@ -619,7 +609,7 @@ function Cell({ column, row, faces, face, font, expandable, active, state, actio
 function PreviewCell({ font, own, family, typed, size, id }: { font: FontSummary; own: "family" | "full"; family: string; typed: string; size: number; id: string }) {
   const preview = usePreviewProfile(font);
   return (
-    <span className="flex w-full min-w-0 items-center gap-1.5">
+    <span className="flex w-full min-w-0 items-center gap-1.5 text-text-body">
       <span className="min-w-0 flex-1">
         <FacePreview font={font} preview={preview} typed={typed} own={own} size={size} family={family} />
       </span>

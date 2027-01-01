@@ -31,7 +31,7 @@ export interface ColumnDef {
   id: ColumnId;
   /** The header's text. */
   label: string;
-  /** What screen readers call it, when the header shows no text. */
+  /** What screen readers call it, when the header's text is too short to say. */
   srLabel?: string;
   /** Default and smallest width, px. */
   width: number;
@@ -46,22 +46,26 @@ export interface ColumnDef {
   numeric?: boolean;
 }
 
-/** The widest the on/off cell's content gets, px: one mark (or the spinner, which takes its
- *  place while a request runs; 14) and a gap (6) before the switch (44). */
-export const STATE_CONTENT_WIDTH = 14 + 6 + 44;
+/** The widest the on/off cell's content gets, px: the switch (44), a gap (6), then one mark (or
+ *  the spinner, which takes its place while a request runs; 14). */
+export const STATE_CONTENT_WIDTH = 44 + 6 + 14;
+/** The on/off cell's padding, px: pl-4 and pr-1 (FontTable.tsx). */
+export const STATE_PADDING = 16 + 4;
 
 export const COLUMNS: readonly ColumnDef[] = [
-  // At least the content and the cell's padding (px-2), so the switch is never cut off.
-  { id: "state", label: "", srLabel: "On or off", width: 80, min: STATE_CONTENT_WIDTH + 16, sort: "active", shown: true, pinned: true },
-  { id: "name", label: "Name", width: 240, min: 120, sort: "name", shown: true, pinned: true },
-  { id: "preview", label: "Preview", width: 280, min: 120, shown: true },
-  { id: "styles", label: "Styles", width: 72, min: 56, sort: "styles", shown: true, numeric: true },
-  { id: "weights", label: "Weights", width: 150, min: 80, sort: "weight", shown: true },
-  { id: "foundry", label: "Foundry", width: 160, min: 80, sort: "foundry", shown: true },
-  { id: "format", label: "Format", width: 130, min: 72, sort: "format", shown: true },
-  { id: "source", label: "Source", width: 170, min: 80, sort: "source", shown: true },
-  { id: "added", label: "Added", width: 112, min: 80, sort: "added", shown: true },
-  { id: "tags", label: "Tags", width: 200, min: 80, shown: true },
+  // The default widths add up to 1,040px: all of them show in a 1,280px window with its sidebar.
+  // In a wider one they share the rest (gridTemplate).
+  // On or off: at least the content and the cell's padding, so the switch is never cut off.
+  { id: "state", label: "On", srLabel: "On or off", width: STATE_CONTENT_WIDTH + STATE_PADDING, min: STATE_CONTENT_WIDTH + STATE_PADDING, sort: "active", shown: true, pinned: true },
+  { id: "name", label: "Name", width: 196, min: 120, sort: "name", shown: true, pinned: true },
+  { id: "preview", label: "Preview", width: 200, min: 120, shown: true },
+  { id: "styles", label: "Styles", width: 64, min: 56, sort: "styles", shown: true, numeric: true },
+  { id: "weights", label: "Weights", width: 120, min: 80, sort: "weight", shown: true },
+  { id: "foundry", label: "Foundry", width: 112, min: 80, sort: "foundry", shown: true },
+  { id: "format", label: "Format", width: 130, min: 72, sort: "format", shown: false },
+  { id: "source", label: "Source", width: 128, min: 80, sort: "source", shown: true },
+  { id: "added", label: "Added", width: 112, min: 80, sort: "added", shown: false },
+  { id: "tags", label: "Tags", width: 136, min: 80, shown: true },
   { id: "version", label: "Version", width: 96, min: 60, sort: "version", shown: false },
   { id: "designer", label: "Designer", width: 170, min: 80, sort: "designer", shown: false },
   { id: "file", label: "File", width: 220, min: 80, sort: "file", shown: false },
@@ -131,8 +135,13 @@ export function setWidth(saved: readonly TableColumnSetting[], id: ColumnId, wid
 /** The shown columns. */
 export const shownColumns = (columns: readonly Column[]) => columns.filter((c) => c.shown);
 
-/** CSS grid-template-columns for the shown columns. */
-export const gridTemplate = (columns: readonly Column[]) => shownColumns(columns).map((c) => `${c.width}px`).join(" ");
+/** CSS grid-template-columns for the shown columns. Where the table has room to spare, the
+ *  columns still at their default width share it; pinned ones (their offsets are fixed) and ones
+ *  you dragged keep theirs. */
+export const gridTemplate = (columns: readonly Column[]) =>
+  shownColumns(columns)
+    .map((c) => (c.def.pinned || c.width !== c.def.width ? `${c.width}px` : `minmax(${c.width}px, ${c.width}fr)`))
+    .join(" ");
 
 /** The table's full width, px. */
 export const totalWidth = (columns: readonly Column[]) => shownColumns(columns).reduce((w, c) => w + c.width, 0);
@@ -149,9 +158,9 @@ export function pinnedOffsets(columns: readonly Column[]): Map<ColumnId, number>
   return out;
 }
 
-/** The Preview column's text size: 18px at the default 32px preview size, following the
+/** The Preview column's text size: 20px at the default 32px preview size, following the
  *  preview bar's size within 12–32px. */
-export const tablePreviewSize = (size: number) => Math.min(32, Math.max(12, Math.round((size * 18) / 32)));
+export const tablePreviewSize = (size: number) => Math.min(32, Math.max(12, Math.round((size * 20) / 32)));
 
 /** Row height, px: 28 compact, 32 regular; with the Preview column, at least 40 and tall enough
  *  for its text (a list preview is 1.3 em). Fixed for a given size, so rows are never measured. */
@@ -162,4 +171,4 @@ export function tableRowHeight(density: TableDensity, previewShown: boolean, pre
 }
 
 /** The header row's height, px. */
-export const HEADER_HEIGHT = 30;
+export const HEADER_HEIGHT = 34;
