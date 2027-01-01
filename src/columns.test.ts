@@ -11,6 +11,7 @@ import {
   setWidth,
   shownColumns,
   STATE_CONTENT_WIDTH,
+  STATE_PADDING,
   tablePreviewSize,
   tableRowHeight,
   totalWidth,
@@ -21,15 +22,15 @@ const ids = (cols: { def: { id: string } }[]) => cols.map((c) => c.def.id);
 test("with nothing saved: the default columns, Preview on, the optional ones off", () => {
   const cols = resolveColumns([]);
   assert.deepEqual(ids(cols), COLUMNS.map((c) => c.id));
-  assert.deepEqual(ids(shownColumns(cols)), ["state", "name", "preview", "styles", "weights", "foundry", "format", "source", "added", "tags"]);
-  assert.ok(!shownColumns(cols).some((c) => ["version", "designer", "file", "size", "glyphs"].includes(c.def.id)));
+  assert.deepEqual(ids(shownColumns(cols)), ["state", "name", "preview", "styles", "weights", "foundry", "source", "tags"]);
+  assert.ok(totalWidth(cols) <= 1040, "they fit a 1,280px window beside its 240px sidebar");
+  assert.ok(!shownColumns(cols).some((c) => ["format", "added", "version", "designer", "file", "size", "glyphs"].includes(c.def.id)));
 });
 
 test("the on/off column always fits a mark (or the spinner) and the switch", () => {
   const state = COLUMNS.find((c) => c.id === "state")!;
-  assert.equal(STATE_CONTENT_WIDTH, 64, "14px mark, 6px gap, 44px switch");
-  // The cell's padding is 8px each side (px-2 in FontTable.tsx).
-  assert.ok(state.min >= STATE_CONTENT_WIDTH + 16, `min ${state.min}`);
+  assert.equal(STATE_CONTENT_WIDTH, 64, "44px switch, 6px gap, 14px mark");
+  assert.ok(state.min >= STATE_CONTENT_WIDTH + STATE_PADDING, `min ${state.min}`);
   assert.ok(state.width >= state.min);
   // A width saved before (52 was the old default) comes back wide enough.
   assert.equal(resolveColumns([{ id: "state", shown: true, width: 52 }])[0].width, state.min);
@@ -97,9 +98,15 @@ test("a saved order is kept, with new columns placed by their neighbors", () => 
 });
 
 test("grid template, total width and pinned offsets follow the shown columns", () => {
-  const cols = resolveColumns(setShown([], "preview", false));
+  const cols = resolveColumns(setWidth(setShown([], "preview", false), "foundry", 300));
   const shown = shownColumns(cols);
-  assert.equal(gridTemplate(cols), shown.map((c) => `${c.width}px`).join(" "));
+  const tracks = gridTemplate(cols).split(/ (?![^(]*\))/);
+  assert.equal(tracks.length, shown.length);
+  const track = (id: string) => tracks[shown.findIndex((c) => c.def.id === id)];
+  assert.equal(track("state"), `${cols[0].width}px`, "pinned: fixed");
+  assert.equal(track("name"), `${cols[1].width}px`, "pinned: fixed");
+  assert.equal(track("foundry"), "300px", "dragged: fixed");
+  assert.match(track("weights"), /^minmax\((\d+)px, \1fr\)$/, "at its default: shares spare room");
   assert.equal(totalWidth(cols), shown.reduce((w, c) => w + c.width, 0));
   const offsets = pinnedOffsets(cols);
   assert.deepEqual([...offsets.keys()], ["state", "name"]);
@@ -108,10 +115,10 @@ test("grid template, total width and pinned offsets follow the shown columns", (
 });
 
 test("the Preview column's size and row heights", () => {
-  assert.equal(tablePreviewSize(32), 18, "18px at the default size");
+  assert.equal(tablePreviewSize(32), 20, "20px at the default size");
   assert.equal(tablePreviewSize(10), 12);
   assert.equal(tablePreviewSize(128), 32);
-  assert.equal(tablePreviewSize(48), 27);
+  assert.equal(tablePreviewSize(48), 30);
   assert.equal(tableRowHeight("compact", false, 18), 28);
   assert.equal(tableRowHeight("regular", false, 18), 32);
   assert.equal(tableRowHeight("compact", true, 18), 40);

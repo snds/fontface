@@ -159,12 +159,12 @@ export async function launch({ serve }) {
       const r = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
       fs.writeFileSync(file, Buffer.from(r.data, "base64"));
     },
-    mouse: (type, x, y, button = "none", clickCount = 0) => call("Input.dispatchMouseEvent", { type, x, y, button, clickCount }),
-    async click(x, y, { button = "left", count = 1 } = {}) {
+    mouse: (type, x, y, button = "none", clickCount = 0, modifiers = 0) => call("Input.dispatchMouseEvent", { type, x, y, button, clickCount, modifiers }),
+    async click(x, y, { button = "left", count = 1, modifiers = 0 } = {}) {
       await page.mouse("mouseMoved", x, y);
       for (let n = 1; n <= count; n++) {
-        await page.mouse("mousePressed", x, y, button, n);
-        await page.mouse("mouseReleased", x, y, button, n);
+        await page.mouse("mousePressed", x, y, button, n, modifiers);
+        await page.mouse("mouseReleased", x, y, button, n, modifiers);
       }
     },
     /** A key press: `key` and `code` as KeyboardEvent has them, `keyCode` for Windows. Modifiers:

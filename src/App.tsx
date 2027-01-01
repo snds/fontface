@@ -67,7 +67,7 @@ import {
   type FontTarget,
   type MenuCommand,
 } from "@/fontActions";
-import { compareList } from "@/compare";
+import { compareList, COMPARE_SIZES } from "@/compare";
 import { copyText } from "@/lib/clipboard";
 import { byIdOnTop, focusBack as noteFocus } from "@/focusReturn";
 import { familySources } from "@/familyFacts";
@@ -221,8 +221,9 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [previewText, setPreviewText] = useState("");
   const [size, setSize] = useState(32);
-  const sizeRef = useRef(size);
-  sizeRef.current = size;
+  // Compare's own sizes, one for its lines and one for its paragraphs, kept for the session: the
+  // same preview bar and keys change them while Compare is open.
+  const [compareSizes, setCompareSizes] = useState(COMPARE_SIZES);
   /** Expanded families in the list, by Family.id. */
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [scans, setScans] = useState<Map<number, ScanProgress>>(new Map());
@@ -1215,17 +1216,18 @@ export default function App() {
   const choosePreview = useCallback((patch: Partial<PreviewOptions>) => updateSettings({ preview: patch }), [updateSettings]);
   // The preview bar over the bottom of every list view (PreviewBar.tsx): your own text, the size
   // and the styling.
-  const previewBar = (
+  const barWith = (barSize: number, onSize: (size: number) => void) => (
     <PreviewBar
       previewText={previewText}
       onPreviewText={setPreviewText}
-      size={size}
-      onSize={setSize}
+      size={barSize}
+      onSize={onSize}
       preview={previewOptions}
       onPreview={choosePreview}
       dark={dark}
     />
   );
+  const previewBar = barWith(size, setSize);
   // "On until logout" says "until you quit Fontface" when quitting turns those fonts off.
   const untilQuit = settings?.clearTemporaryOnQuit ?? false;
   // Switches turn fonts on the saved way; Option-click turns them on the other way.
@@ -1252,6 +1254,10 @@ export default function App() {
     updateSettings({ groupByName: on });
     announce(on ? "Families grouped by name" : "Families use the fonts' own names");
   };
+  /** The mode Compare is in, while it's the page on top. */
+  const comparing = onTop?.kind === "compare" ? onTop.mode : null;
+  const sizeRef = useRef(size);
+  sizeRef.current = comparing ? compareSizes[comparing] : size;
   /** Cmd+= and Cmd+- (and View › Bigger and Smaller Preview): the next size step. */
   const stepPreviewSize = useCallback(
     (step: 1 | -1) => {
@@ -1259,10 +1265,11 @@ export default function App() {
       // Already at the end: nothing changes, so nothing to say.
       if (to === sizeRef.current) return;
       sizeRef.current = to;
-      setSize(to);
+      if (comparing) setCompareSizes((s) => ({ ...s, [comparing]: to }));
+      else setSize(to);
       announce(`Preview size ${to} pixels`);
     },
-    [announce],
+    [announce, comparing],
   );
   // Cmd+1/2/3 pick the layout and Cmd+= / Cmd+- step the preview size (Ctrl on Windows), while
   // the list layer is showing (not under settings or a page). Like Cmd+F and Back, they wait
@@ -1274,6 +1281,7 @@ export default function App() {
   const googleView = view.kind === "service" && view.id === "google";
   const commands = viewCommands({
     covered: settingsOpen || pageOpen,
+    comparing: !settingsOpen && comparing !== null,
     service: googleView ? "google" : adobePage ? "adobe" : null,
     adobeFonts: (adobeCount ?? 0) > 0,
   });
@@ -1691,7 +1699,7 @@ export default function App() {
       layout: googleView ? "rows" : layout,
       groupStyles,
       sort,
-      size,
+      size: sizeRef.current,
       actions: fontActionStates(currentTarget(), actionContext),
     });
     const key = menuStateKey(state);
@@ -2021,11 +2029,14 @@ export default function App() {
                         )}
                       </CatalogPage>
                     ) : page.kind === "compare" ? (
+                      <PreviewStyleContext.Provider value={previewStyle}>
                       <ComparePage
                         page={page}
                         faceOf={faceOf}
                         placeName={pageUnder(i)}
                         previewText={previewText}
+                        size={compareSizes[page.mode]}
+                        bar={barWith(compareSizes[page.mode], (to) => setCompareSizes((s) => ({ ...s, [page.mode]: to })))}
                         onBack={nav.back}
                         onChange={(patch) => nav.update(page.id, patch)}
                         onOpen={(faceKey, returnTo) => {
@@ -2034,6 +2045,7 @@ export default function App() {
                         }}
                         announce={announce}
                       />
+                      </PreviewStyleContext.Provider>
                     ) : page.kind === "pair" ? (
                       <PairPage
                         page={page}

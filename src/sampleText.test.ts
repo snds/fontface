@@ -16,11 +16,11 @@ const noFigures = profile({ asciiMissing: "0123456789" });
 test("a font that has the letters shows the page's own words", () => {
   assert.equal(sampleFor("", COMPARE_TEXT.columns, profile({}), "Inter"), COMPARE_TEXT.columns);
   assert.equal(sampleFor("", PAIR_TEXT.heading, undefined, "Inter"), PAIR_TEXT.heading, "no profile yet: the words");
-  assert.equal(sampleFor("", COMPARE_TEXT.lines, profile({}), "Inter"), PANGRAM);
+  assert.equal(sampleFor("", COMPARE_TEXT.lines, profile({}), "Inter"), COMPARE_TEXT.lines);
 });
 
 test("caps only: the same words in capitals", () => {
-  assert.equal(sampleFor("", COMPARE_TEXT.lines, capsOnly, "Display"), PANGRAM.toUpperCase());
+  assert.equal(sampleFor("", COMPARE_TEXT.lines, capsOnly, "Display"), COMPARE_TEXT.lines.toUpperCase());
   assert.equal(sampleFor("", PAIR_TEXT.body, capsOnly, "Display"), PAIR_TEXT.body.toUpperCase());
 });
 

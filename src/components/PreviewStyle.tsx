@@ -4,9 +4,9 @@ import { DEFAULT_PREVIEW, featureSettings, previewFeatureValues, resolveColors, 
 
 /**
  * The preview bar's styling (PreviewBar.tsx), handed to every preview that should follow it: the
- * library layouts, the Google Fonts and Adobe Fonts views, and the font page (App provides it
- * around them). Previews elsewhere (the Purchases page, the font picker, Compare and Pair, which
- * have their own controls) get the plain default.
+ * library layouts, the Google Fonts and Adobe Fonts views, the font page and Compare (App provides
+ * it around them). Previews elsewhere (the Purchases page, the font picker, and Pair, which has its
+ * own controls) get the plain default.
  */
 export interface PreviewStyle {
   options: PreviewOptions;
