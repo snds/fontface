@@ -81,6 +81,7 @@ interface FamilySpec {
   styles: Style[];
   installed?: boolean;
   monospace?: boolean;
+  variable?: boolean;
   /** Days before NOW it came into the library. */
   addedDaysAgo: number;
   /** Which styles are on (by index); all of them when left out. Installed fonts are always on. */
@@ -373,6 +374,23 @@ if (BOUGHT) {
   }
 }
 
+// A variable family (?variable=1), for the font page's Axes tab.
+if (query.has("variable")) {
+  const geist = (slant: string) => `dep:@fontsource-variable/geist/files/geist-latin-wght-${slant}.woff2`;
+  FAMILIES.push({
+    family: "Geist",
+    folderId: 3,
+    dir: CLIENT,
+    ext: "ttf",
+    variable: true,
+    addedDaysAgo: 40,
+    styles: [
+      ["Regular", "Geist-Regular", 400, false, geist("normal")],
+      ["Italic", "Geist-Italic", 400, true, geist("italic")],
+    ],
+  });
+}
+
 /** What every row draws: the family's name. Ascent and descent as most text faces have them. */
 const PREVIEW: PreviewInfo = { kind: "name", ascent: 0.95, descent: 0.25 };
 
@@ -399,7 +417,7 @@ for (const spec of FAMILIES) {
       width: /Condensed/.test(subfamily) ? 3 : 5,
       italic,
       monospace: !!spec.monospace,
-      variable: false,
+      variable: !!spec.variable,
       format: spec.ext === "otf" ? "OpenType CFF" : spec.ext === "ttc" ? "TrueType Collection" : "TrueType",
       activated: on,
       installed: !!spec.installed,
@@ -598,7 +616,13 @@ function detail(id: number): FontDetail | null {
     copyright: plexFont ? "Copyright © 2017 IBM Corp. All rights reserved." : null,
     license: plexFont ? "This Font Software is licensed under the SIL Open Font License, Version 1.1." : null,
     licenseUrl: plexFont ? "https://openfontlicense.org" : null,
-    axes: [],
+    axes: f.variable
+      ? [
+          { tag: "wght", name: "Weight", min: 100, max: 900, default: 400, hidden: false },
+          { tag: "opsz", name: "Optical size", min: 9, max: 144, default: 14, hidden: false },
+          { tag: "GRAD", name: "Grade", min: 0, max: 100, default: 0, hidden: true },
+        ]
+      : [],
   };
 }
 
@@ -625,7 +649,9 @@ function facts(id: number): FactsAnswer {
         { tag: "latn", languages: ["ROM", "TRK"] },
       ],
       appleFeatures: false,
-      instances: [],
+      instances: f?.variable
+        ? [["Thin", 100], ["Light", 300], ["Regular", 400], ["SemiBold", 600], ["Bold", 700], ["Black", 900]].map(([name, wght]) => ({ name: String(name), values: [["wght", Number(wght)]] as [string, number][] }))
+        : [],
       embedding: { kind: "installable", noSubsetting: false, bitmapOnly: false },
       generic: f?.monospace ? "monospace" : null,
       trademark: plexFont ? "IBM Plex is a trademark of IBM Corp." : null,

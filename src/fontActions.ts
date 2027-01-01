@@ -377,18 +377,18 @@ export function commandName(c: MenuCommand): string {
  *  or Adobe Fonts' list). `covered` is true while Settings or a page is over it. */
 export interface ViewShowing {
   covered: boolean;
-  /** The page over it is Compare, which has the preview bar (and no settings over that). */
-  comparing?: boolean;
+  /** The page over it has the preview bar (Compare, and a font page's OpenType and Axes tabs), and no settings are over that. */
+  sizedPage?: boolean;
   service: "google" | "adobe" | null;
   /** Adobe Fonts has fonts to preview (so its preview bar shows). */
   adobeFonts?: boolean;
 }
 
 /** Which of the View commands work now. The preview size works wherever the preview bar's size
- *  applies: the library list, Google Fonts, Adobe Fonts (once it has fonts) and Compare. Layouts, grouping
+ *  applies: the library list, Google Fonts, Adobe Fonts (once it has fonts), Compare, and a font page's OpenType and Axes tabs. Layouts, grouping
  *  and sort only work in the library list: the services keep one layout and their own order. */
 export function viewCommands(v: ViewShowing): { size: boolean; arrange: boolean } {
-  if (v.comparing) return { size: true, arrange: false };
+  if (v.sizedPage) return { size: true, arrange: false };
   if (v.covered) return { size: false, arrange: false };
   if (v.service === "adobe") return { size: !!v.adobeFonts, arrange: false };
   return { size: true, arrange: v.service === null };

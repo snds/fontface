@@ -6,7 +6,8 @@ import { Button } from "@unicron/ui/button";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { dayWords, downloadSource, fileName, findFacts, findName, message } from "@/purchaseWords";
-import { ListCard, type PurchaseActions } from "./parts";
+import { ListCard } from "../ListCard";
+import { type PurchaseActions } from "./parts";
 import { StoreSelect } from "./StoreSelect";
 
 /** Whether there's anything to review above the purchases in your library. */

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { CharacterBlock } from "./api.ts";
 import { currentInstance, instanceValues, type AxisInfo, type Instance } from "./axisField.ts";
-import { embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, unreadWords, webAddress } from "./fontInfo.ts";
+import { embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, unreadWords, webAddress, widthWords } from "./fontInfo.ts";
 
 test("embedding permissions in plain words, with their limits", () => {
   assert.equal(embeddingWords({ kind: "installable", noSubsetting: false, bitmapOnly: false }).title, "Installable");
@@ -90,4 +90,10 @@ test("the picker shows the named style the axes are at, if any", () => {
   assert.equal(currentInstance(STYLES, AXES, instanceValues(STYLES[2], AXES)), 2);
   assert.equal(currentInstance(STYLES, AXES, { wght: 650 }), -1, "between styles: none");
   assert.equal(currentInstance([], AXES, {}), -1);
+});
+
+test("a width reads in words", () => {
+  assert.equal(widthWords(5), "Normal");
+  assert.equal(widthWords(3), "Condensed");
+  assert.equal(widthWords(12), "12");
 });

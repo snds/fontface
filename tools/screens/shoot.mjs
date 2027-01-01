@@ -235,11 +235,11 @@ const LIBRARY_READY = `document.querySelector("aside") && document.querySelector
 const FAMILY = "IBM Plex Sans";
 /** The families Compare and Pair show: their files are in node_modules too. */
 const TOGETHER = ["IBM Plex Mono", "IBM Plex Sans"];
-const familyRow = `[role=option][aria-label^="${FAMILY},"]`;
 
-/** Scrolls the list until FAMILY's row is in the middle (the list only draws the rows near what
+/** Scrolls the list until the family's row is in the middle (the list only draws the rows near what
  *  shows), then returns where its name is. */
-async function familyName(page) {
+async function familyName(page, family = FAMILY) {
+  const familyRow = `[role=option][aria-label^="${family},"]`;
   await page.eval(`(async () => {
     const list = document.querySelector('[role=listbox][aria-label="Fonts"]');
     for (let i = 0; i < 50 && list && !document.querySelector('${familyRow}'); i++) {
@@ -248,9 +248,9 @@ async function familyName(page) {
     }
     document.querySelector('${familyRow}')?.scrollIntoView({ block: "center" });
   })()`);
-  await waitFor(page, `document.querySelector('${familyRow}')`, `the ${FAMILY} row`);
+  await waitFor(page, `document.querySelector('${familyRow}')`, `the ${family} row`);
   await settle(page);
-  return find(page, `${familyRow} span`, FAMILY, { exact: true });
+  return find(page, `${familyRow} span`, family, { exact: true });
 }
 
 async function openRowMenu(page) {
@@ -259,10 +259,15 @@ async function openRowMenu(page) {
   await waitFor(page, `document.querySelector("[role=menu]")`, "the font menu");
 }
 
-async function openFontPage(page) {
-  const name = await familyName(page);
+/** A family's page, on one of its tabs. */
+async function openFontPage(page, tabName, family = FAMILY) {
+  const name = await familyName(page, family);
   await page.click(name.x, name.y, { count: 2 });
-  await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
+  await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(family)})`, "the font page");
+  if (!tabName) return;
+  const tab = await find(page, "[role=tab]", tabName);
+  await page.click(tab.x, tab.y);
+  await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
 }
 
 /** Selects families that have files of their own, and opens Compare or Pair from their menu. */
@@ -295,7 +300,7 @@ async function openPlace(page, label) {
 }
 
 /** Each screen: its name, the library layout it starts from, and what opens it.
- *  `purchases`: "some" adds a few purchases (made-up fonts) to the library. */
+ *  `query`: more fonts for it to show (mock.ts): "purchases=some", or "variable=1". */
 const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
@@ -305,12 +310,13 @@ const SCREENS = [
     name: "characters",
     layout: "rows",
     async open(page) {
-      await openFontPage(page);
-      const tab = await find(page, "[role=tab]", "Characters");
-      await page.click(tab.x, tab.y);
+      await openFontPage(page, "Characters");
       await waitFor(page, `document.querySelector("button[data-cell]")`, "the characters");
     },
   },
+  { name: "opentype", layout: "rows", open: (page) => openFontPage(page, "OpenType") },
+  { name: "axes", layout: "rows", query: "variable=1", open: (page) => openFontPage(page, "Axes", "Geist") },
+  { name: "info", layout: "rows", open: (page) => openFontPage(page, "Info") },
   { name: "compare-lines", layout: "rows", open: (page) => openTogether(page, TOGETHER, "Compare") },
   {
     name: "compare-columns",
@@ -334,13 +340,13 @@ const SCREENS = [
     },
   },
   { name: "adobe-fonts", layout: "rows", open: (page) => openPlace(page, "Adobe Fonts") },
-  { name: "purchases", layout: "rows", purchases: "some", open: (page) => openPlace(page, "Purchases") },
+  { name: "purchases", layout: "rows", query: "purchases=some", open: (page) => openPlace(page, "Purchases") },
   { name: "purchases-empty", layout: "rows", open: (page) => openPlace(page, "Purchases") },
   { name: "settings", layout: "rows", open: openSettings },
   {
     name: "settings-purchases",
     layout: "rows",
-    purchases: "some",
+    query: "purchases=some",
     async open(page) {
       await openSettings(page);
       const section = await find(page, "nav[aria-label=Settings] button", "Purchases");
@@ -474,7 +480,7 @@ try {
       });
       // Off the window, so nothing starts out hovered.
       await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
-      await page.goto(`${ORIGIN}/?translucency=${translucency}&layout=${screen.layout}&purchases=${screen.purchases ?? "none"}`);
+      await page.goto(`${ORIGIN}/?translucency=${translucency}&layout=${screen.layout}&${screen.query ?? ""}`);
       await waitFor(page, LIBRARY_READY, "the library");
       await settle(page);
       if (screen.open) {

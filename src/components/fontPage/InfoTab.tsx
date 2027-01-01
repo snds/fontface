@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { toast } from "@unicron/ui/sonner";
 import type { FontDetail, PreviewInfo } from "@/api";
 import { faceAddedAt } from "@/familyFacts";
-import { EMBEDDING_NOTE, embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, unreadWords, webAddress } from "@/fontInfo";
+import { EMBEDDING_NOTE, embeddingWords, languageList, lastTurnedOnText, scriptsOfBlocks, webAddress, widthWords } from "@/fontInfo";
 import { copyWords, stateDetails, stateWords, summarize } from "@/fontState";
 import { WEIGHT_NAMES, type Face } from "@/library";
 import { Button } from "@unicron/ui/button";
@@ -18,7 +18,9 @@ import type { Locations } from "@/tags/locations";
 import { keepSeparate, resetChoices, useFamilyChoices, useOpenFamilyGroups } from "@/families/store";
 import { nameRef, runChange } from "@/families/feedback";
 import { reasonText, squash } from "@/familyGroups";
-import { factsOf, formatBytes, SectionTitle, type FactsState } from "./parts";
+import { copyText } from "@/lib/clipboard";
+import { ListCard } from "@/components/ListCard";
+import { factsOf, FactsMessage, formatBytes, type FactsState } from "./parts";
 
 export const REVEAL_LABEL = IS_MAC ? "Show in Finder" : "Show in Explorer";
 
@@ -42,30 +44,66 @@ const fileDate = (seconds: number) =>
 /** How many languages show before "Show all". */
 const FIRST_LANGUAGES = 24;
 
-/**
- * A web address from the font: the address as text (select it and copy it like any other row),
- * with an icon button beside it that opens it in the browser, over https (its tooltip is its
- * name; for screen readers, the name also says the address). Just the text if it isn't a web
- * address.
- */
+/** A web address from the font: a link that opens in the browser, over https. Just the text if it
+ *  isn't a web address. */
 function WebLink({ raw }: { raw: string }) {
   const { text, href } = webAddress(raw);
   if (!href) return <>{text}</>;
   return (
-    <span className="inline-flex max-w-full items-start gap-1">
-      <span className="min-w-0 break-all">{text}</span>
-      <Tip tip="Open in browser">
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          className="-my-0.5 text-muted-foreground"
-          aria-label={`Open in browser: ${href}`}
-          onClick={() => openUrl(href).catch((e) => toast.error("Couldn't open that address", { description: String(e) }))}
-        >
-          <Icon name="launch" size={14} />
-        </Button>
-      </Tip>
-    </span>
+    <a
+      href={href}
+      className="break-all text-primary-text underline decoration-1 underline-offset-3"
+      onClick={(e) => {
+        e.preventDefault();
+        openUrl(href).catch((err) => toast.error("Couldn't open that address", { description: String(err) }));
+      }}
+    >
+      {text.replace(/^(https?:\/\/)?(www\.)?/i, "").replace(/\/$/, "")}
+    </a>
+  );
+}
+
+/** A name and what the font says for it, with a button to copy it (`copy`: what it's called). */
+function Row({ label, value, mono, full, copy, children }: { label: string; value: React.ReactNode; mono?: boolean; full?: boolean; copy?: string; children?: React.ReactNode }) {
+  if (!value) return null;
+  return (
+    <div className="type-ui flex items-start gap-3 px-4 py-2">
+      <dt className="w-28 shrink-0 text-text-label">{label}</dt>
+      {/* Long text scrolls in its row, unless it's `full`. */}
+      <dd className={cn("selectable min-w-0 flex-1 break-words", !full && "max-h-40 overflow-y-auto", mono && "font-mono text-xs leading-5")}>{value}</dd>
+      {children}
+      {copy && typeof value === "string" && (
+        <Tip tip={`Copy ${copy}`}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="-my-1 -mr-2"
+            aria-label={`Copy ${copy}`}
+            onClick={() => void copyText(value).then((ok) => (ok ? toast.success(`Copied the ${copy}`, { description: value }) : toast.error(`Couldn't copy the ${copy}`)))}
+          >
+            <Icon name="copy" size={16} />
+          </Button>
+        </Tip>
+      )}
+    </div>
+  );
+}
+
+/** A card of rows (nothing when every row is empty). */
+function Facts({ title, action, rows, children }: { title: string; action?: React.ReactNode; rows: React.ComponentProps<typeof Row>[]; children?: React.ReactNode }) {
+  const shown = rows.filter((r) => r.value);
+  if (!shown.length && !children) return null;
+  return (
+    <ListCard title={title} action={action}>
+      {children}
+      {shown.length > 0 && (
+        <dl className="divide-y">
+          {shown.map((r) => (
+            <Row key={r.label} {...r} />
+          ))}
+        </dl>
+      )}
+    </ListCard>
   );
 }
 
@@ -92,7 +130,10 @@ function Languages({ codes }: { codes: string[] }) {
   );
 }
 
-/** The chosen style's names, numbers and files. */
+/**
+ * The chosen style's facts, in cards: what its license allows first, then its design, names,
+ * coverage and file. Two columns where there's room.
+ */
 export function InfoTab({ face, detail, characters, profile, locations, onReveal, facts, retry }: Props) {
   const font = face.primary;
   // The label is there only when a row of this face draws a sample of characters.
@@ -108,121 +149,138 @@ export function InfoTab({ face, detail, characters, profile, locations, onReveal
   const embedding = read?.embedding ? embeddingWords(read.embedding) : null;
   const scripts = characters.status === "ready" ? scriptsOfBlocks(characters.data.blocks).map((x) => x.name).join(", ") : null;
   const added = faceAddedAt(face);
-  // The file couldn't be read (online-only, say): one row says so, in place of what it holds.
-  const unread = answer?.unread ? unreadWords(answer.unread, answer.message) : null;
-  // [label, value, monospace?, full? (never in a scroll box of its own)]
-  const rows: [string, React.ReactNode, boolean?, boolean?][] = [
-    ["On or off", status],
-    // The font's own names, when it's listed under another family or style.
-    ["Its family name", face.family !== font.family ? font.family : null],
-    ["Its style name", face.style !== font.subfamily ? font.subfamily : null],
-    // Name ID 1, when the font's own family name is its name ID 16: what apps that list four
-    // styles per family show ("Avenir Next Medium" for Avenir Next's Medium).
-    ["Name in older apps", font.legacyFamily],
-    ["Full name", font.fullName],
-    ["PostScript", font.postscriptName, true],
-    ["Version", detail?.version],
-    ["Format", font.format],
-    ["Weight", `${weight}${WEIGHT_NAMES[weight] ? ` · ${WEIGHT_NAMES[weight]}` : ""}`],
-    ["Width", String(detail?.width ?? font.width)],
-    ["Italic", font.italic ? "Yes" : "No"],
-    ["Glyphs", detail?.glyphCount.toLocaleString()],
-    ["Character set", characterSet],
-    ["Monospaced", font.monospace ? "Yes" : "No"],
-    ["Designer", detail?.designer],
-    ["Designer website", read?.designerUrl && <WebLink raw={read.designerUrl} />],
-    ["Foundry", detail?.manufacturer],
-    ["Foundry website", read?.vendorUrl && <WebLink raw={read.vendorUrl} />],
-    ["Description", read?.description],
-    ["Its sample text", read?.sampleText],
-    [
-      "Embedding",
-      embedding && (
-        <span className="flex flex-col gap-0.5">
-          <span>
-            <span className="font-medium">{embedding.title}.</span> {embedding.text}
-          </span>
-          {embedding.extra.map((x) => (
-            <span key={x}>{x}</span>
-          ))}
-          <span className="text-xs text-muted-foreground">{EMBEDDING_NOTE}</span>
-        </span>
-      ),
-    ],
-    // In full: Show all shows every name on the page, not in a box that only scrolls by mouse.
-    ["Languages", read?.languages && <Languages codes={read.languages} />, false, true],
-    ["Scripts", scripts],
-    [
-      "More details",
-      unread && (
-        <span className="flex items-start gap-1.5">
-          <Icon name={answer?.unread === "cloud" ? "cloud--download" : "information"} size={16} className="mt-0.5 text-muted-foreground" />
-          <span>
-            <span className="font-medium">{unread.title}.</span> {unread.text}{" "}
-            <Button variant="link" size="sm" className="h-auto p-0" onClick={retry}>
-              Check again
-            </Button>
-          </span>
-        </span>
-      ),
-    ],
-    ["Added to library", added ? fileDate(added) : null],
-    ["Last turned on", answer ? lastTurnedOnText(answer.lastTurnedOn, state.lock !== null) : null],
-    ["File size", formatBytes(font.fileSize)],
-    // When the file was last changed.
-    ["File date", fileDate(font.mtime)],
-    ["Copyright", detail?.copyright],
-    ["Trademark", read?.trademark],
-    ["License", detail?.license],
-    ["License URL", detail?.licenseUrl && <WebLink raw={detail.licenseUrl} />, true],
-  ];
+  const license = detail?.license || detail?.licenseUrl;
+  const several = face.copies.length > 1;
+  const reveal = (id: number, path?: string) =>
+    path ? (
+      <Tip tip={REVEAL_LABEL}>
+        <Button variant="ghost" size="icon-sm" className="-my-1 -mr-2" aria-label={`${REVEAL_LABEL}: ${path}`} onClick={() => onReveal(id)}>
+          <Icon name="folder--open" size={16} />
+        </Button>
+      </Tip>
+    ) : (
+      <Button variant="ghost" size="sm" onClick={() => onReveal(id)}>
+        <Icon name="folder--open" size={16} />
+        {REVEAL_LABEL}
+      </Button>
+    );
   return (
-    <div className="flex max-w-3xl flex-col gap-8 px-6 pt-5 pb-12">
+    <div className="mx-auto flex max-w-[1040px] flex-col gap-5.5 p-6">
       <FamilyGroupNote face={face} />
-      <section aria-label="Details">
-        <SectionTitle>Details</SectionTitle>
-        <dl className="flex flex-col gap-1.5 text-sm">
-          {rows
-            .filter(([, v]) => v)
-            .map(([k, v, mono, full]) => (
-              <div key={k} className="grid grid-cols-[120px_1fr] gap-3">
-                <dt className="text-muted-foreground">{k}</dt>
-                <dd className={cn("selectable break-words", !full && "max-h-40 overflow-y-auto", mono && "font-mono text-xs leading-5")}>{v}</dd>
-              </div>
-            ))}
-        </dl>
-      </section>
-
-      <section aria-label={face.copies.length > 1 ? "Copies" : "Location"}>
-        <SectionTitle>{face.copies.length > 1 ? `${face.copies.length} copies of this font` : "Location"}</SectionTitle>
-        <ul className="flex flex-col gap-3">
-          {face.copies.map((c) => (
-            <li key={c.id} className="flex items-start gap-3">
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div className="flex items-center gap-1.5 text-xs">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: colorVar(locations.colorOfCopy(c)) }} aria-hidden />
-                  <span className="truncate">{locations.describeCopy(c)}</span>
-                  {face.copies.length > 1 && (
-                    <span className={cn("flex shrink-0 items-center gap-1", c.osActive ? "text-primary-text" : "text-muted-foreground")}>
-                      <Icon name={c.osActive ? "checkmark--filled" : "radio-button"} size={14} />
-                      {copyWords(c, wording)}
-                    </span>
-                  )}
+      {/* Why the file's own details aren't here, when they can't be read (online-only, say). */}
+      {facts.status !== "loading" && <FactsMessage state={facts} retry={retry} />}
+      <div className="grid items-start gap-x-6 gap-y-5.5 @min-[720px]/fontpage:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5.5">
+          {(embedding || license) && (
+            <ListCard title="License">
+              {embedding && (
+                <div className="selectable flex flex-col gap-0.5 px-4 py-3">
+                  <p className="type-ui-emphasis">{embedding.title}</p>
+                  {[embedding.text, ...embedding.extra].map((x) => (
+                    <p key={x} className="type-caption text-text-label">
+                      {x}
+                    </p>
+                  ))}
                 </div>
-                <div className="selectable font-mono text-[11px] break-all text-muted-foreground">
-                  {c.path}
-                  {c.faceIndex > 0 ? ` (face ${c.faceIndex})` : ""}
+              )}
+              {license && (
+                <dl className="divide-y">
+                  <Row label="License" value={detail?.license} />
+                  <Row label="License page" value={detail?.licenseUrl && <WebLink raw={detail.licenseUrl} />} />
+                </dl>
+              )}
+              <p className="type-caption px-4 py-2.5 text-text-label">{EMBEDDING_NOTE}</p>
+            </ListCard>
+          )}
+          <Facts
+            title="Design"
+            rows={[
+              { label: "Designer", value: detail?.designer },
+              { label: "Designer website", value: read?.designerUrl && <WebLink raw={read.designerUrl} /> },
+              { label: "Foundry", value: detail?.manufacturer },
+              { label: read?.designerUrl ? "Foundry website" : "Website", value: read?.vendorUrl && <WebLink raw={read.vendorUrl} /> },
+              { label: "Description", value: read?.description },
+              { label: "Weight", value: `${weight}${WEIGHT_NAMES[weight] ? ` · ${WEIGHT_NAMES[weight]}` : ""}` },
+              { label: "Width", value: widthWords(detail?.width ?? font.width) },
+              { label: "Italic", value: font.italic && "Yes" },
+              { label: "Monospaced", value: font.monospace && "Yes" },
+              { label: "Copyright", value: detail?.copyright },
+              { label: "Trademark", value: read?.trademark },
+            ]}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5.5">
+          <Facts
+            title="Names"
+            rows={[
+              { label: "Full name", value: font.fullName, copy: "full name" },
+              { label: "PostScript", value: font.postscriptName, mono: true, copy: "PostScript name" },
+              // The font's own names, when it's listed under another family or style.
+              { label: "Its own family", value: face.family !== font.family && font.family },
+              { label: "Its own style", value: face.style !== font.subfamily && font.subfamily },
+              // Name ID 1, when the font's own family name is its name ID 16: what apps that list four
+              // styles per family show ("Avenir Next Medium" for Avenir Next's Medium).
+              { label: "In older apps", value: font.legacyFamily },
+            ]}
+          />
+          <Facts
+            title="Coverage"
+            rows={[
+              { label: "Characters", value: detail && `${detail.glyphCount.toLocaleString()} glyphs` },
+              { label: "Character set", value: characterSet },
+              { label: "Scripts", value: scripts },
+              // In full: Show all shows every name on the page, not in a box that only scrolls by mouse.
+              { label: "Languages", value: read?.languages && <Languages codes={read.languages} />, full: true },
+              { label: "Sample text", value: read?.sampleText },
+            ]}
+          />
+          <Facts
+            title="File"
+            action={!several && reveal(font.id)}
+            rows={[
+              { label: "On or off", value: status },
+              { label: "Format", value: font.format },
+              { label: "Version", value: detail?.version?.replace(/^version\s+/i, "") },
+              { label: "Size", value: formatBytes(font.fileSize) },
+              { label: "Added", value: added ? fileDate(added) : null },
+              { label: "Last turned on", value: answer ? lastTurnedOnText(answer.lastTurnedOn, state.lock !== null) : null },
+              // When the file was last changed.
+              { label: "File changed", value: fileDate(font.mtime) },
+              ...(several ? [] : [{ label: "Location", value: <CopyPlace copy={font} locations={locations} />, full: true }]),
+            ]}
+          />
+          {several && (
+            <ListCard title={`${face.copies.length} copies of this font`}>
+              {face.copies.map((c) => (
+                <div key={c.id} className="type-ui flex items-start gap-3 px-4 py-2">
+                  <div className="min-w-0 flex-1">
+                    <CopyPlace copy={c} locations={locations} state={copyWords(c, wording)} />
+                  </div>
+                  {reveal(c.id, c.path)}
                 </div>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => onReveal(c.id)} aria-label={face.copies.length > 1 ? `${REVEAL_LABEL}: ${c.path}` : undefined}>
-                <Icon name="folder--open" size={16} />
-                {REVEAL_LABEL}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      </section>
+              ))}
+            </ListCard>
+          )}
+        </div>
+      </div>
     </div>
+  );
+}
+
+/** Where a copy of the font is: its place in the library (and whether that copy is on), then its path. */
+function CopyPlace({ copy, locations, state }: { copy: Face["primary"]; locations: Locations; state?: string }) {
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span className="flex items-center gap-1.5">
+        <span className="size-2 shrink-0 rounded-full" style={{ background: colorVar(locations.colorOfCopy(copy)) }} aria-hidden />
+        <span className="truncate">{locations.describeCopy(copy)}</span>
+        {state && <span className={cn("type-caption shrink-0", copy.osActive ? "text-primary-text" : "text-text-label")}>{state}</span>}
+      </span>
+      <span className="selectable font-mono text-[11px] break-all text-text-label">
+        {copy.path}
+        {copy.faceIndex > 0 ? ` (face ${copy.faceIndex})` : ""}
+      </span>
+    </span>
   );
 }
 
@@ -280,7 +338,7 @@ function FamilyGroupNote({ face }: { face: Face }) {
     };
   }
   return (
-    <section aria-label="Family group" className="flex flex-col gap-2 rounded-lg border px-3 py-2.5 text-sm">
+    <section aria-label="Family group" className="type-ui flex flex-col gap-2 rounded-xl bg-surface-sunken px-3.5 py-2.5 text-text-secondary">
       {text && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Icon name="flow" size={16} className="text-muted-foreground" />

@@ -48,6 +48,11 @@ export function webAddress(raw: string): { text: string; href: string | null } {
   }
 }
 
+const WIDTH_WORDS = ["Ultra-condensed", "Extra-condensed", "Condensed", "Semi-condensed", "Normal", "Semi-expanded", "Expanded", "Extra-expanded", "Ultra-expanded"];
+
+/** A font's width, from 1 to 9, in words (the number if it's outside that). */
+export const widthWords = (width: number) => WIDTH_WORDS[width - 1] ?? String(width);
+
 /** Language codes as names, each once, in order ("en", "fr" → "English", "French"). Codes
  *  without an English name are left out. */
 export function languageList(codes: readonly string[]): string[] {

@@ -20,6 +20,7 @@ import { variationAt } from "@/axisField";
 import type { CssStyle } from "@/cssExport";
 import { featureSlack, pageFeatureValues, setToggle, type Toggles } from "@/openType";
 import { featureSettings } from "@/previewStyle";
+import { MAX_SIZE } from "@/previewSize";
 import { shortcutAria } from "@/tips";
 import { usePreviewStyle } from "@/components/PreviewStyle";
 import { AxesTab } from "./AxesTab";
@@ -46,6 +47,17 @@ function ScrollPanel({ value, children }: { value: FontPageTab; children: React.
   );
 }
 
+/** The tabs with a big sample, and so the preview bar: each one's first size in px. */
+export const FONT_PAGE_SIZES = { opentype: 48, axes: MAX_SIZE };
+export type SizedTab = keyof typeof FONT_PAGE_SIZES;
+
+/** The tab showing, if it's one of those (Axes shows only for a variable style). */
+export function sizedTab(family: Family | undefined, { tab, styleKey }: FontPageEntry): SizedTab | null {
+  if (!family) return null;
+  if (tab === "opentype") return tab;
+  return tab === "axes" && family.faces.find((f) => f.key === styleKey)?.primary.variable ? tab : null;
+}
+
 interface Props {
   page: FontPageEntry;
   /** The whole family (filters don't apply here), or undefined once it has left the library. */
@@ -53,6 +65,9 @@ interface Props {
   /** What Back returns to, in words ("All Fonts", a folder, a tag). */
   placeName: string;
   previewText: string;
+  /** The OpenType and Axes tabs' sample sizes, and the preview bar that changes each. */
+  sizes: Record<SizedTab, number>;
+  barFor: (tab: SizedTab) => React.ReactNode;
   /** Files with an on/off request in progress. */
   busy: Set<string>;
   locations: Locations;
@@ -71,8 +86,8 @@ interface Props {
 /**
  * A family's page, opened over the library list (double-click or Return on a row). It always
  * shows the whole family. The chosen style and tab live in the page's stack entry (nav.ts);
- * axis values, the OpenType switches, the text's language, the test text and the character
- * search live here, and stay while the page is open.
+ * axis values, the OpenType switches, the text's language and the character search live here,
+ * and stay while the page is open.
  */
 export function FontPage(props: Props) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -119,7 +134,7 @@ const TAB_LABELS: Record<FontPageTab, string> = { specimen: "Specimen", characte
 /** Cmd+I (Show Info) opens Info: on its tab's aria-keyshortcuts. */
 const INFO_SHORTCUT = "Mod+I";
 
-function FamilyPage({ page, family, placeName, previewText, busy, locations, onBack, onChange, onActivate, onReveal, revealLabel, onAnnounce, tagsAsk, headingRef }: Props & { family: Family; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+function FamilyPage({ page, family, placeName, previewText, sizes, barFor, busy, locations, onBack, onChange, onActivate, onReveal, revealLabel, onAnnounce, tagsAsk, headingRef }: Props & { family: Family; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
   const face: Face =
     family.faces.find((f) => f.key === page.styleKey) ?? family.faces.find((f) => f.key === page.faceKey) ?? family.representative;
   const font = face.primary;
@@ -158,8 +173,6 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
   const look = usePreviewStyle();
   const [toggles, setToggles] = useState<Toggles>({});
   const [lang, setLang] = useState<string | undefined>();
-  const [testText, setTestText] = useState<string | null>(null);
-  const [testSize, setTestSize] = useState(40);
   const featureValues = pageFeatureValues(look.features, toggles);
   const features = featureSettings(featureValues);
   const slack = featureSlack(featureValues);
@@ -209,7 +222,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
           tagsAsk={tagsAsk}
         />
         <div className="@container/fontpage flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-w-0 flex-1 flex-col">
         <ScrollPanel value="specimen">
           <SpecimenTab
             family={family}
@@ -236,10 +249,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             facts={facts.state}
             retry={facts.retry}
             previewText={previewText}
-            testText={testText}
-            onTestText={setTestText}
-            testSize={testSize}
-            onTestSize={setTestSize}
+            size={sizes.opentype}
             toggles={toggles}
             values={featureValues}
             onToggle={(tag, on, defaultOn) => setToggles((t) => setToggle(t, tag, on, defaultOn, look.features))}
@@ -256,6 +266,13 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
         {font.variable && (
           <ScrollPanel value="axes">
             <AxesTab
+              font={font}
+              profile={profile}
+              previewText={previewText}
+              size={sizes.axes}
+              variation={variation}
+              features={features}
+              lang={lang}
               axes={detail ? detail.axes : null}
               values={values}
               onChange={(tag, v) => setAxes({ fontId: font.id, values: { ...values, [tag]: v } })}
@@ -280,6 +297,7 @@ function FamilyPage({ page, family, placeName, previewText, busy, locations, onB
             retry={facts.retry}
           />
         </ScrollPanel>
+        {(tab === "opentype" || tab === "axes") && barFor(tab)}
         </div>
         {detailsShown && place === "page" && (
           <section aria-label="Details" className="flex w-75 shrink-0 flex-col border-l @max-[720px]/fontpage:hidden">

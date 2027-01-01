@@ -109,7 +109,7 @@ import { newPurchaseCount } from "@/purchaseWatch";
 import { REVEAL_LABEL } from "@/components/fontPage/InfoTab";
 import { ViewOptions } from "@/components/ViewOptions";
 import { PreviewStyleContext, usePreviewStyleValue } from "@/components/PreviewStyle";
-import { FontPage } from "@/components/fontPage/FontPage";
+import { FONT_PAGE_SIZES, FontPage, sizedTab } from "@/components/fontPage/FontPage";
 import { TIP_DELAY, TIP_INSTANT_WINDOW } from "@/components/Tip";
 import { StateWordingContext, type SwitchWording } from "@/components/ActivationSwitch";
 import { GoogleFontsPanel } from "@/components/GoogleFontsPanel";
@@ -214,9 +214,9 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [previewText, setPreviewText] = useState("");
   const [size, setSize] = useState(32);
-  // Compare's own sizes, one for its lines and one for its paragraphs, kept for the session: the
-  // same preview bar and keys change them while Compare is open.
-  const [compareSizes, setCompareSizes] = useState(COMPARE_SIZES);
+  // Pages with sizes of their own, kept for the session: Compare's lines and paragraphs, and the
+  // font page's OpenType and Axes tabs. The same preview bar and keys change them while they show.
+  const [pageSizes, setPageSizes] = useState({ ...COMPARE_SIZES, ...FONT_PAGE_SIZES });
   /** Expanded families in the list, by Family.id. */
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [scans, setScans] = useState<Map<number, ScanProgress>>(new Map());
@@ -1265,10 +1265,16 @@ export default function App() {
     updateSettings({ groupByName: on });
     announce(on ? "Families grouped by name" : "Families use the fonts' own names");
   };
-  /** The mode Compare is in, while it's the page on top. */
-  const comparing = onTop?.kind === "compare" ? onTop.mode : null;
+  // A font page finds its family by face key, whatever the list shows (filters don't apply there).
+  const familyOfFace = useMemo(() => {
+    const map = new Map<string, Family>();
+    for (const family of allFamilies) for (const face of family.faces) map.set(face.key, family);
+    return map;
+  }, [allFamilies]);
+  /** Which of `pageSizes` the page on top uses, if it has a preview bar. */
+  const pageSize = onTop?.kind === "compare" ? onTop.mode : onTop?.kind === "font" ? sizedTab(familyOfFace.get(onTop.styleKey), onTop) : null;
   const sizeRef = useRef(size);
-  sizeRef.current = comparing ? compareSizes[comparing] : size;
+  sizeRef.current = pageSize ? pageSizes[pageSize] : size;
   /** Cmd+= and Cmd+- (and View › Bigger and Smaller Preview): the next size step. */
   const stepPreviewSize = useCallback(
     (step: 1 | -1) => {
@@ -1276,11 +1282,11 @@ export default function App() {
       // Already at the end: nothing changes, so nothing to say.
       if (to === sizeRef.current) return;
       sizeRef.current = to;
-      if (comparing) setCompareSizes((s) => ({ ...s, [comparing]: to }));
+      if (pageSize) setPageSizes((s) => ({ ...s, [pageSize]: to }));
       else setSize(to);
       announce(`Preview size ${to} pixels`);
     },
-    [announce, comparing],
+    [announce, pageSize],
   );
   // Cmd+1/2/3 pick the layout and Cmd+= / Cmd+- step the preview size (Ctrl on Windows), while
   // the list layer is showing (not under settings or a page). Like Cmd+F and Back, they wait
@@ -1292,7 +1298,7 @@ export default function App() {
   const googleView = view.kind === "service" && view.id === "google";
   const commands = viewCommands({
     covered: settingsOpen || pageOpen,
-    comparing: !settingsOpen && comparing !== null,
+    sizedPage: !settingsOpen && pageSize !== null,
     service: googleView ? "google" : adobePage ? "adobe" : null,
     adobeFonts: (adobeCount ?? 0) > 0,
   });
@@ -1319,12 +1325,6 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sizeKeys, arrangeKeys, chooseLayout, stepPreviewSize, shortcutGuard]);
-  // A font page finds its family by face key, whatever the list shows (filters don't apply there).
-  const familyOfFace = useMemo(() => {
-    const map = new Map<string, Family>();
-    for (const family of allFamilies) for (const face of family.faces) map.set(face.key, family);
-    return map;
-  }, [allFamilies]);
   const tagIndex = useTagIndex();
   // What Back goes back to, in words.
   const placeName = placeLabel(view, { folders, fontBook: INSTALLED_LABEL, tagName: (id) => leafOf(tagIndex.byId.get(id)?.name ?? "") || undefined });
@@ -2052,8 +2052,8 @@ export default function App() {
                         faceOf={faceOf}
                         placeName={pageUnder(i)}
                         previewText={previewText}
-                        size={compareSizes[page.mode]}
-                        bar={barWith(compareSizes[page.mode], (to) => setCompareSizes((s) => ({ ...s, [page.mode]: to })))}
+                        size={pageSizes[page.mode]}
+                        bar={barWith(pageSizes[page.mode], (to) => setPageSizes((s) => ({ ...s, [page.mode]: to })))}
                         onBack={nav.back}
                         onChange={(patch) => nav.update(page.id, patch)}
                         onOpen={(faceKey, returnTo) => {
@@ -2080,6 +2080,8 @@ export default function App() {
                       family={familyOfFace.get(page.styleKey) ?? familyOfFace.get(page.faceKey)}
                       placeName={pageUnder(i)}
                       previewText={previewText}
+                      sizes={pageSizes}
+                      barFor={(tab) => barWith(pageSizes[tab], (to) => setPageSizes((s) => ({ ...s, [tab]: to })))}
                       busy={busy}
                       locations={locations}
                       onBack={nav.back}
