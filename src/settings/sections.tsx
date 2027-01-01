@@ -6,6 +6,7 @@ import {
   api,
   type AppSettings,
   type FontSummary,
+  type PurchaseImported,
   type PurchasesStatus,
   type RemovedFile,
   type SidebarSections,
@@ -17,21 +18,24 @@ import { previewCacheButton } from "@/googlePreviews";
 import { AUTO_CHECK_LABEL, canCheck, channelName, updateLine } from "@/updates";
 import { refreshGooglePreviews, useGooglePreviewAnswers } from "@/googlePreviewStore";
 import { INSTALLED_LABEL } from "@/library";
-import { PRIVACY_SETTINGS_LABEL, PRIVACY_SETTINGS_URL, WATCH_LABEL, watchExplainer, watchNotice } from "@/purchaseWatch";
+import { canCheckNow, WATCH_LABEL, watchExplainer } from "@/purchaseWatch";
+import { dayWords, shortList } from "@/purchaseWords";
+import type { PurchaseActions } from "@/components/purchases/parts";
+import { WatchNote } from "@/components/purchases/PurchasesEmpty";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
-import { createTipHandle, CutShort, TipHost } from "@/components/Tip";
-import { cn } from "@/lib/utils";
+import { createTipHandle, CutShort, Tip, TipHost } from "@/components/Tip";
 import { openTagDialog } from "@/tags/dialogs";
 import { useSyncSection } from "@/sync/SyncSection";
 import { PLATFORM, TRANSLUCENCY_LABEL, TRANSLUCENCY_OPTIONS, translucencyDescription, translucencyDisabledReason, translucencyShown } from "@/translucency";
-import { ConfirmButton, describe, NumberField, SECTION_LIST, TextSetting, type RowDef, type RowIds, type SectionDef, type SectionId } from "./parts";
+import { ConfirmButton, describe, NumberField, SECTION_LIST, TextSetting, type GroupDef, type RowDef, type RowIds, type SectionDef, type SectionId } from "./parts";
 import { useTranslucency } from "./translucent";
 import { useSettings } from "./useSettings";
 import { useUpdates } from "./useUpdates";
@@ -72,13 +76,88 @@ export interface SectionProps {
   userFolders: number;
   onAddFolder: () => void;
   onTurnOffAll: () => Promise<TurnOffAllReport>;
-  /** Watching for purchases changed here; the Purchases page (mounted underneath) reads it again. */
-  onPurchasesChanged: () => void;
-  onOpenPurchases: () => void;
+  /** Purchases, as App keeps them, and what can be done with them (usePurchases). */
+  purchases: {
+    status: PurchasesStatus | null;
+    error: string | null;
+    busy: ReadonlySet<string>;
+    actions: PurchaseActions;
+    checking: boolean;
+    watchBusy: boolean;
+    watchNote: string | null;
+  };
   /** Opens the Family groups page. */
   onReviewFamilyGroups: () => void;
   /** Put Back: removed files are listed again (App scans their folders). */
   onPutBack: (paths: string[]) => Promise<void>;
+}
+
+/** The purchases in your library, a card for each store, with what can be done about each. */
+function purchaseGroups({ status, busy, actions }: SectionProps["purchases"]): GroupDef[] {
+  const stores = new Map<string, PurchaseImported[]>();
+  for (const item of status?.imported ?? []) stores.set(item.storeName, [...(stores.get(item.storeName) ?? []), item]);
+  const replacing = new Set(status?.finds.filter((f) => f.replaces && busy.has(`path:${f.path}`)).map((f) => f.replaces));
+  return [...stores].map(([name, items]): GroupDef => {
+    const subscription = items.find((i) => i.subscriptionBound);
+    const storeBusy = !!subscription && (busy.has(`store:${subscription.store}`) || items.some((i) => busy.has(`dir:${i.dir}`)));
+    const rows = items.map(
+      (item): RowDef => ({
+        id: `purchase-${item.dir}`,
+        label: item.label,
+        description: [
+          `${item.fontFiles} font ${item.fontFiles === 1 ? "file" : "files"}`,
+          `added ${dayWords(item.importedAt)}`,
+          item.licenseFiles.length ? `license: ${shortList(item.licenseFiles, 2)}` : "no license file",
+          item.mayBeTrial && "may be a trial",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        keywords: "purchase license transferred remove trial",
+        control: () => (
+          <DropdownMenu>
+            <Tip tip="More">
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`More for ${item.label}`}
+                    disabled={storeBusy || busy.has(`dir:${item.dir}`) || replacing.has(item.dir)}
+                    focusableWhenDisabled
+                  />
+                }
+              >
+                <Icon name="overflow-menu--horizontal" size={18} />
+              </DropdownMenuTrigger>
+            </Tip>
+            <DropdownMenuContent align="end" width="auto" className="min-w-44">
+              <DropdownMenuItem onClick={() => api.purchasesReveal(item.dir).catch((e) => toast.error(String(e)))}>Show in {FILE_BROWSER}</DropdownMenuItem>
+              {item.mayBeTrial && <DropdownMenuItem onClick={() => actions.bought(item)}>I Bought It</DropdownMenuItem>}
+              <DropdownMenuItem onClick={() => actions.ask({ kind: "transferred", item })}>License Transferred…</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => actions.ask({ kind: "remove", item })}>
+                Remove…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ),
+      }),
+    );
+    if (subscription) {
+      rows.push({
+        id: `ended-${subscription.store}`,
+        label: "Subscription",
+        description: "These fonts may only be used while it's active.",
+        keywords: "ended cancel",
+        control: () => (
+          <Button size="sm" variant="ghost" disabled={storeBusy} focusableWhenDisabled onClick={() => actions.ask({ kind: "ended", store: subscription.store, name })}>
+            My Subscription Ended…
+          </Button>
+        ),
+      });
+    }
+    return { id: `store-${items[0].store}`, title: `From ${name}`, rows };
+  });
 }
 
 /** Files shown in Settings › Library's list of removed fonts before "Show all". */
@@ -114,12 +193,7 @@ function useRemovedFonts(onPutBack: (paths: string[]) => Promise<void>) {
 }
 
 /** Things the settings show that live outside the settings themselves, read when the screen opens. */
-function useOutsideState(onPurchasesChanged: () => void) {
-  const [purchases, setPurchases] = useState<PurchasesStatus | null>(null);
-  const [purchasesError, setPurchasesError] = useState<string | null>(null);
-  const [watchBusy, setWatchBusy] = useState(false);
-  /** Why turning watching on didn't fully work (a folder macOS wouldn't let Fontface see). */
-  const [watchNote, setWatchNote] = useState<string | null>(null);
+function useOutsideState() {
   const [backups, setBackups] = useState<TagBackup[] | null>(null);
   const [backingUp, setBackingUp] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
@@ -127,15 +201,6 @@ function useOutsideState(onPurchasesChanged: () => void) {
   const [previewCache, setPreviewCache] = useState<number | null>(null);
   const [clearingCache, setClearingCache] = useState(false);
 
-  const loadPurchases = useCallback(() => {
-    api.purchasesStatus().then(
-      (st) => {
-        setPurchases(st);
-        setPurchasesError(null);
-      },
-      (e) => setPurchasesError(String(e)),
-    );
-  }, []);
   const loadBackups = useCallback(() => {
     api.backupsList().then(setBackups, () => setBackups([]));
   }, []);
@@ -147,11 +212,10 @@ function useOutsideState(onPurchasesChanged: () => void) {
   }, []);
 
   useEffect(() => {
-    loadPurchases();
     loadBackups();
     loadPreviewCache();
     getVersion().then(setVersion, () => {});
-  }, [loadPurchases, loadBackups, loadPreviewCache]);
+  }, [loadBackups, loadPreviewCache]);
 
   // The Google Fonts page stays open under Settings, and its rows keep saving preview files (more
   // of them once previews are turned on, or after Clear). The size is read again once their
@@ -163,20 +227,6 @@ function useOutsideState(onPurchasesChanged: () => void) {
     const timer = setTimeout(loadPreviewCache, 500);
     return () => clearTimeout(timer);
   }, [answers, loadPreviewCache]);
-
-  const setWatching = async (on: boolean) => {
-    setPurchases((p) => p && { ...p, watching: on });
-    setWatchBusy(true);
-    try {
-      setWatchNote(watchNotice(await api.purchasesSetWatching(on), IS_MAC));
-    } catch (e) {
-      toast.error("Couldn't change watching", { description: String(e) });
-    } finally {
-      setWatchBusy(false);
-      loadPurchases();
-      onPurchasesChanged();
-    }
-  };
 
   const backUpNow = async () => {
     setBackingUp(true);
@@ -207,11 +257,6 @@ function useOutsideState(onPurchasesChanged: () => void) {
   };
 
   return {
-    purchases,
-    purchasesError,
-    watchBusy,
-    watchNote,
-    setWatching,
     backups,
     backingUp,
     backUpNow,
@@ -282,7 +327,7 @@ const SIDEBAR_NEEDS: Partial<Record<SidebarKey, SidebarKey>> = { builtinTags: "t
 /** Every settings section, in order, with its rows and their controls. */
 export function useSections(props: SectionProps): SectionDef[] | null {
   const { settings: s, update, reset } = useSettings();
-  const outside = useOutsideState(props.onPurchasesChanged);
+  const outside = useOutsideState();
   const syncSection = useSyncSection();
   const removed = useRemovedFonts(props.onPutBack);
   const translucency = useTranslucency();
@@ -323,7 +368,9 @@ export function useSections(props: SectionProps): SectionDef[] | null {
     }
   };
 
-  const { purchases, backups } = outside;
+  const { backups } = outside;
+  const buys = props.purchases;
+  const purchases = buys.status;
 
   const general: SectionDef = {
     ...meta("general"),
@@ -790,73 +837,63 @@ export function useSections(props: SectionProps): SectionDef[] | null {
           {
             id: "watchPurchases",
             label: WATCH_LABEL,
-            description: watchExplainer(IS_MAC),
-            keywords: "downloads watcher store myfonts fontspring privacy permission access",
+            description: purchases?.watching ? "Fontface looks in the folders below and offers to add fonts you buy." : watchExplainer(IS_MAC),
+            problem: purchases ? null : buys.error && `Couldn't read your purchases. ${buys.error}`,
+            keywords: "downloads watcher store privacy permission access check now",
             labelsControl: true,
-            below: () =>
-              outside.watchNote && (
-                <div role="status" className="flex flex-col items-start gap-2 text-xs text-pretty">
-                  <p>{outside.watchNote}</p>
-                  {IS_MAC && (
-                    <Button size="sm" variant="outline" onClick={() => openUrl(PRIVACY_SETTINGS_URL).catch((e) => toast.error(String(e)))}>
-                      {PRIVACY_SETTINGS_LABEL}
-                    </Button>
-                  )}
-                </div>
-              ),
-            // Greyed out until Fontface knows whether it's watching (Watched folders, below, says
-            // if it couldn't), and while a change saves.
+            below: () => buys.watchNote && <WatchNote note={buys.watchNote} />,
+            // Greyed out until Fontface knows whether it's watching, and while a change saves.
             control: (ids) => (
-              <Switch
-                id={ids.control}
-                {...describe(ids)}
-                checked={purchases?.watching ?? false}
-                disabled={!purchases || outside.watchBusy}
-                focusableWhenDisabled
-                onCheckedChange={outside.setWatching}
-              />
-            ),
-          },
-          {
-            id: "watchedFolders",
-            label: "Watched folders",
-            description: "Add or remove folders on the Purchases page.",
-            keywords: "downloads folders watch",
-            below: () => (
-              <ul className="flex flex-col gap-1 text-xs" aria-label="Watched folders">
-                {!purchases ? (
-                  <li className="text-muted-foreground">{outside.purchasesError ? `Couldn't read them. ${outside.purchasesError}` : "Loading…"}</li>
-                ) : purchases.folders.length === 0 ? (
-                  <li className="text-muted-foreground">None yet. Turning watching on adds your Downloads folder.</li>
-                ) : (
-                  purchases.folders.map((f) => (
-                    <li key={f.path} className={cn("flex items-start gap-1.5", f.problem && "text-destructive")}>
-                      <Icon name={f.problem ? "warning--alt" : "folder"} size={14} className={cn("mt-px", !f.problem && "text-muted-foreground")} />
-                      {/* The problem goes on its own line under the path, so both wrap. */}
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="font-mono break-all selectable">{f.path}</span>
-                        {f.problem && <span className="text-pretty">{f.problem}</span>}
-                      </span>
-                    </li>
-                  ))
+              <>
+                {purchases && canCheckNow(purchases.watching, purchases.folders.length, false) && (
+                  <Button size="sm" variant="ghost" disabled={buys.checking} focusableWhenDisabled onClick={buys.actions.checkNow}>
+                    {buys.checking ? "Checking…" : "Check Now"}
+                  </Button>
                 )}
-              </ul>
+                <Switch
+                  id={ids.control}
+                  {...describe(ids)}
+                  checked={purchases?.watching ?? false}
+                  disabled={!purchases || buys.watchBusy}
+                  focusableWhenDisabled
+                  onCheckedChange={buys.actions.setWatching}
+                />
+              </>
             ),
           },
-          {
-            id: "openPurchases",
-            label: "Purchases page",
-            description: "Review new downloads, import fonts you bought earlier, and manage watched folders.",
-            keywords: "open purchases import",
-            control: (ids) => (
-              <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={props.onOpenPurchases}>
-                Open Purchases
-                <Icon name="arrow--right" size={16} />
-              </Button>
-            ),
-          },
+          ...(purchases?.folders ?? []).map(
+            (f): RowDef => ({
+              id: `watched-${f.path}`,
+              label: fileName(f.path),
+              description: f.path,
+              problem: f.problem && `${f.path}: ${f.problem}`,
+              icon: f.problem ? "warning--alt" : "folder",
+              keywords: "watched folders downloads",
+              control: () => (
+                <Tip tip="Stop watching">
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Stop watching ${fileName(f.path)}`}
+                    disabled={buys.watchBusy}
+                    focusableWhenDisabled
+                    onClick={() => buys.actions.removeFolder(f.path)}
+                  >
+                    <Icon name="close" size={18} />
+                  </Button>
+                </Tip>
+              ),
+            }),
+          ),
         ],
+        footer: (
+          <Button size="sm" variant="outline" disabled={!purchases || buys.watchBusy} focusableWhenDisabled onClick={buys.actions.addFolder}>
+            <Icon name="add" size={16} />
+            Watch Another Folder…
+          </Button>
+        ),
       },
+      ...purchaseGroups(buys),
     ],
   };
 

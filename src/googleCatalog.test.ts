@@ -20,6 +20,10 @@ import {
   switchIds,
   turnOnFaces,
   uninstallWords,
+  factsText,
+  progressText,
+  wasStopped,
+  type CatalogShow,
   type CatalogFamily,
 } from "./googleCatalog.ts";
 import { activationIds, groupFamilies, type Face } from "./library.ts";
@@ -152,16 +156,16 @@ test("Active: some style of the family is on, downloaded here or your own copy",
 });
 
 test("the toolbar's filters: All, Downloaded, Active, Updates", () => {
-  const ids = (show: (typeof CATALOG_SHOWS)[number]["value"]) => filterCatalog(CATALOG, { show }, HOLDINGS).map((f) => f.id);
+  const ids = (show: CatalogShow) => filterCatalog(CATALOG, { show }, HOLDINGS).map((f) => f.id);
   assert.deepEqual(ids("all"), ["inter", "roboto", "roboto-mono", "lora", "material-symbols"]);
   assert.deepEqual(ids("downloaded"), ["inter"]);
   assert.deepEqual(ids("active"), ["inter", "roboto-mono"]);
   assert.deepEqual(ids("updates"), ["inter"]);
   assert.deepEqual(catalogCounts(CATALOG, HOLDINGS), { all: 5, downloaded: 1, active: 2, updates: 1 });
-  // The filter's options, in the toolbar's order, each named in words (no tooltip).
+  // The slim bar's choices, in order, each named in words (Active is in View options).
   assert.deepEqual(
     CATALOG_SHOWS.map((s) => s.label),
-    ["All", "Downloaded", "Active", "Updates"],
+    ["All", "Downloaded", "Updates"],
   );
 });
 
@@ -199,11 +203,11 @@ test("each row offers what fits: the switch and Uninstall once downloaded, Get b
   const plan = (id: string, working = false) => rowPlan(CATALOG.find((f) => f.id === id)!, HOLDINGS.get(id), working);
   // Downloaded, with an update: the switch, Update, and Uninstall on hover.
   assert.deepEqual(plan("inter"), { have: true, downloaded: true, main: "switch", hover: "uninstall", extras: ["update"] });
-  // Your own copy, not downloaded from Google: no switch, and Google's version to get on hover.
+  // Your own copy, not downloaded from Google: the switch, and Google's version to get on hover.
   // Never Uninstall: those are your files.
-  assert.deepEqual(plan("roboto"), { have: true, downloaded: false, main: null, hover: "getCopy", extras: [] });
-  // Your copy is installed in macOS's font folders: still no switch (or lock) here.
-  assert.deepEqual(plan("roboto-mono"), { have: true, downloaded: false, main: null, hover: "getCopy", extras: [] });
+  assert.deepEqual(plan("roboto"), { have: true, downloaded: false, main: "switch", hover: "getCopy", extras: [] });
+  // Your copy is installed in macOS's font folders: the same (its switch draws as a lock).
+  assert.deepEqual(plan("roboto-mono"), { have: true, downloaded: false, main: "switch", hover: "getCopy", extras: [] });
   // Nothing of it: Get.
   assert.deepEqual(plan("lora"), { have: false, downloaded: false, main: "get", hover: null, extras: [] });
   // Can't be downloaded: says why.
@@ -223,13 +227,13 @@ test("each row offers what fits: the switch and Uninstall once downloaded, Get b
   });
 });
 
-test("the switch works on a download only, never on your own copy beside it", () => {
+test("a download's switch works on the download, never on your own copy beside it", () => {
   const mine = font("Lora", "Regular", { path: "/Users/me/Fonts/Lora-Regular.ttf", postscriptName: "Lora-Mine" });
   const yours = holdingsOf([fam("lora", "Lora")], facesOf([mine])).get("lora")!;
-  // Only your copy: no switch.
-  assert.equal(rowPlan(fam("lora", "Lora"), yours, false).main, null);
+  // Only your copy: the switch is yours.
+  assert.equal(rowPlan(fam("lora", "Lora"), yours, false).main, "switch");
   // Just downloaded, before the scan lists Google's styles: your copy is all the library has of
-  // it, so still no switch (it would turn your copy on and off).
+  // it, so no switch (it would turn your copy on and off).
   const downloaded = fam("lora", "Lora", { installed: downloadedAt("Lora") });
   assert.deepEqual(rowPlan(downloaded, yours, false), { have: true, downloaded: true, main: null, hover: "uninstall", extras: [] });
   // Once Google's styles are in the library: the switch, on those.
@@ -246,9 +250,8 @@ test("a row's name for screen readers is short and says what you have", () => {
     return rowLabel(f, rowPlan(f, h, false), h);
   };
   assert.equal(label("inter"), "Inter, downloaded, 1 of 2 on, update available");
-  // Your own copy has no switch here, so its row doesn't say whether it's on.
-  assert.equal(label("roboto"), "Roboto, your copy");
-  assert.equal(label("roboto-mono"), "Roboto Mono, your copy");
+  assert.match(label("roboto"), /^Roboto, your copy, /);
+  assert.match(label("roboto-mono"), /^Roboto Mono, your copy, /);
   assert.equal(label("lora"), "Lora, not downloaded");
   assert.equal(label("material-symbols"), "Material Symbols, can't be downloaded here");
   // While it downloads, updates or goes.
@@ -338,4 +341,23 @@ test("a load that waited for a refresh knows what it answered", async () => {
   network.resolve({ stale: true });
   assert.deepEqual(await after.result, { stale: false });
   assert.deepEqual(after.waited(), { value: { stale: true } }, "the refresh couldn't reach the catalog: the view still says so");
+});
+
+test("a row's facts: its category, then variable or its styles", () => {
+  const f = { category: "sans-serif", variable: false, weights: [400, 700], styles: ["normal"] };
+  assert.equal(factsText(f, undefined), "Sans Serif · 2 styles");
+  assert.equal(factsText({ ...f, weights: [400] }, undefined), "Sans Serif · 1 style");
+  // The catalog doesn't say which weights have italics, so no count that may be wrong.
+  assert.equal(factsText({ ...f, styles: ["normal", "italic"] }, undefined), "Sans Serif · 2 weights + italics");
+  assert.equal(factsText({ ...f, variable: true }, undefined), "Sans Serif · variable");
+  // One you have: the styles you have.
+  const yours = holdingsOf([fam("lora", "Lora")], facesOf([font("Lora", "Regular", { path: "/Users/me/Lora.ttf" })])).get("lora");
+  assert.equal(factsText({ ...f, styles: ["normal", "italic"] }, yours), "Sans Serif · 1 style");
+});
+
+test("a download says how far it is, and one you stopped isn't an error", () => {
+  assert.equal(progressText({ file: 0, of: 0 }), "Downloading…");
+  assert.equal(progressText({ file: 3, of: 10 }), "Downloading 3 of 10");
+  assert.ok(wasStopped("Stopped") && wasStopped(new Error("Stopped")));
+  assert.ok(!wasStopped("Couldn't download Lora-Regular.ttf"));
 });

@@ -110,28 +110,11 @@ test("Cmd+[ works from a text field, but not from a menu, and nothing works whil
   assert.equal(backKeyIntent(key("Escape"), { mac: true, focus: "other", blocked: true }), null);
 });
 
-test("a service's page opens over its list once, and Back closes it like any page", () => {
-  const catalog = { kind: "catalog", service: "purchases", returnTo: "browse" } as const;
-  const one = open(EMPTY_NAV, catalog);
-  assert.equal(top(one)?.kind, "catalog");
-  assert.equal(open(one, catalog), one, "Browse twice: still one page");
-  // A font page over a catalog, then Back to the catalog.
-  const font = open(one, page("ps:Inter-Regular"));
-  assert.equal(top(navReducer(font, { type: "back" }))?.kind, "catalog");
-  // Font-page changes never touch a catalog page.
-  assert.equal(navReducer(one, { type: "update", id: top(one)!.id, patch: { tab: "info" } }), one);
-});
-
-test("Cmd+F: the toolbar's Search, leaving a font page, or nothing on Purchases", () => {
+test("Cmd+F: the toolbar's Search, leaving a font page", () => {
   // No page: the toolbar's Search (on the Google Fonts view, it searches the catalog).
   assert.equal(findIntent(top(EMPTY_NAV)), "list");
   const font = open(EMPTY_NAV, page("ps:Inter-Regular"));
   assert.equal(findIntent(top(font)), "leave");
-  // The Purchases page has no search field: Cmd+F leaves it as it is.
-  const purchases = open(EMPTY_NAV, { kind: "catalog", service: "purchases", returnTo: "browse" });
-  assert.equal(findIntent(top(purchases)), null);
-  // A font page opened over it goes back to the toolbar's Search.
-  assert.equal(findIntent(top(open(purchases, page("ps:Inter-Regular")))), "leave");
 });
 
 test("Family groups: one page at a time, its filter changes in place, and Cmd+F goes to its search", () => {

@@ -832,6 +832,8 @@ export const api = {
   revealFolder: (folderId: number) => invoke<void>("reveal_folder", { folderId }),
   listServices: () => invoke<ServiceInfo[]>("list_services"),
   googleCatalog: (refresh = false) => invoke<GoogleCatalog>("google_catalog", { refresh }),
+  /** Stops a family's download; `googleInstall` then fails with "Stopped". */
+  googleStop: (id: string) => invoke<void>("google_stop", { id }),
   googleInstall: (id: string) => invoke<GoogleInstallResult>("google_install", { id }),
   googleRemove: (id: string) => invoke<GoogleRemoved>("google_remove", { id }),
   /** Undo for googleRemove, until Fontface quits. */

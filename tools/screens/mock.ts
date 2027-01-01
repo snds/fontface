@@ -28,6 +28,8 @@ import type {
   GoogleCatalog,
   GoogleFamily,
   PreviewInfo,
+  PurchaseFind,
+  PurchaseImported,
   PurchasesStatus,
   ServiceInfo,
   TranslucencySetting,
@@ -352,6 +354,25 @@ const FAMILIES: FamilySpec[] = [
   },
 ];
 
+// Made-up purchases (?purchases=some), drawn with fonts that are in node_modules.
+const BOUGHT = query.get("purchases") === "some";
+const PURCHASES_DIR = "/Volumes/Studio/Fontface/Purchases";
+if (BOUGHT) {
+  const files = { "Halden Grotesk": ["ibm-plex-sans", "HaldenGrotesk"], "Marrow Mono": ["ibm-plex-mono", "MarrowMono"] } as const;
+  for (const [family, [pkg, file]] of Object.entries(files)) {
+    FAMILIES.push({
+      family,
+      folderId: 5,
+      dir: `${PURCHASES_DIR}/${family}`,
+      ext: "otf",
+      monospace: family === "Marrow Mono",
+      addedDaysAgo: 40,
+      on: family === "Marrow Mono" ? [] : undefined,
+      styles: plex(pkg, file, PLEX_WEIGHTS.slice(3, 6)),
+    });
+  }
+}
+
 /** What every row draws: the family's name. Ascent and descent as most text faces have them. */
 const PREVIEW: PreviewInfo = { kind: "name", ascent: 0.95, descent: 0.25 };
 
@@ -401,12 +422,13 @@ const folders: Folder[] = [
   { id: 2, path: CLIENT, kind: "user", label: "Client work", fontCount: count(2), missing: false },
   { id: 3, path: GOOGLE_DIR, kind: "service", label: "Google Fonts", fontCount: count(3), missing: false },
   { id: 4, path: "/Volumes/Archive/Old fonts", kind: "user", label: "Old fonts", fontCount: 0, missing: true },
+  ...(BOUGHT ? [{ id: 5, path: PURCHASES_DIR, kind: "service" as const, label: "Purchases", fontCount: count(5), missing: false }] : []),
 ];
 
 const services: ServiceInfo[] = [
   { id: "google", folderId: 3 },
   { id: "adobe", folderId: null },
-  { id: "purchases", folderId: null },
+  { id: "purchases", folderId: BOUGHT ? 5 : null },
 ];
 
 // ------------------------------------------------------------------------------------- tags
@@ -467,7 +489,7 @@ const googleFamilies: GoogleFamily[] = GOOGLE.map((family) => {
     license: "OFL-1.1",
     lastModified: "2026-03-01",
     installed: family === "IBM Plex Mono" ? { dir: `${GOOGLE_DIR}/${id}`, lastModified: "2026-03-01" } : null,
-    updateAvailable: false,
+    updateAvailable: family === "IBM Plex Mono",
     unavailable: null,
   };
 });
@@ -485,7 +507,53 @@ const adobe: AdobeStatus = {
   ],
 };
 
-const purchases: PurchasesStatus = { watching: false, folders: [], finds: [], imported: [], stores: [] };
+const find = (id: number, family: string, daysAgo: number, fontCount: number, from: string | null, more: Partial<PurchaseFind> = {}): PurchaseFind => ({
+  id,
+  path: `/Volumes/Studio/Downloads/${family}.zip`,
+  name: `${family}.zip`,
+  isFolder: false,
+  store: from && "store",
+  storeName: from && "Example Store",
+  originUrl: from && `https://${from}/orders`,
+  referrer: null,
+  contents: { fonts: Array.from({ length: fontCount }, (_, i) => `${i}.otf`), families: [family], licenses: from ? ["License.pdf"] : [], skippedFonts: [], trial: false, tooLarge: false, unreadable: [] },
+  status: "new",
+  foundAt: nowSeconds - daysAgo * DAY,
+  importedDir: null,
+  missing: false,
+  replaces: null,
+  ...more,
+});
+const bought = (family: string, daysAgo: number, trial: boolean): PurchaseImported => ({
+  dir: `${PURCHASES_DIR}/${family}`,
+  label: family,
+  store: "store",
+  storeName: "Example Store",
+  originUrl: null,
+  sourceName: `${family}.zip`,
+  importedAt: nowSeconds - daysAgo * DAY,
+  fontFiles: 6,
+  licenseFiles: trial ? [] : ["License.pdf"],
+  subscriptionBound: false,
+  mayBeTrial: trial,
+  trialReminder: trial,
+});
+const purchases: PurchasesStatus = BOUGHT
+  ? {
+      watching: true,
+      folders: [
+        { path: "/Volumes/Studio/Downloads", problem: null },
+        { path: "/Volumes/Studio/Invoices and licenses", problem: null },
+      ],
+      finds: [
+        find(1, "Northline Serif", 0, 6, "northline.example"),
+        find(2, "Halden Grotesk 2.1", 1, 12, "halden.example", { replaces: `${PURCHASES_DIR}/Halden Grotesk` }),
+        find(3, "Osier Display", 4, 2, null),
+      ],
+      imported: [bought("Halden Grotesk", 88, false), bought("Marrow Mono", 40, true)],
+      stores: [{ id: "store", name: "Example Store", subscriptionBound: false, mayBeTrial: false }],
+    }
+  : { watching: false, folders: [], finds: [], imported: [], stores: [] };
 
 const updates: UpdateStatus = {
   version: "0.1.0",
@@ -701,6 +769,10 @@ mockIPC(
       // Services
       case "google_catalog":
         return googleCatalog();
+      case "google_install":
+        // Never finishes: a download under way.
+        void emit("google-progress", { id: args.id, file: 3, of: 10 });
+        return new Promise(() => {});
       case "google_preview":
         return { state: "unavailable" };
       case "google_preview_cache":

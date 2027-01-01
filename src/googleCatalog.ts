@@ -50,16 +50,16 @@ export type Waited<T> = { value: T; error?: undefined } | { value?: undefined; e
 // ------------------------------------------------------------------------------ filters
 
 /**
- * The toolbar's filter on the Google Fonts view, in place of the library's All / Active /
- * Inactive. "Inactive" would list some 1,800 families you've never had; what's worth narrowing
- * to here is what you manage: what you downloaded, what's on, and what has an update.
+ * Which families the Google Fonts view lists, in place of the library's All / Active / Inactive.
+ * "Inactive" would list some 1,800 families you've never had; what's worth narrowing to here is
+ * what you manage: what you downloaded, what's on, and what has an update.
  */
 export type CatalogShow = "all" | "downloaded" | "active" | "updates";
 
+/** The slim bar's choices. Active is in View options, as it is for the library. */
 export const CATALOG_SHOWS: readonly { value: CatalogShow; label: string }[] = [
   { value: "all", label: "All" },
   { value: "downloaded", label: "Downloaded" },
-  { value: "active", label: "Active" },
   { value: "updates", label: "Updates" },
 ];
 
@@ -250,7 +250,7 @@ export function catalogCounts(families: readonly CatalogFamily[], holdings: Read
   return counts;
 }
 
-/** The catalog's count (the footer rail's, footerCounts.ts): "1,876 families", or "12 of 1,876 families" while something narrows it. */
+/** The catalog's count (the toolbar's, footerCounts.ts): "1,876 families", or "12 of 1,876 families" while something narrows it. */
 export function countText(shown: number, total: number): string {
   const families = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "family" : "families"}`;
   return shown === total ? families(total) : `${shown.toLocaleString("en-US")} of ${families(total)}`;
@@ -275,27 +275,26 @@ export function noMatchText({ query = "", category = "", show = "all", variableO
 // ------------------------------------------------------------------------- one row
 
 /**
- * What a family's row offers. A Google family is installed here when it's downloaded with
- * Fontface: only then does its row have the on/off switch, and only then can it be uninstalled.
- * A family that's only your own copy (in your folders, not downloaded from Google) has no switch
- * here; its row offers Google's version instead.
+ * What a family's row offers. A family downloaded with Fontface has the on/off switch and can be
+ * uninstalled. One that's only your own copy (in your folders, not downloaded from Google) has
+ * the switch too, with the place it's in beside it; those are your files, so it can't be
+ * uninstalled here, and the row offers Google's version as well.
  */
 export interface RowPlan {
   /** You have styles of it in the library: downloaded here, or your own copy. Its font page
    *  (double-click or Return) and font menu work on those. */
   have: boolean;
-  /** Downloaded with Fontface (into its Google Fonts folder). Only these have the switch, and
-   *  only these can be uninstalled. */
+  /** Downloaded with Fontface (into its Google Fonts folder). Only these can be uninstalled. */
   downloaded: boolean;
   /**
-   * The control at the row's end: the on/off switch for a downloaded family, on its downloaded
-   * styles; else Get, or (while it downloads) its progress, or why it can't be downloaded. Null:
-   * your own copy, whose Get is the hover button; or downloaded, but its styles aren't in the
-   * library yet (a scan is on its way).
+   * The control at the row's end: the on/off switch for a family you have (a download's own
+   * styles, never a copy of yours beside it); else Get, or (while it downloads) its progress, or
+   * why it can't be downloaded. Null: downloaded, but its styles aren't in the library yet (a
+   * scan is on its way).
    */
   main: "switch" | "get" | "working" | "unavailable" | null;
   /**
-   * The quiet icon button just before it, shown while the row is hovered, focused or selected:
+   * The quiet icon button before it, shown while the row is hovered, focused or selected:
    * Uninstall for a download, Get (Google's version) beside your own copy. None while a
    * download, update or uninstall runs.
    */
@@ -309,9 +308,9 @@ export interface RowPlan {
 export function rowPlan(f: CatalogFamily, h: Holding | undefined, working: boolean): RowPlan {
   const downloaded = !!f.installed;
   const have = switchFaces(h).length > 0;
-  // The switch works on the downloaded styles alone, never on your own copy.
-  const ready = downloaded && !!h?.downloaded.length;
-  const main = ready ? "switch" : downloaded ? null : working ? "working" : f.unavailable ? "unavailable" : have ? null : "get";
+  // A download's switch works on its own styles alone, never on your copy beside it.
+  const ready = downloaded ? !!h?.downloaded.length : have && !working;
+  const main = ready ? "switch" : downloaded ? null : working ? "working" : f.unavailable ? "unavailable" : "get";
   const hover = working ? null : downloaded ? "uninstall" : have && !f.unavailable ? "getCopy" : null;
   const extras: RowPlan["extras"] = [];
   if (working) {
@@ -321,9 +320,32 @@ export function rowPlan(f: CatalogFamily, h: Holding | undefined, working: boole
 }
 
 /**
+ * The line under a family's name: its category, then "variable" or how many styles it has. The
+ * catalog doesn't say which weights have italics, so a family you don't have that comes with
+ * them says "4 weights + italics" rather than a count that may be wrong.
+ */
+export function factsText(f: Pick<GoogleFamily, "category" | "variable" | "weights" | "styles">, h: Holding | undefined): string {
+  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  const have = switchFaces(h).length;
+  const styles = have
+    ? count(have, "style")
+    : f.styles.includes("italic") && f.styles.length > 1
+      ? `${count(f.weights.length, "weight")} + italics`
+      : count(f.weights.length, "style");
+  return `${categoryLabel(f.category)} · ${f.variable ? "variable" : styles}`;
+}
+
+/** How a download is going: "Downloading 3 of 10", or just "Downloading…" until the first file. */
+export const progressText = ({ file, of }: DownloadProgress) => (of > 0 ? `Downloading ${file} of ${of}` : "Downloading…");
+/** The file a download is on, from 1, of how many (0 of 0 until Rust has said). */
+export type DownloadProgress = { file: number; of: number; stopping?: boolean };
+
+/** What a download you stopped ends with (services/google.rs, STOPPED): nothing to report. */
+export const wasStopped = (e: unknown) => String(e instanceof Error ? e.message : e) === "Stopped";
+
+/**
  * A row's name for screen readers: short, so the arrow keys move quickly. "Inter, downloaded,
- * 1 of 2 on, update available", "Roboto, your copy", "Lora, not downloaded". Only a row with the
- * switch says whether the family is on. The rest of what the row shows is its description.
+ * 1 of 2 on, update available", "Roboto, your copy, off", "Lora, not downloaded". The rest of what the row shows is its description.
  */
 export function rowLabel(f: CatalogFamily, plan: RowPlan, h: Holding | undefined, wording: StateWording = {}): string {
   const parts = [f.family];

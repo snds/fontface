@@ -52,8 +52,9 @@ pub struct AppState {
     /// drops out while its file is still there, another app turned it off: that becomes the
     /// recorded choice, so the next launch doesn't silently turn it back on.
     seen_loaded: Mutex<HashSet<String>>,
-    /// Service families (e.g. Google Fonts ids) with an install or removal in progress.
-    service_ops: Mutex<HashSet<String>>,
+    /// Service families (e.g. Google Fonts ids) with an install or removal in progress, and
+    /// whether Stop was pressed on it.
+    service_ops: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// The purchases folder watcher, while watching is on.
     purchase_watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// Watched folders the watcher couldn't watch, with the reason (retried on window focus).
@@ -332,6 +333,7 @@ pub fn run() {
             commands::list_services,
             commands::google_catalog,
             commands::google_install,
+            commands::google_stop,
             commands::google_remove,
             commands::google_restore,
             commands::google_preview,

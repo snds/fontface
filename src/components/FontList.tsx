@@ -15,9 +15,7 @@ import { CopiesBadge, FacePreview, MissingHint, SampleBadge } from "./FacePrevie
 import { PREVIEW_BAR_SPACE } from "./PreviewBar";
 import { Tip } from "./Tip";
 import { activeInSight, describedBy, rowKey, RowTagButton, useKeepFocus, type DisplayProps, type ListView, type Row } from "./library/LibraryPane";
-
-/** A row is 64px, or taller for a preview too big for that. */
-const rowHeight = (size: number) => Math.max(64, Math.round(size * 1.35) + 24);
+import { MARKS, META, NAME_COLUMN, rowClass, rowHeight } from "./library/rowLook";
 
 /**
  * The Rows layout: families, with the styles of expanded families under them. Only rows on
@@ -125,17 +123,6 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
   );
 }
 
-const rowClass = (selected: boolean, ring: boolean) =>
-  cn(
-    "group/row @container/row relative flex min-h-16 cursor-default items-center gap-5 rounded-lg py-2 pr-4 pl-8",
-    selected ? "bg-surface-selected" : "hover:bg-surface-hover",
-    ring && "outline-2 -outline-offset-2 outline-ring/60",
-  );
-
-/** The name's column, so every preview starts on one line. */
-const NAME_COLUMN = "flex w-52 shrink-0 flex-col gap-0.5 @max-[640px]/row:w-40";
-const META = "type-caption flex min-w-0 items-center gap-1 whitespace-nowrap text-text-label";
-
 /** The preview, quieter while the font is off, as its switch says. */
 const previewClass = (state: StateSummary) => cn("min-w-0 flex-1", !state.lock && state.on === 0 && "text-text-label");
 
@@ -228,7 +215,7 @@ function FamilyRow(props: RowProps & { family: Family }) {
       <div className={previewClass(state)}>
         <FacePreview font={family.representative.primary} preview={preview} typed={previewText} own={single ? "full" : "family"} size={size} family={family.name} />
       </div>
-      <span className="type-caption flex shrink-0 items-center gap-1.5 text-text-label empty:hidden @max-[640px]/row:hidden">
+      <span className={MARKS}>
         {added && (
           <span className="whitespace-nowrap" aria-hidden>
             Added {added}
@@ -286,7 +273,7 @@ function FaceRow(props: RowProps & { face: Face }) {
       <div className={previewClass(state)}>
         <FacePreview font={font} preview={preview} typed={previewText} own="full" size={size} />
       </div>
-      <span className="type-caption flex shrink-0 items-center gap-1.5 text-text-label empty:hidden @max-[640px]/row:hidden">
+      <span className={MARKS}>
         {added && (
           <span className="whitespace-nowrap" id={`${props.id}-added`}>
             Added {added}
