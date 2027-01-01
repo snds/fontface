@@ -5,7 +5,8 @@ import { Icon, type IconName } from "@unicron/ui/icon";
 import { PRIVACY_SETTINGS_LABEL, PRIVACY_SETTINGS_URL } from "@/purchaseWatch";
 import { message } from "@/purchaseWords";
 import { IS_MAC } from "../TitleBar";
-import { ListCard, type PurchaseActions } from "./parts";
+import { ListCard } from "../ListCard";
+import { type PurchaseActions } from "./parts";
 
 function Way({ icon, title, body, children }: { icon: IconName; title: string; body: string; children: React.ReactNode }) {
   return (

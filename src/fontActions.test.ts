@@ -356,7 +356,7 @@ test("view commands: the size wherever the preview bar's size applies, the layou
   assert.deepEqual(viewCommands({ covered: false, service: "adobe", adobeFonts: false }), { size: false, arrange: false });
   for (const service of [null, "google", "adobe"] as const)
     assert.deepEqual(viewCommands({ covered: true, service, adobeFonts: true }), { size: false, arrange: false }, "nothing under Settings or a page");
-  assert.deepEqual(viewCommands({ covered: true, comparing: true, service: null }), { size: true, arrange: false }, "Compare has the preview bar");
+  assert.deepEqual(viewCommands({ covered: true, sizedPage: true, service: null }), { size: true, arrange: false }, "Compare, OpenType and Axes have the preview bar");
 
   // What App sends the menus for Adobe Fonts: Bigger and Smaller on, the layouts and sort off.
   const adobe = viewCommands({ covered: false, service: "adobe", adobeFonts: true });

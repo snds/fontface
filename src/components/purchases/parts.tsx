@@ -23,13 +23,3 @@ export interface PurchaseActions {
   addFolder: () => void;
   removeFolder: (path: string) => void;
 }
-
-/** A card of rows, divided edge to edge, under a heading. */
-export function ListCard({ title, children }: { title?: string; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2">
-      {title && <h2 className="type-ui-emphasis px-0.5 text-text-secondary">{title}</h2>}
-      <div className="divide-y overflow-hidden rounded-xl border bg-surface-raised">{children}</div>
-    </section>
-  );
-}

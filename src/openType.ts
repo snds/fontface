@@ -13,7 +13,6 @@ export type FeatureGroupId =
   | "ligatures"
   | "capitals"
   | "figures"
-  | "fractions"
   | "positions"
   | "alternates"
   | "sets"
@@ -26,8 +25,7 @@ export type FeatureGroupId =
 export const FEATURE_GROUPS: readonly { id: FeatureGroupId; label: string; note?: string }[] = [
   { id: "ligatures", label: "Ligatures" },
   { id: "capitals", label: "Capitals" },
-  { id: "figures", label: "Figures" },
-  { id: "fractions", label: "Fractions" },
+  { id: "figures", label: "Figures and fractions" },
   { id: "positions", label: "Positions", note: "Superscripts, subscripts and ordinals." },
   { id: "alternates", label: "Alternates" },
   { id: "sets", label: "Stylistic sets", note: "Groups of alternate shapes the designer made to go together." },
@@ -74,10 +72,10 @@ const KNOWN: Readonly<Record<string, Known>> = {
   tnum: { name: "Tabular figures", group: "figures", sample: "0123456789", ownSample: true },
   zero: { name: "Slashed zero", group: "figures", sample: "0 10 2020", ownSample: true },
 
-  frac: { name: "Fractions", group: "fractions", sample: "1/2 3/4 5/8", ownSample: true },
-  afrc: { name: "Stacked fractions", group: "fractions", sample: "1/2 3/4", ownSample: true },
-  numr: { name: "Numerators", group: "fractions", sample: "123", ownSample: true },
-  dnom: { name: "Denominators", group: "fractions", sample: "123", ownSample: true },
+  frac: { name: "Fractions", group: "figures", sample: "1/2 3/4 5/8", ownSample: true },
+  afrc: { name: "Stacked fractions", group: "figures", sample: "1/2 3/4", ownSample: true },
+  numr: { name: "Numerators", group: "figures", sample: "123", ownSample: true },
+  dnom: { name: "Denominators", group: "figures", sample: "123", ownSample: true },
 
   sups: { name: "Superscript", group: "positions", sample: "x2 m3", ownSample: true },
   subs: { name: "Subscript", group: "positions", sample: "H2O CO2", ownSample: true },
