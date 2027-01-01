@@ -50,6 +50,10 @@ publishing on:
    once the secrets are there. Until then it's a dry run that says which secret is missing.
    snds/releases needs at least one commit (a README) before its first release.
 
+When GitHub has no Mac free, it cancels CI before any step runs and nothing is published.
+`.github/workflows/retry-no-mac.yml` re-runs those jobs, up to four times. If all four miss, use
+**Re-run failed jobs** on the run's page.
+
 Builds made locally (`npm run tauri build`) carry the version `0.1.0` and don't check for updates:
 only CI's `0.1.0-main.<time>` builds follow the main channel.
 

@@ -1,0 +1,59 @@
+# Re-runs CI when GitHub had no Mac free. GitHub cancels a job it can't place after 15 to 20
+# minutes, before any step runs, and a push to main then publishes no update. A real failure, or a
+# run someone cancelled, is left alone. Each retry's own finish starts this workflow again, up to
+# the attempt limit. GitHub runs this file from main only, and it never checks out the run's code.
+name: Retry when no Mac was free
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write # re-run the jobs
+  checks: read # read why a job was cancelled
+  contents: read # see whether the branch has moved on
+
+jobs:
+  retry:
+    # Attempt 1 is the original run, so this allows four retries.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run the jobs that never got a Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
+          # Every job that didn't pass must be one GitHub never placed; otherwise something really
+          # failed. Skipped jobs only waited on those, and a re-run includes them.
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.conclusion) \(.steps | length)"')
+          [ -n "$jobs" ] || { say "No failed job to retry."; exit 0; }
+          while read -r id conclusion steps; do
+            messages=""
+            if [ "$conclusion" = cancelled ] && [ "$steps" = 0 ]; then
+              messages=$(gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message')
+            fi
+            case "$messages" in
+              *"not acquired by Runner of type hosted"*) ;;
+              *) say "Not retried: job $id ended for another reason ($conclusion)."; exit 0 ;;
+            esac
+          done <<< "$jobs"
+
+          # A newer commit has its own run and carries these changes, so don't spend a Mac on this one.
+          # A deleted branch (a merged pull request) has no match here either.
+          tip=$(gh api "repos/$REPO/git/matching-refs/heads/$BRANCH" \
+            --jq ".[] | select(.ref == \"refs/heads/$BRANCH\") | .object.sha")
+          [ "$tip" = "$SHA" ] || { say "Not retried: $BRANCH has moved on or is gone."; exit 0; }
+
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs" --silent
+          say "GitHub had no Mac free. Started attempt $((ATTEMPT + 1)) of 5."
