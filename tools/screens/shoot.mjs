@@ -268,7 +268,7 @@ const SCREENS = [
     async open(page) {
       const name = await familyName(page);
       await page.click(name.x, name.y, { count: 2 });
-      await waitFor(page, `document.querySelector("h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
+      await waitFor(page, `document.querySelector("[data-page-top] h1")?.textContent.includes(${JSON.stringify(FAMILY)})`, "the font page");
     },
   },
   {

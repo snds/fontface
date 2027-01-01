@@ -42,6 +42,8 @@ import {
   type FilterContext,
   type LibraryView,
   type StatusFilter,
+  isOnNow,
+  SYSTEM_FONTS_ICON,
 } from "@/library";
 import { hiddenBySidebar, placeLabel, SERVICE_LABELS, sourceFolders, sourceOf } from "@/places";
 import { describeSort, layoutInfo, layoutShortcut, sizeShortcut, sortInfo, stepSize } from "@/viewOptions";
@@ -83,12 +85,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@unicron/ui/button";
-import { Icon } from "@unicron/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { Toaster } from "@unicron/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Sidebar, currentSidebarRow, scanStatus } from "@/components/Sidebar";
+import { toggleSidebar, useSidebarShown } from "@/sidebarShown";
+import { sectionOf } from "@/sidebar";
+import { EmptyState } from "@unicron/ui/empty";
 import { LIBRARY_SEARCH_ID, Toolbar } from "@/components/Toolbar";
 import { LibraryPane, type ListHandle, type OpenRequest } from "@/components/library/LibraryPane";
 import { FontActionsContext, type FontActionsApi } from "@/components/FontActions";
@@ -110,7 +115,7 @@ import { GOOGLE_SOURCE, GoogleFontsPanel, GoogleFooterNote } from "@/components/
 import { useGoogleView } from "@/components/google/useGoogleView";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { CATALOG_SHOWS } from "@/googleCatalog";
-import { catalogCountText, libraryCountText } from "@/footerCounts";
+import { catalogCountText, placeCountText } from "@/footerCounts";
 import { FOOTER_RAIL_HEIGHT, ListFrame } from "@/components/FooterRail";
 import { PREVIEW_BAR_SPACE, PreviewBar } from "@/components/PreviewBar";
 import { AdobeFontsPanel } from "@/components/AdobeFontsPanel";
@@ -145,7 +150,7 @@ const ANNOUNCE_MS = 15000;
 const RECENT_SORT: SortOrder = { key: "added", desc: true };
 /** The Browse button on Purchases: focus comes back to it from its page. */
 const BROWSE_ID = "browse-service";
-/** Toasts stack above the footer rail and the preview bar (bottom right, where the bar's Paper
+/** Toasts stack above the footer rail and the preview bar (bottom right, where the bar's Ink and paper
  *  and Reset and the rail's source line are), so an Undo never covers them. */
 const TOAST_OFFSET = { bottom: FOOTER_RAIL_HEIGHT + PREVIEW_BAR_SPACE };
 /** The layouts the Google Fonts view can't show yet: it shows as rows (the toolbar greys the
@@ -197,6 +202,7 @@ function CatalogPage({ placeName, onBack, children }: { placeName: string; onBac
 export default function App() {
   const settingsStore = useSettingsStore();
   const { settings, ready: settingsReady } = settingsStore;
+  const sidebarShown = useSidebarShown();
   const [settingsOpen, setSettingsOpen] = useState(false);
   /** The settings section opened last this session. */
   const [settingsSection, setSettingsSection] = useState<SectionId>("general");
@@ -419,6 +425,29 @@ export default function App() {
     },
     [clearPages],
   );
+  /** The sidebar's Search, and ⌘K: the whole library, with its search field ready. */
+  const searchLibrary = () => {
+    if (pageOpen) pendingFocus.current = "search";
+    goToPlace({ kind: "all" });
+    // Once All Fonts shows its toolbar (another place, or the Adobe Fonts view, may be in view).
+    if (!pageOpen) requestAnimationFrame(() => focusSearch());
+  };
+  const searchRef = useRef(searchLibrary);
+  searchRef.current = searchLibrary;
+  // ⌘K searches the library from anywhere, and ⌘\ hides or shows the sidebar (Ctrl on Windows).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(IS_MAC ? e.metaKey : e.ctrlKey) || e.altKey || e.shiftKey || e.repeat) return;
+      const key = e.key.toLowerCase();
+      if (key !== "k" && key !== "\\") return;
+      if (settingsOpenRef.current || popupOpen() || isDragging()) return;
+      e.preventDefault();
+      if (key === "k") searchRef.current();
+      else toggleSidebar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   /** Browse on Purchases: its own page, over its list. */
   const openCatalog = useCallback(
     (service: CatalogPageEntry["service"]) => {
@@ -1279,7 +1308,11 @@ export default function App() {
         return placeName;
     }
   };
-  const styleCount = useMemo(() => filtered.reduce((n, f) => n + f.faces.length, 0), [filtered]);
+  /** Of what's listed, how many styles, and how many are on (the OS's own, always on, aside). */
+  const [listedStyles, listedOn] = useMemo(
+    () => families.reduce(([all, on], f) => [all + f.faces.length, on + f.faces.filter(isOnNow).length], [0, 0]),
+    [families],
+  );
   const { hasOwnTag } = filterContext;
   const counts = useMemo(() => placeCounts(allFamilies, { hideInstalled, recentSince: since, hasOwnTag }), [allFamilies, hideInstalled, since, hasOwnTag]);
   // The source this view shows (its sidebar row) and its library folders.
@@ -1296,6 +1329,15 @@ export default function App() {
   const filtersOn = !!query || listStatus !== "any" || variableOnly;
   const kinds = [listStatus !== "any" && listStatus, variableOnly && "variable", "fonts"].filter(Boolean).join(" ");
   const where = view.kind === "tag" ? " with this tag" : "";
+  /** What View options narrow the list to, beside the place's name. */
+  const narrowedTo = [listStatus !== "any" && (listStatus === "active" ? "Active" : "Inactive"), variableOnly && (listStatus === "any" ? "Variable" : "variable")]
+    .filter(Boolean)
+    .join(", ")
+    .concat(" only");
+  const clearFilters = () => {
+    setStatus("any");
+    setVariableOnly(false);
+  };
   const noMatch = query ? `No ${kinds}${where} match “${query}”.` : `No ${kinds}${where || " here"}.`;
 
   // "Open where you left off": the view and filters are saved as they change, and reopened at launch.
@@ -1700,7 +1742,7 @@ export default function App() {
       <TooltipProvider delay={TIP_DELAY} timeout={TIP_INSTANT_WINDOW}>
         <div className="relative h-full">
           {/* While settings are open, the library stays as it was, hidden and out of reach underneath. */}
-          <div inert={settingsOpen} className={cn("grid h-full grid-cols-[240px_1fr]", settingsOpen && "invisible")}>
+          <div inert={settingsOpen} className={cn("grid h-full", sidebarShown ? "grid-cols-[240px_1fr]" : "grid-cols-[minmax(0,1fr)]", settingsOpen && "invisible")}>
             <Sidebar
               viewSettled={viewSettled}
               folders={folders}
@@ -1728,6 +1770,11 @@ export default function App() {
               onLocateFolder={relocate}
               onRevealFolder={(f) => api.revealFolder(f.id).catch((e) => toast.error(`Couldn't show ${f.label}`, { description: String(e) }))}
               onShowSkipped={showSkipped}
+              onSearch={searchLibrary}
+              onSettings={(section) => {
+                if (section) setSettingsSection(section);
+                openSettings();
+              }}
             />
             <main className="relative flex min-h-0 min-w-0 flex-col bg-pane outline-none" tabIndex={-1}>
               {/* The list layer: the place picked in the sidebar. While a page is open it stays as it
@@ -1742,14 +1789,21 @@ export default function App() {
               <Toolbar
                 query={query}
                 onQuery={setQuery}
-                status={listStatus}
-                onStatus={setStatus}
-                showStatus={view.kind !== "active"}
-                variableOnly={variableOnly}
-                onVariableOnly={setVariableOnly}
+                section={sectionOf(view)}
+                title={placeName}
+                // The Google Fonts view keeps its own count, in the footer rail.
+                count={googleView ? undefined : placeCountText(families.length, listedStyles, listedOn, !groupStyles)}
+                narrowed={googleView || (listStatus === "any" && !variableOnly) ? undefined : { label: narrowedTo, onClear: clearFilters }}
                 // The Google Fonts view: its own filter and search words, one layout, and no View
                 // options (its order is the catalog's; the preview bar has the rest).
-                filter={googleView ? <ChoiceGroup label="Show families" value={google.show} options={googleShows} onChange={google.setShow} /> : undefined}
+                filter={
+                  googleView ? (
+                    <>
+                      <ChoiceGroup label="Show families" value={google.show} options={googleShows} onChange={google.setShow} />
+                      <VariableToggle on={variableOnly} onChange={setVariableOnly} />
+                    </>
+                  ) : undefined
+                }
                 searchLabel={googleView ? "Search Google Fonts" : undefined}
                 layout={googleView ? "rows" : layout}
                 onLayout={googleView ? () => {} : chooseLayout}
@@ -1758,6 +1812,11 @@ export default function App() {
                 viewOptions={
                   googleView ? undefined : (
                   <ViewOptions
+                    status={listStatus}
+                    onStatus={setStatus}
+                    showStatus={view.kind !== "active"}
+                    variableOnly={variableOnly}
+                    onVariableOnly={setVariableOnly}
                     layout={layout}
                     onLayout={chooseLayout}
                     groupStyles={groupStyles}
@@ -1810,7 +1869,7 @@ export default function App() {
                 </PreviewStyleContext.Provider>
                 </ListFrame>
               ) : (
-              <ListFrame bar={families.length > 0 ? previewBar : undefined} count={libraryCountText(filtered.length, styleCount)}>
+              <ListFrame bar={families.length > 0 ? previewBar : undefined}>
               {families.length > 0 ? (
                 <PreviewStyleContext.Provider value={previewStyle}>
                 <LibraryPane
@@ -1855,7 +1914,22 @@ export default function App() {
                   )}
                 </div>
               ) : filtersOn ? (
-                <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-muted-foreground">{noMatch}</div>
+                <EmptyState
+                  size="sm"
+                  icon="search"
+                  title={noMatch}
+                  action={
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        setQuery("");
+                        clearFilters();
+                      }}
+                    >
+                      Show All Fonts Here
+                    </Button>
+                  }
+                />
               ) : (
                 <EmptyPlace
                   view={view}
@@ -2047,6 +2121,17 @@ export default function App() {
 /** Browse, on Purchases: opens its own page (new downloads and imports) over the list, with
  *  Back. It shows how many downloads are new. In a narrow toolbar it drops the word "Browse",
  *  and then, an icon only, it shows its name as a tooltip. */
+/** Google Fonts' own "variable fonts only"; the library's is in View options. */
+function VariableToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Tip tip="Variable fonts only">
+      <Button variant="ghost" size="icon-sm" aria-pressed={on} aria-label="Variable fonts only" className={cn(on && "bg-surface-selected")} onClick={() => onChange(!on)}>
+        <Icon name="line-weight" size={16} />
+      </Button>
+    </Tip>
+  );
+}
+
 function BrowseButton({ newPurchases, onBrowse }: { newPurchases: number; onBrowse: () => void }) {
   const fresh = newPurchases > 0;
   const wordRef = useRef<HTMLSpanElement>(null);
@@ -2103,63 +2188,56 @@ function EmptyPlace({
   onBrowse: (service: CatalogPageEntry["service"]) => void;
   onShowSkipped: (name: string, skipped: SkippedFiles) => void;
 }) {
-  const quiet = (text: string) => <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">{text}</div>;
+  const empty = (icon: IconName, title: string, body?: string, action?: React.ReactNode) => <EmptyState size="sm" icon={icon} title={title} body={body} action={action} />;
   // A folder of fonts Fontface can't use yet (Type 1, say) says so, and what they are.
   const skipped = folder?.skipped;
   const skippedLine = skippedSummary(skipped, { unreadable: true });
   if (folder && skipped && skippedLine) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-muted-foreground">No fonts in this folder.</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{skippedLine}</p>
-        <Button variant="outline" size="sm" onClick={() => onShowSkipped(folder.label, skipped)}>
-          <Icon name="view--off" size={16} />
-          Show Skipped Files…
-        </Button>
-      </div>
+    return empty(
+      "folder",
+      "No fonts in this folder",
+      skippedLine,
+      <Button variant="secondary" onClick={() => onShowSkipped(folder.label, skipped)}>
+        <Icon name="view--off" size={16} />
+        Show Skipped Files…
+      </Button>,
     );
   }
   // (Google Fonts never gets here: its view is the catalog.)
   if (view.kind === "service" && view.id === "purchases") {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="shopping-bag" size={40} className="text-muted-foreground" />
-        <h2 className="text-lg font-semibold">No purchased fonts in your library yet</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Browse your purchases to add fonts you bought, from your downloads or from a zip or folder.
-        </p>
-        <Button onClick={() => onBrowse("purchases")}>
-          <Icon name="store" size={16} />
-          Browse Purchases
-        </Button>
-      </div>
+    return empty(
+      "shopping-bag",
+      "No purchased fonts in your library yet",
+      "Browse your purchases to add fonts you bought, from your downloads or from a zip or folder.",
+      <Button onClick={() => onBrowse("purchases")}>
+        <Icon name="store" size={16} />
+        Browse Purchases
+      </Button>,
     );
   }
   if (!libraryEmpty) {
     switch (view.kind) {
       case "tag":
-        return quiet("No fonts have this tag yet. Select fonts in another view, then tag them from the tag button or by right-clicking.");
+        return empty("tag", "No fonts have this tag yet", "Select fonts in another view, then tag them from the tag button or by right-clicking.");
       case "folder":
-        return quiet("No fonts in this folder.");
+        return empty("folder", "No fonts in this folder");
       case "recent":
-        return quiet("No fonts were added in the last 30 days.");
+        return empty("time", "No fonts were added in the last 30 days");
       case "active":
-        return quiet(`No fonts are on right now, apart from the ones ${IS_MAC ? "macOS" : "Windows"} always keeps on.`);
+        return empty("toggle--on", "No fonts are on right now", `The ones ${IS_MAC ? "macOS" : "Windows"} always keeps on aren't counted here.`);
       case "untagged":
-        return quiet("Every font has at least one of your tags.");
+        return empty("tag", "Every font has at least one of your tags");
       case "installed":
-        return quiet(`No fonts are installed in ${IS_MAC ? "macOS" : "Windows"}'s font folders.`);
+        return empty(SYSTEM_FONTS_ICON, `No fonts are installed in ${IS_MAC ? "macOS" : "Windows"}'s font folders`);
     }
   }
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      <Icon name="font" size={40} className="text-muted-foreground" />
-      <h2 className="text-lg font-semibold">{view.kind === "yours" && !libraryEmpty ? "No fonts of your own yet" : "No fonts here yet"}</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">Add a folder of fonts. Fontface reads them where they are. Nothing is copied or moved.</p>
-      <Button onClick={onAddFolder}>
-        <Icon name="folder--add" size={16} />
-        Add Folder…
-      </Button>
-    </div>
+  return empty(
+    "font",
+    view.kind === "yours" && !libraryEmpty ? "No fonts of your own yet" : "No fonts here yet",
+    "Add a folder of fonts. Fontface reads them where they are. Nothing is copied or moved.",
+    <Button onClick={onAddFolder}>
+      <Icon name="folder--add" size={16} />
+      Add Folder…
+    </Button>,
   );
 }

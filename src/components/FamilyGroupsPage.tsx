@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { BackButton, useNarrowerThan } from "@/components/fontPage/PageHeader";
 import { createTipHandle, Tip, TipHost } from "@/components/Tip";
-import { dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
+import { BarStart, dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
 import { keepSeparate, moveFaces, resetChoices, useFamilyChoices } from "@/families/store";
 import { familiesText, familyRuleKeys, nameRef, runChange, stylesText, undo, yourEdits } from "@/families/feedback";
 import type { Locations } from "@/tags/locations";
@@ -110,7 +110,8 @@ export function FamilyGroupsPage({ page, library, grouping, placeName, locations
   const count = library.auto.length;
   return (
     <>
-      <header ref={headerRef} className="@container/pagehead flex h-13 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+      <header ref={headerRef} className="@container/pagehead flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+        <BarStart />
         <BackButton placeName={placeName} onBack={onBack} />
         <h1 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 truncate text-base font-semibold outline-none">
           Family groups

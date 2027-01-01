@@ -98,3 +98,9 @@
   --muted-foreground: var(--text-secondary);
   --muted-foreground-on-fill: var(--text-secondary);
 }
+
+/* Unicron's checkbox takes its large corner, which at 16px is a full circle and reads as a radio
+   button. A gap to fix in Unicron; until then, square with soft corners here. */
+[data-slot="checkbox"] {
+  border-radius: 4px;
+}

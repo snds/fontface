@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils";
 export const FOOTER_RAIL_HEIGHT = 28;
 
 /**
- * The slim line at the bottom of every list view (the library's places, the sources, tags, the
- * Google Fonts and Adobe Fonts views): the counts in full words with every digit
+ * The slim line at the bottom of the Google Fonts and Adobe Fonts views (the library's own places
+ * have their counts in the toolbar, beside the place's name): the counts in full words with every digit
  * (footerCounts.ts), then any short note, then where the list comes from at the right. One line,
  * always the same height, so nothing above it moves when what it says changes.
  */
@@ -21,7 +21,7 @@ export function FooterRail({ count, note, source, className }: { count: string; 
 
 /**
  * A list view's body: the list, the preview bar (PreviewBar.tsx) floating over its bottom, and
- * the footer rail under both. The bar comes after the list, so Tab reaches it after the list.
+ * the footer rail under both where there is one (`count`). The bar comes after the list, so Tab reaches it after the list.
  */
 export function ListFrame({
   children,
@@ -33,7 +33,7 @@ export function ListFrame({
   children: React.ReactNode;
   /** The preview bar, while there's a list for it to change. */
   bar?: React.ReactNode;
-  count: string;
+  count?: string;
   note?: React.ReactNode;
   source?: React.ReactNode;
 }) {
@@ -43,7 +43,7 @@ export function ListFrame({
         {children}
         {bar}
       </div>
-      <FooterRail count={count} note={note} source={source} />
+      {count !== undefined && <FooterRail count={count} note={note} source={source} />}
     </>
   );
 }

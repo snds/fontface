@@ -685,6 +685,8 @@ mockIPC(
         return [
           { path: "/Volumes/Studio/Fontface/Backups/tags-2026-05-31.json", createdAt: NOW - DAY * 1000, tags: tags.length, bytes: 4096 },
         ];
+      case "user_name":
+        return "Demo User";
       case "set_menu_state":
       case "title_bar_double_click":
         return null;

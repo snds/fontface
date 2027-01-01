@@ -11,7 +11,7 @@ import { Tip } from "@/components/Tip";
 import { summarize } from "@/fontState";
 import { StateControl } from "@/components/ActivationSwitch";
 import { FontActionItems } from "@/components/FontActions";
-import { dragRegion, useTitleBar } from "@/components/TitleBar";
+import { BarStart, dragRegion, useTitleBar } from "@/components/TitleBar";
 import { TagPicker } from "@/tags/TagPicker";
 
 /** Back: Cmd+[ on macOS, Alt+Left on Windows (App runs it). */
@@ -72,7 +72,7 @@ const MORE: readonly FontActionId[] = ["compare", "pair", "familyGroup", "reveal
 export const FONT_PAGE_MORE_ID = "font-page-more";
 
 /**
- * The font page's top row, 52px like the toolbar it replaces; on macOS it's part of the title
+ * The font page's top row, 48px like the toolbar it replaces; on macOS it's part of the title
  * bar (drag it to move the window, double-click it to zoom). Back, the family name (the page's
  * heading) and style count, the style picker, the family switch or lock, Tags (Cmd+T), and More
  * (Compare With…, Pair With…, Family Group…, Show in Finder, Copy PostScript Name, Remove from
@@ -96,7 +96,8 @@ export function FontPageHeader({ family, face, placeName, headingRef, busy, onBa
     setTagsOpen(true);
   }, [tagsAsk]);
   return (
-    <header ref={headerRef} className="@container/pagehead flex h-13 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+    <header ref={headerRef} className="@container/pagehead flex h-12 shrink-0 items-center gap-2 overflow-hidden border-b px-3 select-none" {...dragRegion(titleBar)}>
+      <BarStart />
       <BackButton placeName={placeName} onBack={onBack} />
       <div className="flex min-w-0 flex-1 items-baseline gap-2">
         {/* Focused when the page opens, so screen readers start here. */}

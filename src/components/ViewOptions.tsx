@@ -7,6 +7,7 @@ import { Icon } from "@unicron/ui/icon";
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@unicron/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@unicron/ui/select";
 import { Switch } from "@/components/ui/switch";
+import type { StatusFilter } from "@/library";
 import { cn } from "@/lib/utils";
 import { directionWords, LAYOUTS, SORTS, sortInfo } from "@/viewOptions";
 import { ChoiceGroup } from "./ChoiceGroup";
@@ -48,7 +49,7 @@ export function LayoutSwitch({
     <div
       role="radiogroup"
       aria-label="Layout"
-      className={cn("flex shrink-0 rounded-lg border p-0.5", className)}
+      className={cn("flex shrink-0 gap-0.5", className)}
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (step !== undefined) {
@@ -79,12 +80,12 @@ export function LayoutSwitch({
               tabIndex={checked ? 0 : -1}
               onClick={() => !off && onChange(l.id)}
               className={cn(
-                "flex h-6 w-7 items-center justify-center rounded-sm",
+                "flex h-7 w-7.5 items-center justify-center rounded",
                 checked ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
                 off && "opacity-40 hover:text-muted-foreground",
               )}
             >
-              <Icon name={l.icon} size={16} />
+              <Icon name={l.icon} size={18} />
             </button>
           </Tip>
         );
@@ -93,7 +94,19 @@ export function LayoutSwitch({
   );
 }
 
+const STATUS: { value: StatusFilter; label: string }[] = [
+  { value: "any", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
 interface Props {
+  status: StatusFilter;
+  onStatus: (s: StatusFilter) => void;
+  /** All / Active / Inactive. Hidden in Active, where it would add nothing. */
+  showStatus: boolean;
+  variableOnly: boolean;
+  onVariableOnly: (on: boolean) => void;
   layout: LibraryLayout;
   onLayout: (layout: LibraryLayout) => void;
   groupStyles: boolean;
@@ -112,14 +125,14 @@ interface Props {
 }
 
 /**
- * The View options popover (the tune button): layout, "Group styles into families", "Group
+ * The View options popover (the filter button): which fonts to show (on or off, variable only), layout, "Group styles into families", "Group
  * families by name", sort, and in Table its row height and columns. How previews look is the
  * preview bar's, at the bottom of the list (PreviewBar.tsx). Every choice is saved as a setting.
  * Under about 800px the toolbar drops its own layout switch, and this is where the layout is
  * picked.
  */
 export function ViewOptions(props: Props) {
-  const { layout, onLayout, groupStyles, onGroupStyles, groupByName, onGroupByName, sort, onSort, density, onDensity, columns, onColumns, onFamilyGroups } = props;
+  const { status, onStatus, showStatus, variableOnly, onVariableOnly, layout, onLayout, groupStyles, onGroupStyles, groupByName, onGroupByName, sort, onSort, density, onDensity, columns, onColumns, onFamilyGroups } = props;
   const id = useId();
   const info = sortInfo(sort.key);
   // The main sorts, plus the current one if it came from a Table header (Format, Source…).
@@ -131,12 +144,22 @@ export function ViewOptions(props: Props) {
   return (
     <Popover>
       <Tip tip="View options">
-        <PopoverTrigger render={<Button variant="ghost" size="icon-sm" aria-label="View options" />}>
-          <Icon name="settings--adjust" size={18} />
+        <PopoverTrigger
+          // Shaded while it narrows the list; the toolbar says how beside the place's name.
+          render={<Button variant="ghost" size="icon-sm" aria-label="View options" className={cn(((showStatus && status !== "any") || variableOnly) && "bg-surface-selected")} />}
+        >
+          <Icon name="filter" size={18} />
         </PopoverTrigger>
       </Tip>
       <PopoverContent align="end" className="w-88">
         <PopoverTitle className="sr-only">View options</PopoverTitle>
+        <Section label="Show" id={`${id}-show`}>
+          {showStatus && <ChoiceGroup labelledBy={`${id}-show`} value={status} options={STATUS} onChange={onStatus} />}
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={variableOnly} onCheckedChange={(on) => onVariableOnly(on)} />
+            Variable fonts only
+          </label>
+        </Section>
         <Section label="Layout" id={`${id}-layout`}>
           <ChoiceGroup
             labelledBy={`${id}-layout`}

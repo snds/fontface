@@ -8,7 +8,7 @@ Code: `src-tauri/src/tags/` (storage, imports, exports) and `src/tags/` (interfa
 
 ## Using tags
 
-- **Make a tag:** the "+" at the bottom of the sidebar › New Tag…, right-click the Tags divider ›
+- **Make a tag:** the "+" beside the app's name in the sidebar › New Tag…, right-click the Tags heading ›
   New Tag…, or "Create" in any tag picker.
 - **Tag fonts:** right-click a row, a selection or a font page and choose **Add to tag**
   (the tag tree, plus **Find a tag…** to search and **New tag…**). **Remove from tag** lists the
@@ -33,9 +33,9 @@ Code: `src-tauri/src/tags/` (storage, imports, exports) and `src/tags/` (interfa
   tag opens it), onto "Move to the top level" (shown while dragging a nested tag), or use **Move
   to** in its menu. Tags are listed alphabetically, so there's no manual order.
 - **Open and close** nested tags with the arrow, Option-click it to open or close every tag inside,
-  or use "Open All Tags" and "Close All Tags" in the Tags divider's right-click menu. With a tag
+  or use "Open All Tags" and "Close All Tags" in the Tags heading's right-click menu. With a tag
   focused, Right opens it and Left closes it (or moves to the tag above, its group's heading, or
-  the Tags divider).
+  the Tags heading).
 - **Turn a whole tag on or off** from its "…" button or its right-click menu: **Turn on all
   fonts**, the same until logout (or to stay), and **Turn off all fonts**, each greyed out when
   there's nothing to do. It covers every font in the tag and in the tags inside it;
@@ -49,11 +49,10 @@ Code: `src-tauri/src/tags/` (storage, imports, exports) and `src/tags/` (interfa
 - **Rename, recolor, nest, export or delete** a tag from its "…" button or by right-clicking it.
   Renaming moves the tags inside it too. Deleting removes the tags inside it as well; the fonts
   themselves are never touched. Menu items show their words, so they have no tooltips.
-- **The Tags section** has no heading: a divider with a label icon starts it. Click the icon, or
-  press Left or Right on it, to collapse or expand the section; right-click the divider (or
+- **The Tags section** starts with a small heading. Click it, or
+  press Left or Right on it, to collapse or expand the section; right-click the heading (or
   Shift-F10 on it) for New Tag…, Import Tags…, Export Tags…, Open and Close All Tags and Collapse
-  Section. The icon shows "Tags" as its tooltip; tags and group headings show their names, so
-  they have no tooltips. A tag shows its style count only while
+  Section. Headings and tags show their names, so they have no tooltips. A tag shows its style count only while
   it's hovered, focused or being viewed; screen readers always hear it.
 - **My tags and Built-in.** Tags come in two groups, each under a small heading in the sidebar
   that opens and closes it (click it, or Right and Left with it focused) and shows how many tags
@@ -211,7 +210,7 @@ clashing. `ensure_schema` uses `CREATE TABLE IF NOT EXISTS`. Add any new column 
 
 ## Importing
 
-Import Tags… (in the sidebar's "+" menu, or the Tags divider's right-click menu) opens a preview
+Import Tags… (in the sidebar's "+" menu, or the Tags heading's right-click menu) opens a preview
 first. It lists each tag, how many styles in your library it will be on, how many are new, and how many of its fonts aren't in
 the library. Nothing changes until you press Import. Running the same import again adds
 nothing: tags merge by name and each font gets a tag once.

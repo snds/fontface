@@ -2,11 +2,14 @@ import { useSyncExternalStore } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api } from "@/api";
 import { Icon, type IconName } from "@unicron/ui/icon";
+import { Button } from "@unicron/ui/button";
+import { Tip } from "@/components/Tip";
+import { toggleSidebar, useSidebarShown } from "@/sidebarShown";
 import { cn } from "@/lib/utils";
 
 /**
  * On macOS the window has no separate title bar (see src-tauri/tauri.macos.conf.json). The
- * close, minimize and zoom buttons sit in the sidebar's top strip, and the app's 52px top row
+ * close, minimize and zoom buttons sit in the sidebar's top strip, and the app's 48px top row
  * (sidebar strip, toolbar, or a page's header) works as the title bar: drag it to move
  * the window, double-click it to zoom or minimize, as macOS's own setting says
  * (watchTitleBarDoubleClick). While a dialog is open, a strip over its backdrop keeps the top
@@ -131,14 +134,36 @@ export function watchTitleBarDoubleClick() {
 }
 
 /**
- * Inside a dialog's portal, between its backdrop and the dialog itself: the top 52px stay a title
+ * Inside a dialog's portal, between its backdrop and the dialog itself: the top 48px stay a title
  * bar while the backdrop covers the window, so it can still be moved. Pressing the strip doesn't
  * close the dialog (only a press on the backdrop itself does).
  */
 export function DialogDragStrip() {
   const titleBar = useTitleBar();
   if (!titleBar) return null;
-  return <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-13" {...dragRegion(true)} />;
+  return <div aria-hidden className="fixed inset-x-0 top-0 z-50 h-12" {...dragRegion(true)} />;
+}
+
+/** The room the macOS window buttons take, for a bar that starts at the window's left edge. */
+const WINDOW_BUTTONS = "w-[72px]";
+
+/**
+ * First in every top row (the toolbar and each page's header). While the sidebar is hidden, the
+ * row starts at the window's edge, so this keeps clear of the window buttons and has Show Sidebar.
+ */
+export function BarStart() {
+  const titleBar = useTitleBar();
+  if (useSidebarShown()) return null;
+  return (
+    <div className="flex shrink-0 items-center">
+      {titleBar && <span aria-hidden className={WINDOW_BUTTONS} />}
+      <Tip tip="Show sidebar" shortcut={"Mod+\\"}>
+        <Button variant="ghost" size="icon-sm" aria-label="Show sidebar" data-sidebar-show="" onClick={toggleSidebar}>
+          <Icon name="side-panel--open" size={18} />
+        </Button>
+      </Tip>
+    </div>
+  );
 }
 
 /** A page header's Back button and heading, when the page sits on the page stack (a service's
@@ -151,12 +176,13 @@ export interface PageBack {
 
 /**
  * The first row of a page in the main column. It's exactly as tall as the library toolbar and
- * the sidebar's top strip (52px), so they line up into one bar. Longer explanations go below it.
+ * the sidebar's top strip (48px), so they line up into one bar. Longer explanations go below it.
  */
 export function PageHeader({ icon, title, back, children }: { icon: IconName; title: string; back?: PageBack; children?: React.ReactNode }) {
   const titleBar = useTitleBar();
   return (
-    <header className={cn("flex h-13 shrink-0 items-center gap-3 border-b select-none", back ? "pr-4 pl-3" : "px-4")} {...dragRegion(titleBar)}>
+    <header className={cn("flex h-12 shrink-0 items-center gap-3 border-b select-none", back ? "pr-4 pl-3" : "px-4")} {...dragRegion(titleBar)}>
+      <BarStart />
       {back ? (
         <>
           {back.leading}

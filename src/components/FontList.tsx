@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { addedAt, addedDateText, faceAddedAt } from "@/familyFacts";
-import { stateWords, summarize } from "@/fontState";
+import { stateWords, summarize, type StateSummary } from "@/fontState";
 import { activationIds, type Face, type Family } from "@/library";
 import { usePreviewProfile } from "@/previewProfiles";
 import { Badge } from "@unicron/ui/badge";
@@ -9,12 +9,15 @@ import { Button } from "@unicron/ui/button";
 import { ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Icon } from "@unicron/ui/icon";
 import { cn } from "@/lib/utils";
-import { LocationDots, TagChips } from "@/tags/TagChips";
+import { PlaceNames, TagDots } from "@/tags/TagChips";
 import { StateControl, useStateWording } from "./ActivationSwitch";
 import { CopiesBadge, FacePreview, MissingHint, SampleBadge } from "./FacePreview";
 import { PREVIEW_BAR_SPACE } from "./PreviewBar";
 import { Tip } from "./Tip";
 import { activeInSight, describedBy, rowKey, RowTagButton, useKeepFocus, type DisplayProps, type ListView, type Row } from "./library/LibraryPane";
+
+/** A row is 64px, or taller for a preview too big for that. */
+const rowHeight = (size: number) => Math.max(64, Math.round(size * 1.35) + 24);
 
 /**
  * The Rows layout: families, with the styles of expanded families under them. Only rows on
@@ -31,7 +34,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (i) => Math.round(size * 1.35) + (rows[i].kind === "family" ? 44 : 32),
+    estimateSize: () => rowHeight(size),
     getItemKey: (i) => {
       const row = rows[i];
       return row.kind === "family" ? `f:${row.family.id}` : `s:${row.face.key}:${row.family.id}`;
@@ -39,6 +42,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
     // Keep the row at the top of the view in place when rows are added above it, so the list
     // doesn't jump while a scan fills it in.
     anchorTo: "end",
+    paddingStart: 6,
     // Room under the last row, and when a row is scrolled into view, for the preview bar.
     paddingEnd: PREVIEW_BAR_SPACE,
     scrollPaddingEnd: PREVIEW_BAR_SPACE,
@@ -74,7 +78,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
     element: scrollRef.current,
     across: 1,
     activeOnScreen,
-    pageSize: () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 0) / (Math.round(size * 1.35) + 44))),
+    pageSize: () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight(size))),
     firstOnScreen: () => {
       const top = scrollRef.current?.scrollTop ?? 0;
       const item = virtualizer.getVirtualItems().find((i) => i.start + i.size / 2 >= top);
@@ -109,7 +113,7 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
               data-index={item.index}
               data-row-key={rowKey(row)}
               ref={virtualizer.measureElement}
-              className="absolute top-0 left-0 w-full"
+              className="absolute inset-x-2 top-0"
               style={{ transform: `translateY(${item.start}px)` }}
             >
               {row.kind === "family" ? <FamilyRow {...rowProps} family={row.family} /> : <FaceRow {...rowProps} face={row.face} />}
@@ -121,14 +125,19 @@ export function FontList({ view, ...display }: DisplayProps & { view: ListView }
   );
 }
 
-const rowClass = (selected: boolean, inSelection: boolean, ring: boolean) =>
+const rowClass = (selected: boolean, ring: boolean) =>
   cn(
-    "group/row cursor-default border-b px-4 pt-2.5 pb-3",
+    "group/row @container/row relative flex min-h-16 cursor-default items-center gap-5 rounded-lg py-2 pr-4 pl-8",
     selected ? "bg-surface-selected" : "hover:bg-surface-hover",
-    // Several rows selected: a bar at the left edge, since the highlight alone is faint.
-    inSelection && "shadow-[inset_3px_0_0_var(--primary)]",
     ring && "outline-2 -outline-offset-2 outline-ring/60",
   );
+
+/** The name's column, so every preview starts on one line. */
+const NAME_COLUMN = "flex w-52 shrink-0 flex-col gap-0.5 @max-[640px]/row:w-40";
+const META = "type-caption flex min-w-0 items-center gap-1 whitespace-nowrap text-text-label";
+
+/** The preview, quieter while the font is off, as its switch says. */
+const previewClass = (state: StateSummary) => cn("min-w-0 flex-1", !state.lock && state.on === 0 && "text-text-label");
 
 type RowProps = DisplayProps & { actions: ListView["actions"]; row: Row; id: string; position: number; count: number };
 
@@ -149,7 +158,7 @@ function optionProps({ actions, id, position, count, row }: RowProps, label: str
       "aria-posinset": position,
       "aria-label": label,
       "aria-describedby": description,
-      className: rowClass(selected, selected && actions.selection.keys.size > 1, active && actions.ring),
+      className: rowClass(selected, active && actions.ring),
       onClick: (e: React.MouseEvent) => actions.onRowClick(e, key),
       onDoubleClick: (e: React.MouseEvent) => actions.onRowDoubleClick(e, row),
     },
@@ -175,61 +184,61 @@ function FamilyRow(props: RowProps & { family: Family }) {
   const marks = [mono && "Monospaced", duplicates && "Has duplicate files", added && `Added ${added}`].filter(Boolean).join(". ");
   const { active, attrs } = optionProps(props, label, describedBy(props.id, ["state", "marks"]));
   const tab = active ? 0 : -1;
+  const facts = [
+    // As the Table's Weights column and the Weight sort have it (familyGroups.traitsOf).
+    single ? `${family.representative.traits.weight}${family.representative.traits.italic ? " italic" : ""}` : styles,
+    variable && "variable",
+    mono && "mono",
+  ].filter(Boolean);
   return (
     <div {...attrs}>
-      <div className="mb-1 flex items-center gap-2">
-        {single ? (
-          // Lines the name up with family rows' names.
-          <span className="size-6 shrink-0" aria-hidden />
-        ) : (
-          // An icon only: its name ("Expand", "Collapse") is its tooltip.
-          <Tip handle={actions.tips} tip={isOpen ? "Collapse" : "Expand"}>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              // 24px, so the button adds no height to the row.
-              className="size-6"
-              aria-label={isOpen ? `Collapse ${family.name}` : `Expand ${family.name}`}
-              aria-expanded={isOpen}
-              tabIndex={tab}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleExpanded(family.id);
-              }}
-            >
-              <Icon name="chevron--right" size={18} className={cn("transition-transform", isOpen && "rotate-90")} />
-            </Button>
-          </Tip>
-        )}
-        <span className="truncate text-sm font-semibold">{family.name}</span>
-        <LocationDots copies={copies} locations={locations} srId={`${props.id}-places`} tipHandle={actions.tips} />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden text-xs text-muted-foreground">
-          {single ? (
-            <span className="shrink-0 font-mono">
-              {/* As the Table's Weights column and the Weight sort have it (familyGroups.traitsOf). */}
-              {family.representative.traits.weight}
-              {family.representative.traits.italic ? " · italic" : ""}
-            </span>
-          ) : (
-            <span className="shrink-0">{styles}</span>
-          )}
-          {added && (
-            <span className="shrink-0" aria-hidden>
-              Added {added}
-            </span>
-          )}
-          {variable && <Badge variant="outline">Variable</Badge>}
-          {mono && <Badge variant="outline">Mono</Badge>}
-          {duplicates && (single ? <CopiesBadge face={family.faces[0]} /> : <Badge variant="outline">Duplicates</Badge>)}
+      {!single && (
+        // An icon only: its name ("Expand", "Collapse") is its tooltip. In the row's margin, so
+        // names line up with and without it.
+        <Tip handle={actions.tips} tip={isOpen ? "Collapse" : "Expand"}>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="absolute top-1/2 left-1 size-6 -translate-y-1/2"
+            aria-label={isOpen ? `Collapse ${family.name}` : `Expand ${family.name}`}
+            aria-expanded={isOpen}
+            tabIndex={tab}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleExpanded(family.id);
+            }}
+          >
+            <Icon name="chevron--right" size={16} className={cn("text-text-label transition-transform", isOpen && "rotate-90")} />
+          </Button>
+        </Tip>
+      )}
+      <div className={NAME_COLUMN}>
+        <span className="type-ui-emphasis truncate">{family.name}</span>
+        <span className={META}>
+          <span className="shrink-0">{facts.join(" · ")} ·</span>
+          <PlaceNames copies={copies} locations={locations} srId={`${props.id}-places`} tipHandle={actions.tips} />
+          <TagDots faces={family.faces} index={actions.index} srId={`${props.id}-tags`} tipHandle={actions.tips} />
           {marks && (
             <span className="sr-only" id={`${props.id}-marks`}>
               {marks}.
             </span>
           )}
-          <SampleBadge profile={preview.profile} row={single ? "full" : "family"} id={`${props.id}-sample`} />
-          <MissingHint text={previewText} profile={preview.profile} srId={`${props.id}-missing`} />
-          <TagChips faces={family.faces} index={actions.index} srId={`${props.id}-tags`} tipHandle={actions.tips} />
         </span>
+      </div>
+      <div className={previewClass(state)}>
+        <FacePreview font={family.representative.primary} preview={preview} typed={previewText} own={single ? "full" : "family"} size={size} family={family.name} />
+      </div>
+      <span className="type-caption flex shrink-0 items-center gap-1.5 text-text-label empty:hidden @max-[640px]/row:hidden">
+        {added && (
+          <span className="whitespace-nowrap" aria-hidden>
+            Added {added}
+          </span>
+        )}
+        {duplicates && (single ? <CopiesBadge face={family.faces[0]} /> : <Badge variant="outline">Duplicates</Badge>)}
+        <SampleBadge profile={preview.profile} row={single ? "full" : "family"} id={`${props.id}-sample`} />
+        <MissingHint text={previewText} profile={preview.profile} srId={`${props.id}-missing`} />
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
         <RowTagButton rowKey={key} actions={actions} label={family.name} tabIndex={tab} />
         <StateControl
           state={state}
@@ -237,14 +246,12 @@ function FamilyRow(props: RowProps & { family: Family }) {
           label={`Activate ${family.name}`}
           busy={family.switchable.some((face) => face.copies.some((c) => busy.has(c.path)))}
           tabIndex={tab}
+          words
           srId={`${props.id}-state`}
           tipHandle={actions.tips}
           onSwitch={(on, scope) => onActivate(activationIds(family.switchable, on), on, scope)}
         />
-      </div>
-      <div className="pl-8">
-        <FacePreview font={family.representative.primary} preview={preview} typed={previewText} own={single ? "full" : "family"} size={size} family={family.name} />
-      </div>
+      </span>
     </div>
   );
 }
@@ -263,35 +270,33 @@ function FaceRow(props: RowProps & { face: Face }) {
   const { active, attrs } = optionProps(props, label, describedBy(props.id, ["state", "copies", "added"]));
   const tab = active ? 0 : -1;
   return (
-    // Inset one step (the chevron and its gap) past the family's name and preview, with a rail
-    // under the family's chevron, so the styles read as the family's. One line of preview, so
-    // the inset never changes the row's height.
-    <div {...attrs} className={cn(attrs.className, "relative pl-20 before:absolute before:inset-y-0 before:left-7 before:w-px before:bg-border")}>
-      <div className="mb-1 flex items-center gap-2">
-        <span className="truncate text-sm font-medium">
-          {face.style}
-          {font.variable && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Variable)</span>}
-        </span>
-        <LocationDots copies={face.copies} locations={locations} srId={`${props.id}-places`} tipHandle={actions.tips} />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden font-mono text-xs text-muted-foreground">
+    // Inset one step past the family's name, with a rail under the family's chevron, so the styles
+    // read as the family's. The name's column gives up the inset, so previews keep one line.
+    <div {...attrs} className={cn(attrs.className, "pl-13 before:absolute before:inset-y-0 before:left-4 before:w-px before:bg-border")}>
+      <div className={cn(NAME_COLUMN, "w-47 @max-[640px]/row:w-35")}>
+        <span className="type-ui truncate">{face.style}</span>
+        <span className={META}>
           <span className="shrink-0">
-            {font.weight}
-            {font.italic ? " · italic" : ""}
+            {[`${font.weight}${font.italic ? " italic" : ""}`, font.variable && "variable"].filter(Boolean).join(" · ")} ·
           </span>
-          {added && (
-            <span className="shrink-0 font-sans" id={`${props.id}-added`}>
-              Added {added}
-            </span>
-          )}
-          <CopiesBadge face={face} srId={`${props.id}-copies`} />
-          <span className="flex items-center gap-1.5 font-sans">
-            <SampleBadge profile={preview.profile} row="full" id={`${props.id}-sample`} />
-            <MissingHint text={previewText} profile={preview.profile} srId={`${props.id}-missing`} />
-          </span>
-          <span className="font-sans">
-            <TagChips faces={[face]} index={actions.index} srId={`${props.id}-tags`} tipHandle={actions.tips} />
-          </span>
+          <PlaceNames copies={face.copies} locations={locations} srId={`${props.id}-places`} tipHandle={actions.tips} />
+          <TagDots faces={[face]} index={actions.index} srId={`${props.id}-tags`} tipHandle={actions.tips} />
         </span>
+      </div>
+      <div className={previewClass(state)}>
+        <FacePreview font={font} preview={preview} typed={previewText} own="full" size={size} />
+      </div>
+      <span className="type-caption flex shrink-0 items-center gap-1.5 text-text-label empty:hidden @max-[640px]/row:hidden">
+        {added && (
+          <span className="whitespace-nowrap" id={`${props.id}-added`}>
+            Added {added}
+          </span>
+        )}
+        <CopiesBadge face={face} srId={`${props.id}-copies`} />
+        <SampleBadge profile={preview.profile} row="full" id={`${props.id}-sample`} />
+        <MissingHint text={previewText} profile={preview.profile} srId={`${props.id}-missing`} />
+      </span>
+      <span className="flex shrink-0 items-center gap-2">
         <RowTagButton rowKey={key} actions={actions} label={`${face.family} ${face.style}`} tabIndex={tab} />
         <StateControl
           state={state}
@@ -299,12 +304,12 @@ function FaceRow(props: RowProps & { face: Face }) {
           label={`Activate ${face.family} ${face.style}`}
           busy={face.copies.some((c) => busy.has(c.path))}
           tabIndex={tab}
+          words
           srId={`${props.id}-state`}
           tipHandle={actions.tips}
           onSwitch={(on, scope) => onActivate(activationIds([face], on), on, scope)}
         />
-      </div>
-      <FacePreview font={font} preview={preview} typed={previewText} own="full" size={size} />
+      </span>
     </div>
   );
 }

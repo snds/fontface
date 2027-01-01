@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef } from "react";
 import type { Folder, ScanProgress, ServiceInfo, SidebarSections, SkippedFiles } from "@/api";
 import { INSTALLED_LABEL, SYSTEM_FONTS_ICON, type Family, type LibraryView, type PlaceCounts } from "@/library";
 import { smartRows, sourceFolders, sourceOf, sourceRows, sourceView, type SourceKey } from "@/places";
-import { addMenu, countClass, countShown, dividerMenu, ROW_ACTIONS_CLASS, SECTION_STARTS_OPEN, SECTIONS, sourceRevealed, stylesSaid, type SidebarCommand } from "@/sidebar";
+import { addMenu, countClass, countShown, ROW_ACTIONS_CLASS, SECTION_STARTS_OPEN, SECTIONS, sectionMenu, sourceRevealed, stylesSaid, type SidebarCommand } from "@/sidebar";
 import { skippedTotal, sumSkipped } from "@/skippedFiles";
 import { Button } from "@unicron/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@unicron/ui/dropdown-menu";
@@ -10,7 +10,12 @@ import { Icon, type IconName } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { ScrollArea } from "@unicron/ui/scroll-area";
 import { Monogram } from "@/components/Monogram";
-import { MenuLines, SectionDivider } from "@/components/SectionDivider";
+import { MenuLines, SectionHeading } from "@/components/SectionHeading";
+import { SIDEBAR_COUNT, sidebarRow } from "@/components/sidebarRow";
+import { sidebarIsShown, toggleSidebar, useSidebarShown } from "@/sidebarShown";
+import { ago } from "@/sync/SyncSection";
+import { useSync } from "@/sync/store";
+import { useUserName } from "@/userName";
 import { DROPDOWN, Tip } from "@/components/Tip";
 import { cn } from "@/lib/utils";
 import { openTagDialog } from "@/tags/dialogs";
@@ -18,6 +23,7 @@ import { isOpen, setOpen, useOpenRows } from "@/tags/expanded";
 import { ADOBE_LOCATION, FONT_BOOK_LOCATION, useLocations } from "@/tags/locations";
 import { LocationMenu, type MenuAction } from "@/tags/menus";
 import { TagsSection } from "@/tags/TagsSection";
+import { shortcutAria } from "@/tips";
 import { dragRegion, IS_MAC, useTitleBar } from "@/components/TitleBar";
 
 interface Props {
@@ -59,13 +65,11 @@ interface Props {
   onRevealFolder: (f: Folder) => void;
   /** List the files a source's latest scan found but didn't add (Show Skipped Files…). */
   onShowSkipped: (name: string, skipped: SkippedFiles) => void;
+  /** The Search row, and ⌘K: the whole library, with its search field ready. */
+  onSearch: () => void;
+  /** The gear, or the sync line (its own page). */
+  onSettings: (section?: "sync") => void;
 }
-
-const itemClass = (selected: boolean) =>
-  cn(
-    "group/item flex h-7 w-full items-center gap-2 rounded-sm px-2 text-left text-sm",
-    selected ? "bg-sidebar-accent text-sidebar-accent-foreground font-medium" : "hover:bg-sidebar-accent/60",
-  );
 
 const n = (v: number) => v.toLocaleString();
 const FILE_BROWSER = IS_MAC ? "Finder" : "Explorer";
@@ -108,6 +112,8 @@ function combined(list: ScanProgress[]): ScanProgress | undefined {
  * settings close and focus had nowhere else to go.
  */
 export function currentSidebarRow(): HTMLElement | null {
+  // While the sidebar is hidden, the button that shows it stands in for its rows.
+  if (!sidebarIsShown()) return document.querySelector<HTMLElement>("[data-sidebar-show]");
   return document.querySelector<HTMLElement>("[data-sidebar] [aria-current='page']") ?? document.querySelector<HTMLElement>("[data-sidebar] nav button");
 }
 
@@ -132,57 +138,77 @@ interface RowProps {
  * A row in Sources. No chevrons: a source's folders are picked in the toolbar instead. The button
  * covers the whole row (its ::after), so a click on the count, the "n new" badge or the padding
  * opens the source too, like the rest of the row; the hover actions sit above it. Its icon is in
- * the row's text color (an outline, or letters in a square for an online service: Monogram): location colors
- * show as the dots on fonts, not here. Its count shows only while the row is the place being
- * viewed, or is hovered or has keyboard focus with no buttons of its own to show (sidebar.ts,
- * countShown); screen readers always hear it. Its name shows, so it has no tooltip.
+ * the row's text color (an outline, or letters in a square for an online service: Monogram). Its
+ * count shows only while the row is the place being viewed, or is hovered or has keyboard focus
+ * with no buttons of its own to show (sidebar.ts, countShown); screen readers always hear it.
+ * While it's scanned, a spinner takes the count's place and a second line says how far along it
+ * is. Its name shows, so it has no tooltip.
  */
 function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen, actions }: RowProps) {
-  const progress = scan && scan.phase === "reading" ? `${Math.floor((scan.done / Math.max(1, scan.found)) * 100)}%` : null;
   return (
-    <div className={cn(itemClass(selected), "relative")}>
+    <div className={cn(sidebarRow(selected), "relative")}>
       <button
-        className="flex min-w-0 flex-1 items-center gap-2 after:absolute after:inset-0 after:rounded-sm"
+        className="flex min-w-0 flex-1 items-center gap-2.5 after:absolute after:inset-0 after:rounded"
         aria-current={selected ? "page" : undefined}
         data-source-link=""
         onClick={onOpen}
       >
-        {scan ? (
-          <Spinner aria-hidden className="size-4.5 text-muted-foreground" />
-        ) : typeof icon === "string" ? (
-          <Icon name={icon} size={18} className={missing ? "text-destructive" : "text-muted-foreground"} />
+        {typeof icon === "string" ? (
+          <Icon name={icon} size={18} className={cn("shrink-0", missing && "text-destructive")} />
         ) : (
-          <Monogram letters={icon.letters} size={18} className="text-muted-foreground" />
+          <Monogram letters={icon.letters} size={18} />
         )}
-        <span className="truncate">{label}</span>
+        <span className="flex min-w-0 flex-col text-left">
+          <span className="truncate">{label}</span>
+          {scan && (
+            <span className="type-caption truncate pb-1 text-text-label tabular-nums" aria-hidden>
+              {scanStatus(scan)}
+            </span>
+          )}
+          {missing && !scan && (
+            <span className="type-caption truncate pb-1 text-destructive" aria-hidden>
+              Can't be found
+            </span>
+          )}
+        </span>
         <span className="sr-only">
           {count !== null ? `, ${stylesSaid(count)}` : ""}
           {badge ? `, ${badge.said}` : ""}
-          {scan ? `, scanning${progress ? ` (${progress})` : ""}` : ""}
+          {scan ? ", scanning" : ""}
           {missing ? ", can't be found" : ""}
         </span>
       </button>
       {badge && (
-        <span aria-hidden className="shrink-0 rounded-full bg-info-fill px-1.5 font-mono text-xs text-info-on-fill tabular-nums">
+        <span aria-hidden className="type-caption shrink-0 rounded-full bg-info-fill px-1.5 text-info-on-fill tabular-nums">
           {badge.text}
         </span>
       )}
-      {/* Count, or scan progress (always shown while it runs); swapped for actions on hover. */}
-      <span aria-hidden className={cn("font-mono text-xs text-muted-foreground tabular-nums", countClass(countShown("source", selected || !!progress), !!actions))}>
-        {progress ?? (count !== null ? n(count) : "")}
+      {/* Count, or a spinner while it's scanned (always shown); swapped for actions on hover. */}
+      <span aria-hidden className={cn(SIDEBAR_COUNT, countClass(countShown("source", selected || !!scan), !!actions))}>
+        {scan ? <Spinner aria-hidden className="size-3.5" /> : count !== null ? n(count) : ""}
       </span>
-      {actions && <span className={cn("relative z-10 items-center", ROW_ACTIONS_CLASS)}>{actions}</span>}
+      {actions && <span className={cn("relative z-10 -my-1 items-center", ROW_ACTIONS_CLASS)}>{actions}</span>}
     </div>
   );
 }
 
+/** Fontface's mark: the one place besides main actions, switches and links that's teal. */
+function AppMark() {
+  return (
+    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center rounded bg-primary-fill text-[11px] leading-none font-semibold text-primary-on-fill">
+      Aa
+    </span>
+  );
+}
+
 /**
- * The sidebar, in three sections with no headings: Library (All Fonts and the smart entries, each
- * with its count), then a divider and Sources (System Fonts, Google Fonts, Adobe Fonts, Purchases,
- * then your folders A to Z, one row each), then a divider and Tags. A divider collapses its
- * section, and its right-click menu has the section's commands (SectionDivider, sidebar.ts). The
- * "+" at the bottom makes a new tag, adds a folder, or imports fonts or tags. Settings are in the
- * app menu on macOS and the window's File menu elsewhere (src-tauri/src/window.rs), and Cmd+,.
+ * The sidebar. At the top: the window buttons' strip with Hide Sidebar, then Fontface's name with
+ * "Add fonts" (a new tag, a folder, or an import), then Search. Under it three sections with small
+ * headings: Library (All Fonts and the smart entries, each with its count), Sources (System Fonts,
+ * Google Fonts, Adobe Fonts, Purchases, then your folders A to Z, one row each) and Tags. A click
+ * on the Sources or Tags heading closes or opens it, and its "…" button and right-click menu have
+ * the section's commands (SectionHeading, sidebar.ts). At the foot: when sync last ran (while it's
+ * on), then whose Mac it is and Settings (also Cmd+, and the app menu).
  *
  * Every source row's commands are on its right-click menu, which Shift-F10 opens too: Rescan or
  * Stop, Show in Finder, Show Skipped Files… (when its last scan found files it can't use),
@@ -193,16 +219,19 @@ export function Sidebar(props: Props) {
   const { viewSettled, folders, counts, folderCounts, families, services, adobeCount, newPurchases, view, scans, show, onView, onFallback, onAddFolder } = props;
   const locations = useLocations(folders, services);
   const titleBar = useTitleBar();
+  const shown = useSidebarShown();
+  const userName = useUserName();
+  const sync = useSync().status;
   const smart = smartRows(show);
   const sources = sourceRows(folders, show);
   const selectedSource = sourceOf(view, folders, services);
-  const running = folders.filter((f) => scans.has(f.id));
   const user = folders.filter((f) => f.kind === "user");
   const sourcesId = useId();
+  const libraryId = useId();
   const sourcesOpen = isOpen(useOpenRows(), SECTIONS.sources.openId, SECTION_STARTS_OPEN);
   const setSourcesOpen = useCallback((to: boolean) => setOpen(SECTIONS.sources.openId, to, SECTION_STARTS_OPEN), []);
   // The view went to a source while Sources is collapsed (Add Folder… or Import Purchased Fonts…
-  // from the "+" or the divider's menu): Sources opens, so that place has its row.
+  // from "Add fonts" or the heading's menu): Sources opens, so that place has its row.
   // The place reopened at launch ("Open where you left off") isn't such a move: a collapsed
   // Sources stays collapsed then, so changes up to and including the settling one are skipped.
   const lastSource = useRef(selectedSource);
@@ -215,7 +244,7 @@ export function Sidebar(props: Props) {
     if (wasSettled && sourceRevealed(before, selectedSource)) setSourcesOpen(true);
   }, [selectedSource, viewSettled, setSourcesOpen]);
 
-  /** The sidebar's own commands: the "+" menu's and the Sources divider's. */
+  /** The sidebar's own commands: the "Add fonts" menu's and the Sources heading's. */
   const run = (id: SidebarCommand) => {
     if (id === "newTag") openTagDialog({ kind: "create" });
     else if (id === "addFolder") onAddFolder();
@@ -363,99 +392,104 @@ export function Sidebar(props: Props) {
   const addLines = addMenu({ purchases: show.purchases, tags: show.tags });
 
   return (
-    <aside className="flex min-h-0 flex-col border-r bg-sidebar text-sidebar-foreground" data-sidebar="">
+    <aside className={cn("flex min-h-0 flex-col border-r bg-sidebar text-sidebar-foreground", !shown && "hidden")} data-sidebar="">
       {/* macOS: the window buttons sit here, in the sidebar's color, and the strip moves the window
-          like the rest of the top row. Full screen hides the buttons, so the strip goes too. */}
-      {titleBar && <div className="h-13 shrink-0 select-none" {...dragRegion(true)} />}
+          like the rest of the top row. */}
+      <div className="flex h-12 shrink-0 items-center justify-end pr-2.5 select-none" {...dragRegion(titleBar)}>
+        <Tip tip="Hide sidebar" shortcut="Mod+\\">
+          <Button variant="ghost" size="icon-sm" aria-label="Hide sidebar" data-sidebar-hide="" onClick={toggleSidebar}>
+            <Icon name="side-panel--close" size={18} />
+          </Button>
+        </Tip>
+      </div>
+      <div className="flex h-9 shrink-0 items-center gap-2 pr-2.5 pl-5">
+        <AppMark />
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">Fontface</span>
+        <DropdownMenu>
+          <Tip tip="Add fonts">
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Add fonts" />}>
+              <Icon name="add" size={18} />
+            </DropdownMenuTrigger>
+          </Tip>
+          <DropdownMenuContent align="end" width="auto" className="min-w-52">
+            <MenuLines kit={DROPDOWN} lines={addLines} run={run} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <ScrollArea className="min-h-0 flex-1">
-        <nav className={cn("flex flex-col gap-1 p-2", !titleBar && "pt-3")}>
-          <div role="group" aria-label="Library">
+        <nav aria-label="Sidebar" className="flex flex-col px-2.5 pt-1.5 pb-3">
+          <button className={sidebarRow(false)} aria-keyshortcuts={shortcutAria("Mod+K", IS_MAC)} onClick={props.onSearch}>
+            <Icon name="search" size={18} className="shrink-0" />
+            <span className="flex-1">Search</span>
+            <span aria-hidden className={SIDEBAR_COUNT}>
+              {IS_MAC ? "⌘K" : "Ctrl+K"}
+            </span>
+          </button>
+
+          <h2 id={libraryId} className="type-label mt-3 flex h-7 items-center pl-2.5 text-text-label">
+            Library
+          </h2>
+          <div role="group" aria-labelledby={libraryId} className="flex flex-col gap-0.5">
             {smart.map((entry) => {
               const selected = view.kind === entry.kind;
               return (
-                <button key={entry.kind} className={itemClass(selected)} aria-current={selected ? "page" : undefined} onClick={() => onView({ kind: entry.kind })}>
-                  <Icon name={entry.icon} size={18} className="text-muted-foreground" />
+                <button key={entry.kind} className={sidebarRow(selected)} aria-current={selected ? "page" : undefined} onClick={() => onView({ kind: entry.kind })}>
+                  <Icon name={entry.icon} size={18} className="shrink-0" />
                   <span className="flex-1 truncate">{entry.label}</span>
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums">{n(counts[entry.kind])}</span>
+                  <span className={SIDEBAR_COUNT}>{n(counts[entry.kind])}</span>
                 </button>
               );
             })}
           </div>
 
-          <SectionDivider
+          <SectionHeading
             section="sources"
             open={sourcesOpen}
             onOpenChange={setSourcesOpen}
             contentId={sourcesId}
+            count={sources.length}
             enter="[data-source-link]"
-            menu={dividerMenu("sources", { open: sourcesOpen })}
+            menu={sectionMenu("sources", { open: sourcesOpen })}
             run={run}
           />
           {sourcesOpen && (
-            <div id={sourcesId} role="group" aria-label={SECTIONS.sources.label}>
+            <div id={sourcesId} role="group" aria-label={SECTIONS.sources.label} className="flex flex-col gap-0.5">
               {sources.map(row)}
               {user.length === 0 && (
-                <button className="w-full px-2 py-1 text-left text-xs text-muted-foreground hover:text-foreground" onClick={onAddFolder}>
+                <button className="type-caption w-full px-2.5 py-1.5 text-left text-text-label hover:text-foreground" onClick={onAddFolder}>
                   Add a folder of fonts…
                 </button>
               )}
             </div>
           )}
 
-          {show.tags && <TagsSection families={families} view={view} onView={onView} onFallback={onFallback} showBuiltin={show.builtinTags} />}
+          {show.tags && (
+            <TagsSection families={families} view={view} onView={onView} onFallback={onFallback} showBuiltin={show.builtinTags} viewSettled={viewSettled} />
+          )}
         </nav>
       </ScrollArea>
 
-      {running.length > 0 && (
-        <div className="flex flex-col gap-3 border-t p-3 text-xs">
-          {running.map((folder) => {
-            const p = scans.get(folder.id)!;
-            const determinate = p.phase === "reading" && p.found > 0;
-            return (
-              <div key={folder.id} className="flex flex-col gap-1.5">
-                <div className="flex items-center gap-1.5">
-                  <Spinner aria-hidden className="size-3.5 text-muted-foreground" />
-                  <span className="flex-1 truncate font-medium">{folder.label}</span>
-                  <Button variant="ghost" size="xs" onClick={() => props.onCancelScan(folder)}>
-                    Cancel
-                  </Button>
-                </div>
-                <div className="h-1 overflow-hidden rounded-full bg-surface-selected">
-                  {determinate ? (
-                    <div className="h-full bg-primary transition-[width]" style={{ width: `${(p.done / p.found) * 100}%` }} />
-                  ) : (
-                    <div className="h-full w-1/3 animate-pulse rounded-full bg-primary/60" />
-                  )}
-                </div>
-                <div className="font-mono text-[11px] text-muted-foreground tabular-nums">{scanStatus(p)}</div>
-                {p.cloud > 0 && (
-                  <div className="flex items-start gap-1 text-[11px] text-muted-foreground">
-                    <Icon name="cloud--download" size={14} />
-                    <span>
-                      {n(p.cloud)} files are online-only and download as they're read. This can take a while.
-                    </span>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {sync?.enabled && (
+        <button
+          className="type-caption flex min-h-7 shrink-0 items-center gap-2 px-5 text-left text-text-label hover:text-foreground"
+          onClick={() => props.onSettings("sync")}
+        >
+          <Icon name="sync" size={16} className={cn("shrink-0", sync.syncing && "animate-spin motion-reduce:animate-none")} />
+          <span className="truncate">{sync.syncing ? "Syncing…" : sync.lastSync ? `Synced ${ago(sync.lastSync)}` : "Not synced yet"}</span>
+        </button>
       )}
-
-      {/* "+": a new tag, a folder, or an import. Settings live in the app menu (macOS) or the
-          window's File menu, with Cmd+, (Ctrl+,), not here. As tall as the list's footer rail
-          (FooterRail.tsx, h-7), so the two lines along the bottom of the window meet. */}
-      <div className="flex h-7 shrink-0 items-center border-t px-2">
-        <DropdownMenu>
-          <Tip tip="Add">
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label="Add" />}>
-              <Icon name="add" size={16} />
-            </DropdownMenuTrigger>
-          </Tip>
-          <DropdownMenuContent side="top" align="start" width="auto" className="min-w-52">
-            <MenuLines kit={DROPDOWN} lines={addLines} run={run} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="flex h-12 shrink-0 items-center gap-2.5 border-t pr-2.5 pl-5">
+        {userName && (
+          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-selected text-[11px] leading-none font-semibold">
+            {[...userName][0].toUpperCase()}
+          </span>
+        )}
+        <span className="type-ui-emphasis min-w-0 flex-1 truncate">{userName ?? `This ${IS_MAC ? "Mac" : "computer"}`}</span>
+        <Tip tip="Settings" shortcut="Mod+,">
+          <Button variant="ghost" size="icon-sm" aria-label="Settings" onClick={() => props.onSettings()}>
+            <Icon name="settings" size={18} />
+          </Button>
+        </Tip>
       </div>
     </aside>
   );

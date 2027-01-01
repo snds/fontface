@@ -14,7 +14,7 @@ const n = (v: number) => v.toLocaleString();
 const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** "2 minutes ago", "yesterday", or a date for anything older than a week. */
-function ago(ms: number): string {
+export function ago(ms: number): string {
   const s = Math.round((Date.now() - ms) / 1000);
   const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
   if (s < 45) return "just now";

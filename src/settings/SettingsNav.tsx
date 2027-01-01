@@ -29,7 +29,7 @@ export function SettingsNav({
   return (
     <aside className="flex min-h-0 flex-col border-r bg-sidebar text-sidebar-foreground">
       {/* macOS: the window buttons sit here, and the strip moves the window (see TitleBar.tsx). */}
-      {titleBar && <div className="h-13 shrink-0 select-none" {...dragRegion(true)} />}
+      {titleBar && <div className="h-12 shrink-0 select-none" {...dragRegion(true)} />}
       <nav aria-label="Settings" className={cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2", !titleBar && "pt-3")}>
         {/* Its shortcut shows on it; screen readers hear it from aria-keyshortcuts. */}
         <button className={cn(itemClass(false), "text-muted-foreground hover:text-sidebar-foreground")} aria-keyshortcuts="Escape" onClick={onBack}>
