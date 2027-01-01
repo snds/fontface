@@ -4,9 +4,8 @@ import { keyHandled } from "./tips.ts";
 
 /**
  * Pages over the library list (see docs/ARCHITECTURE.md, Front end). The sidebar picks a place
- * (App's `view` and filters), and pages are pushed on top of it: the font page, the Purchases
- * page (a "catalog" page, opened with Browse from its list), Family groups, Compare and Pair.
- * (Google Fonts' catalog isn't a page: it's that source's own view.) While a page shows, the list stays mounted underneath,
+ * (App's `view` and filters), and pages are pushed on top of it: the font page, Family groups,
+ * Compare and Pair. While a page shows, the list stays mounted underneath,
  * hidden and inert, so it keeps its scroll position, selection and loaded previews.
  *
  * - Back (the header button, Cmd+[ or Alt+Left on Windows, the mouse's back button, Esc outside
@@ -29,16 +28,6 @@ export interface FontPageEntry {
   styleKey: string;
   tab: FontPageTab;
   /** The list row that opened the page (a row key), focused again on Back. */
-  returnTo: string | null;
-}
-
-/** A service's own page, opened over its list with Browse: the Purchases page (new downloads,
- *  imports, watched folders). Google Fonts' catalog used to be one; it's that source's view now. */
-export interface CatalogPageEntry {
-  kind: "catalog";
-  id: number;
-  service: "purchases";
-  /** The element (by id) that opened it, focused again on Back: the Browse button. */
   returnTo: string | null;
 }
 
@@ -81,12 +70,11 @@ export interface PairPageEntry extends PairFonts {
   returnTo: PageReturn;
 }
 
-export type Page = FontPageEntry | CatalogPageEntry | GroupsPageEntry | ComparePageEntry | PairPageEntry;
+export type Page = FontPageEntry | GroupsPageEntry | ComparePageEntry | PairPageEntry;
 
 /** What a new page needs; the stack gives it its id. */
 export type NewPage =
   | Omit<FontPageEntry, "id">
-  | Omit<CatalogPageEntry, "id">
   | Omit<GroupsPageEntry, "id" | "opened">
   | Omit<ComparePageEntry, "id">
   | Omit<PairPageEntry, "id">;
@@ -153,8 +141,6 @@ export function navReducer(state: NavState, action: NavAction): NavState {
           changed = true;
           return { ...p, heading, body };
         }
-        // A service's page has no parts that change.
-        if (p.kind !== "font") return p;
         const next = { ...p, styleKey: action.patch.styleKey ?? p.styleKey, tab: action.patch.tab ?? p.tab };
         if (next.styleKey === p.styleKey && next.tab === p.tab) return p;
         changed = true;
@@ -167,11 +153,10 @@ export function navReducer(state: NavState, action: NavAction): NavState {
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((k, i) => k === b[i]);
 
-/** The same font on the same style, the same service's page, or the same fonts compared or
+/** The same font on the same style, or the same fonts compared or
  *  paired. (Family groups is never stacked twice: see "open".) */
 function samePage(a: Page, b: NewPage): boolean {
   if (a.kind === "font" && b.kind === "font") return a.faceKey === b.faceKey && a.styleKey === b.styleKey;
-  if (a.kind === "catalog" && b.kind === "catalog") return a.service === b.service;
   if (a.kind === "compare" && b.kind === "compare") return sameList(a.faces, b.faces);
   if (a.kind === "pair" && b.kind === "pair") return a.heading === b.heading && a.body === b.body;
   return false;
@@ -233,14 +218,11 @@ export const MOUSE_BACK_BUTTON = 3;
 
 /**
  * What Cmd+F (Ctrl+F on Windows) does, by the page on top: "list" goes to the toolbar's Search
- * (no page is open; on the Google Fonts view it searches the catalog); "leave" closes the pages,
+ * (no page is open; on the Google Fonts and Adobe Fonts views it searches those); "leave" closes the pages,
  * then goes there (a font page, Compare or Pair, which have no search of their own); "page" goes
- * to the page's own search field (Family groups), keeping what's typed and picked there; null
- * does nothing (the Purchases page has no search field, and leaving it would lose its place).
+ * to the page's own search field (Family groups), keeping what's typed and picked there.
  */
-export function findIntent(top: Page | undefined): "list" | "leave" | "page" | null {
+export function findIntent(top: Page | undefined): "list" | "leave" | "page" {
   if (!top) return "list";
-  if (top.kind === "font" || top.kind === "compare" || top.kind === "pair") return "leave";
-  if (top.kind === "groups") return "page";
-  return null;
+  return top.kind === "groups" ? "page" : "leave";
 }

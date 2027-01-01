@@ -577,11 +577,18 @@ impl Drop for Prepared {
     }
 }
 
+/// What a download you stopped ends with.
+pub const STOPPED: &str = "Stopped";
+
 /// Step 1: downloads every font file of a family, plus its license, into a hidden temporary
 /// folder unique to this install, and checks each file is a real font. Nothing visible changes.
 /// An update asks the server for each file only if it changed since the copy being replaced
 /// was downloaded; an unchanged file is copied from that copy instead.
-pub fn prepare(data_dir: &Path, family: &CatalogFamily) -> AppResult<Prepared> {
+///
+/// `next_file` is told which file comes next ("3 of 10", from 1) before each one, and once more
+/// when they've all arrived. It answers false when you pressed Stop: nothing more is downloaded,
+/// and what was goes with the temporary folder.
+pub fn prepare(data_dir: &Path, family: &CatalogFamily, next_file: &dyn Fn(usize, usize) -> bool) -> AppResult<Prepared> {
     if let Some(reason) = unavailable_reason(family) {
         return Err(AppError::Invalid(reason));
     }
@@ -618,7 +625,12 @@ pub fn prepare(data_dir: &Path, family: &CatalogFamily) -> AppResult<Prepared> {
     };
 
     let mut upstream = BTreeMap::new();
-    for (name, url) in &source.fonts {
+    let total = source.fonts.len();
+    let stopped = || AppError::Invalid(STOPPED.into());
+    for (i, (name, url)) in source.fonts.iter().enumerate() {
+        if !next_file(i + 1, total) {
+            return Err(stopped());
+        }
         let old = prepared.replaces.as_ref().map(|d| d.join(name)).zip(recorded.get(name));
         let got = download_font(family, name, url, old)?;
         scanner::parse_file(&got.bytes).map_err(|e| AppError::Invalid(format!("{name} isn't a usable font: {e}")))?;
@@ -652,6 +664,9 @@ pub fn prepare(data_dir: &Path, family: &CatalogFamily) -> AppResult<Prepared> {
     }
     if !license_saved {
         return Err(AppError::NotFound(format!("{}'s license file couldn't be found, so it wasn't installed", family.family)));
+    }
+    if !next_file(total, total) {
+        return Err(stopped());
     }
 
     let sidecar = Sidecar {
@@ -1134,13 +1149,37 @@ mod tests {
     }
 
     #[test]
+    fn stop_ends_a_download_and_leaves_nothing_behind() {
+        let data = data_dir("stop");
+        let name = "MaterialIcons-Regular.ttf";
+        let _net = fake_net::serve(vec![(icon_url("font", name), font("Material Icons", "abc"), None), (license_url(), APACHE.to_vec(), None)]);
+        let family = icons::corrected(listed("material-icons", "icons", "2025-09-17"));
+        let root = service_dir(&data, "google").unwrap();
+        // Stopped before its only file, then once it has arrived: neither installs anything.
+        for (at, requests) in [(1, 0), (2, 2)] {
+            let calls = std::cell::Cell::new(0);
+            let err = prepare(&data, &family, &|file, of| {
+                assert_eq!((file, of), (1, 1));
+                calls.set(calls.get() + 1);
+                calls.get() < at
+            })
+            .err()
+            .expect("stopped");
+            assert!(matches!(&err, AppError::Invalid(why) if why == STOPPED), "{err:?}");
+            assert_eq!(fake_net::take_requests().len(), requests);
+            assert_eq!(std::fs::read_dir(&root).map(|d| d.count()).unwrap_or(0), 0, "no files left");
+        }
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
     fn static_material_symbols_is_left_out_and_never_downloaded() {
         assert!(icons::hidden("material-symbols"));
         assert!(icons::lookup("material-symbols").is_none());
         assert!(icons::lookup("material-symbols-outlined").is_some(), "Outlined (the same icons) is offered");
         let data = data_dir("static-symbols");
         let _net = fake_net::serve(vec![]);
-        let err = prepare(&data, &listed("material-symbols", "monospace", "2026-10-08")).err().expect("refused");
+        let err = prepare(&data, &listed("material-symbols", "monospace", "2026-10-08"), &|_, _| true).err().expect("refused");
         assert!(matches!(&err, AppError::Invalid(why) if why.contains("Material Symbols Outlined")), "{err:?}");
         assert!(fake_net::take_requests().is_empty(), "nothing is downloaded");
         let _ = std::fs::remove_dir_all(&data);
@@ -1156,7 +1195,7 @@ mod tests {
         let family = icons::corrected(listed("material-icons", "icons", "2025-09-17"));
 
         // First download: the font and the license, saved as LICENSE.txt, with its ETag.
-        let prepared = prepare(&data, &family).unwrap();
+        let prepared = prepare(&data, &family, &|_, _| true).unwrap();
         assert_eq!(prepared.files, vec![name]);
         assert!(prepared.replaces.is_none() && prepared.reused.is_empty() && !prepared.unchanged());
         let dir = commit(prepared).unwrap();
@@ -1186,7 +1225,7 @@ mod tests {
         // install details are rewritten, with the new date.
         std::fs::write(Path::new(&dir).join("kept.txt"), b"").unwrap();
         let newer = icons::corrected(listed("material-icons", "icons", "2026-01-01"));
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert_eq!(prepared.reused, vec![name]);
         assert!(prepared.unchanged());
         assert_eq!(prepared.replaces.as_ref().map(|d| std::fs::canonicalize(d).unwrap()), Some(PathBuf::from(&dir)));
@@ -1202,7 +1241,7 @@ mod tests {
 
         // Another font file in the copy being replaced: the swap would remove it, so that's a change.
         std::fs::write(Path::new(&dir).join("Extra.ttf"), font("Extra", "x")).unwrap();
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert_eq!(prepared.reused, vec![name]);
         assert!(!prepared.unchanged());
         let dir = commit(prepared).unwrap();
@@ -1211,7 +1250,7 @@ mod tests {
         // Update, file changed upstream: the new file is downloaded and its ETag recorded.
         let v2 = font("Material Icons", "abcdef");
         fake_net::set(&url, v2.clone(), Some("\"v2\""));
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert!(prepared.reused.is_empty() && !prepared.unchanged());
         let dir = commit(prepared).unwrap();
         assert_eq!(std::fs::read(Path::new(&dir).join(name)).unwrap(), v2);
@@ -1220,7 +1259,7 @@ mod tests {
         // The local copy changed size since: no "has it changed?" question; downloaded in full.
         std::fs::write(Path::new(&dir).join(name), b"damaged").unwrap();
         fake_net::take_requests();
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert!(prepared.reused.is_empty());
         assert_eq!(fake_net::take_requests()[0], (url.clone(), None));
         let dir = commit(prepared).unwrap();
@@ -1228,7 +1267,7 @@ mod tests {
 
         // Same size but no longer a font (say it was overwritten): not reused either.
         std::fs::write(Path::new(&dir).join(name), vec![0u8; v2.len()]).unwrap();
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert!(prepared.reused.is_empty());
         let dir = commit(prepared).unwrap();
         assert_eq!(std::fs::read(Path::new(&dir).join(name)).unwrap(), v2);
@@ -1244,7 +1283,7 @@ mod tests {
             (license_url(), APACHE.to_vec(), None),
         ]);
         let family = icons::corrected(listed("material-symbols-rounded", "icons", "2026-10-08"));
-        let dir = commit(prepare(&data, &family).unwrap()).unwrap();
+        let dir = commit(prepare(&data, &family, &|_, _| true).unwrap()).unwrap();
         assert!(dir.ends_with("/Material Symbols Rounded"), "{dir}");
         let bytes = std::fs::read(Path::new(&dir).join(name)).unwrap();
         assert_eq!(scanner::parse_file(&bytes).unwrap()[0].family, "Material Symbols Rounded");
@@ -1261,17 +1300,17 @@ mod tests {
         let family = icons::corrected(listed("material-icons-sharp", "icons", "2025-06-17"));
         {
             let _net = fake_net::serve(vec![(icon_url("font", name), font("Material Icons Sharp", "ab"), None)]);
-            let err = prepare(&data, &family).err().expect("no license, no install");
+            let err = prepare(&data, &family, &|_, _| true).err().expect("no license, no install");
             assert!(matches!(&err, AppError::NotFound(why) if why.contains("license")), "{err:?}");
         }
         {
             let _net = fake_net::serve(vec![(icon_url("font", name), b"not a font".to_vec(), None), (license_url(), APACHE.to_vec(), None)]);
-            let err = prepare(&data, &family).err().expect("not a font");
+            let err = prepare(&data, &family, &|_, _| true).err().expect("not a font");
             assert!(matches!(&err, AppError::Invalid(why) if why.contains(name)), "{err:?}");
         }
         {
             let _net = fake_net::serve(vec![(license_url(), APACHE.to_vec(), None)]);
-            let err = prepare(&data, &family).err().expect("missing upstream");
+            let err = prepare(&data, &family, &|_, _| true).err().expect("missing upstream");
             assert!(matches!(&err, AppError::NotFound(why) if why.contains(name)), "{err:?}");
         }
         assert!(installed_dir(&data, "material-icons-sharp").is_none());
@@ -1292,14 +1331,14 @@ mod tests {
             (format!("{REPO_RAW}/ofl/inter/OFL.txt"), b"SIL Open Font License".to_vec(), None),
         ]);
         let family = CatalogFamily { last_modified: "2026-01-01".into(), ..fam("inter", "OFL-1.1") };
-        let dir = commit(prepare(&data, &family).unwrap()).unwrap();
+        let dir = commit(prepare(&data, &family, &|_, _| true).unwrap()).unwrap();
         assert!(Path::new(&dir).join(name).exists() && Path::new(&dir).join("OFL.txt").exists());
         let saved = sidecar_in(&dir);
         assert_eq!(saved.source, "google/fonts:ofl/inter");
         assert_eq!(saved.upstream[name].etag, "\"i1\"");
         // An update asks for the font only if it changed, like icon families.
         fake_net::take_requests();
-        let prepared = prepare(&data, &family).unwrap();
+        let prepared = prepare(&data, &family, &|_, _| true).unwrap();
         assert_eq!(prepared.reused, vec![name]);
         drop(prepared);
         assert!(leftovers(&data).is_empty(), "an abandoned download is cleaned up");
@@ -1311,7 +1350,7 @@ mod tests {
         // A license saved under another name before goes.
         std::fs::write(Path::new(&dir).join("UFL.txt"), b"old license").unwrap();
         let newer = CatalogFamily { last_modified: "2026-02-01".into(), ..family.clone() };
-        let prepared = prepare(&data, &newer).unwrap();
+        let prepared = prepare(&data, &newer, &|_, _| true).unwrap();
         assert!(prepared.unchanged());
         assert_eq!(refresh(prepared).unwrap(), dir);
         assert_eq!(sidecar_in(&dir).last_modified, "2026-02-01");
@@ -1336,7 +1375,7 @@ mod tests {
         let _net = fake_net::serve(vec![(url.clone(), v1.clone(), Some("\"w1\"")), (license_url(), APACHE.to_vec(), None)]);
         let at = |date: &str| icons::corrected(listed("material-symbols-rounded", "icons", date));
         let listing = |date: &str| build(&data, CachedCatalog { fetched_at: now(), families: vec![at(date)] }, false).families.remove(0);
-        let dir = commit(prepare(&data, &at("2026-10-01")).unwrap()).unwrap();
+        let dir = commit(prepare(&data, &at("2026-10-01"), &|_, _| true).unwrap()).unwrap();
         assert!(!listing("2026-10-01").update_available);
 
         // Fontsource's date moves to 10-08 before Google pushes the new file: nothing is offered.
@@ -1347,7 +1386,7 @@ mod tests {
 
         // Updated in that gap anyway (say, before any check had run): nothing changed, so it
         // takes the new date and keeps last week's file.
-        let prepared = prepare(&data, &at("2026-10-08")).unwrap();
+        let prepared = prepare(&data, &at("2026-10-08"), &|_, _| true).unwrap();
         assert!(prepared.unchanged());
         refresh(prepared).unwrap();
         assert_eq!(sidecar_in(&dir).last_modified, "2026-10-08");
@@ -1363,7 +1402,7 @@ mod tests {
         assert!(fake_net::take_requests().contains(&(format!("HEAD {url}"), Some("\"w1\"".to_string()))));
 
         // Updating downloads it, and then it's up to date.
-        let prepared = prepare(&data, &at("2026-10-08")).unwrap();
+        let prepared = prepare(&data, &at("2026-10-08"), &|_, _| true).unwrap();
         assert!(!prepared.unchanged());
         let dir = commit(prepared).unwrap();
         assert_eq!(std::fs::read(Path::new(&dir).join(name)).unwrap(), v2);
@@ -1374,7 +1413,7 @@ mod tests {
         // The server stops sending an ETag, or the file is gone (it moved): not known any more,
         // so the date decides.
         for gone in [false, true] {
-            commit(prepare(&data, &at("2026-10-08")).unwrap()).unwrap();
+            commit(prepare(&data, &at("2026-10-08"), &|_, _| true).unwrap()).unwrap();
             if gone {
                 fake_net::remove(&url);
             } else {
@@ -1398,7 +1437,7 @@ mod tests {
         let data = data_dir("icons-check-live");
         let name = "MaterialIcons-Regular.ttf";
         let url = icon_url("font", name);
-        let dir = commit(prepare(&data, &icons::corrected(listed("material-icons", "icons", "live"))).unwrap()).unwrap();
+        let dir = commit(prepare(&data, &icons::corrected(listed("material-icons", "icons", "live")), &|_, _| true).unwrap()).unwrap();
         let etag = sidecar_in(&dir).upstream[name].etag.clone();
         println!("{url}: {etag}");
         assert_eq!(read_latest(&data).get(&url), Some(&etag), "the download recorded it");
@@ -1419,7 +1458,7 @@ mod tests {
             (icon_url("variablefont", rounded), font("Material Symbols Rounded", "ab"), None),
             (license_url(), APACHE.to_vec(), None),
         ]);
-        commit(prepare(&data, &icons::corrected(listed("material-symbols-rounded", "icons", "2026-10-08"))).unwrap()).unwrap();
+        commit(prepare(&data, &icons::corrected(listed("material-symbols-rounded", "icons", "2026-10-08")), &|_, _| true).unwrap()).unwrap();
         fake_net::take_requests();
         check_icon_files(&data);
         assert!(fake_net::take_requests().is_empty(), "no recorded ETag, and nothing else installed");

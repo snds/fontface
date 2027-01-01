@@ -1,13 +1,13 @@
 import type { PurchasesStatus, WatchChange } from "./api.ts";
 
 /**
- * Watching for font purchases: the words the Purchases page and Settings share, and what they
+ * Watching for font purchases: the words the Purchases view and Settings share, and what they
  * show. Watching is off until the user turns it on, because on macOS the first look at Downloads
  * makes the system ask for access. While it's off, Fontface doesn't look at any watched folder.
  * Pure (no React, no DOM), so `npm run test:ui` covers it.
  */
 
-export const WATCH_LABEL = "Watch for new font purchases";
+export const WATCH_LABEL = "Watch for new purchases";
 
 /** What watching does, said before the user turns it on. */
 export function watchExplainer(isMac: boolean): string {
@@ -43,18 +43,8 @@ export function newPurchaseCount(status: Pick<PurchasesStatus, "watching" | "fin
   return status.watching ? status.finds.filter((f) => f.status === "new" && !f.missing).length : 0;
 }
 
-/** What the new downloads list says when it's empty. */
-export function emptyFindsText(watching: boolean): string {
-  return watching
-    ? "Nothing new. Fonts you download will show up here."
-    : "Watching is off. Turn it on to see new font downloads here, or import a zip or folder of fonts you've already bought.";
-}
-
 /** Whether Check now can run: watching is on, there's a folder to look in, and no check is
- *  running. Otherwise it's greyed out; the switch and the folder list beside it show why. */
+ *  running. */
 export function canCheckNow(watching: boolean, folders: number, checking: boolean): boolean {
   return watching && folders > 0 && !checking;
 }
-
-/** The label before the folder list. */
-export const foldersLabel = (watching: boolean) => (watching ? "Watching:" : "Folders to watch:");

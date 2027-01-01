@@ -26,6 +26,10 @@ export interface RowDef {
   id: string;
   label: string;
   description: string;
+  /** What's wrong, in place of the description. */
+  problem?: string | null;
+  /** A picture before the words (a folder). */
+  icon?: IconName;
   /** More words search should find it by. */
   keywords?: string;
   /** The control on the right. */
@@ -40,6 +44,8 @@ export interface GroupDef {
   id: string;
   title?: string;
   rows: RowDef[];
+  /** Under the card: a button that adds to it. */
+  footer?: React.ReactNode;
 }
 
 export type SectionId = "general" | "library" | "sidebar" | "activation" | "sync" | "purchases" | "backups" | "about";
@@ -79,13 +85,14 @@ export function SettingRow({ row }: { row: RowDef }) {
   const Label = row.labelsControl ? "label" : "div";
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5">
-      <div className="flex items-center gap-6">
+      <div className={cn("flex items-center", row.icon ? "gap-3" : "gap-6")}>
+        {row.icon && <Icon name={row.icon} size={20} className={cn("shrink-0", row.problem ? "text-destructive" : "text-text-secondary")} />}
         <div className="flex min-w-0 flex-1 flex-col">
           <Label id={ids.label} htmlFor={row.labelsControl ? ids.control : undefined} className="type-ui">
             {row.label}
           </Label>
-          <p id={ids.description} className="type-caption text-pretty text-text-label">
-            {row.description}
+          <p id={ids.description} className={cn("type-caption text-pretty", row.problem ? "text-destructive" : "text-text-label")}>
+            {row.problem ?? row.description}
           </p>
         </div>
         {row.control && <div className="flex shrink-0 items-center gap-2">{row.control(ids)}</div>}
@@ -96,7 +103,7 @@ export function SettingRow({ row }: { row: RowDef }) {
 }
 
 /** A card of rows, with an optional heading above it. */
-export function SettingGroup({ id, title, children }: { id: string; title?: string; children: React.ReactNode }) {
+export function SettingGroup({ id, title, footer, children }: { id: string; title?: string; footer?: React.ReactNode; children: React.ReactNode }) {
   const headingId = `group-${id}`;
   return (
     <section aria-labelledby={title ? headingId : undefined} className="flex flex-col gap-2">
@@ -106,6 +113,7 @@ export function SettingGroup({ id, title, children }: { id: string; title?: stri
         </h2>
       )}
       <div className="divide-y rounded-xl border bg-surface-raised">{children}</div>
+      {footer && <div className="pt-1">{footer}</div>}
     </section>
   );
 }

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { PurchaseFind } from "./api.ts";
-import { canCheckNow, emptyFindsText, foldersLabel, newPurchaseCount, watchExplainer, watchNotice } from "./purchaseWatch.ts";
+import { canCheckNow, newPurchaseCount, watchExplainer, watchNotice } from "./purchaseWatch.ts";
 
 const find = (status: string, missing = false) => ({ status, missing }) as PurchaseFind;
 
@@ -44,11 +44,4 @@ test("Check now waits for watching, then for a folder", () => {
   assert.equal(canCheckNow(false, 1, false), false, "watching is off");
   assert.equal(canCheckNow(true, 0, false), false, "no folder to look in");
   assert.equal(canCheckNow(true, 1, false), true);
-});
-
-test("the list and folders say whether watching is on", () => {
-  assert.match(emptyFindsText(false), /^Watching is off\./);
-  assert.match(emptyFindsText(true), /^Nothing new\./);
-  assert.equal(foldersLabel(true), "Watching:");
-  assert.equal(foldersLabel(false), "Folders to watch:");
 });

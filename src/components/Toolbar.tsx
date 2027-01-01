@@ -19,22 +19,21 @@ interface Props {
   /** The place in view. */
   title: string;
   /** After its name: what's listed and how many are on. */
-  count?: string;
+  count?: string | false | null;
   /** What View options narrow the list to ("Active only"), with a button that clears it: a
    *  narrowed list always says so. */
   narrowed?: { label: string; onClear: () => void };
   layout: LibraryLayout;
   onLayout: (layout: LibraryLayout) => void;
-  /** The View options button and its popover (none on the Google Fonts view, which has no
-   *  layout choices). */
+  /** The View options button and its popover (on Adobe Fonts, its own buttons). */
   viewOptions?: React.ReactNode;
   /** The details panel beside the list: whether it shows, and the button that shows or hides it
    *  (none where the view has no panel). */
   details?: { shown: boolean; onToggle: () => void };
-  /** On Purchases: Browse, which opens its own page. */
-  browse?: React.ReactNode;
-  /** The Google Fonts view's own filters. */
-  filter?: React.ReactNode;
+  /** On Purchases: Import…. */
+  importing?: React.ReactNode;
+  /** Only where you are: nothing here to search or arrange yet. */
+  bare?: boolean;
   /** What the search field searches, when it isn't the library: "Search Google Fonts". */
   searchLabel?: string;
   /** Layouts the view can't show (the layout switch greys them out). */
@@ -42,7 +41,7 @@ interface Props {
 }
 
 /**
- * The list view's top bar: where you are and how much is in it, then Search, Browse (Purchases),
+ * The list view's top bar: where you are and how much is in it, then Search, Import (Purchases),
  * the layout switch and View options (which also narrows the list: on or off, variable only).
  * How previews look (your own text, the size, the styling) is the preview bar's, at the bottom
  * of the list (PreviewBar.tsx).
@@ -58,8 +57,8 @@ export function Toolbar({
   onLayout,
   viewOptions,
   details,
-  browse,
-  filter,
+  importing,
+  bare,
   searchLabel = "Search fonts",
   unavailableLayouts,
 }: Props) {
@@ -90,7 +89,8 @@ export function Toolbar({
           </span>
         )}
       </div>
-      {filter}
+      {!bare && (
+      <>
       <div className="relative w-60 min-w-36 shrink-0 @max-[800px]/toolbar:w-44">
         <Icon name="search" size={16} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -109,7 +109,7 @@ export function Toolbar({
           </Kbd>
         )}
       </div>
-      {browse}
+      {importing}
       <LayoutSwitch value={layout} onChange={onLayout} unavailable={unavailableLayouts} className="@max-[800px]/toolbar:hidden" />
       {viewOptions}
       {details && (
@@ -121,6 +121,8 @@ export function Toolbar({
             </Button>
           </Tip>
         </span>
+      )}
+      </>
       )}
     </header>
   );

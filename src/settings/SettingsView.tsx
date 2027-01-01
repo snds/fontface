@@ -136,7 +136,7 @@ export function SettingsScreen({ section, onSection, onClose, ...props }: Props)
             ) : (
               <>
                 {current.groups.map((group) => (
-                  <SettingGroup key={group.id} id={group.id} title={group.title}>
+                  <SettingGroup key={group.id} id={group.id} title={group.title} footer={group.footer}>
                     {group.rows.map((row) => (
                       <SettingRow key={row.id} row={row} />
                     ))}

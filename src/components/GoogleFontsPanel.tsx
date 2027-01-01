@@ -8,17 +8,21 @@ import type { FontTarget } from "@/fontActions";
 import { summarize } from "@/fontState";
 import { catalogItems } from "@/catalogOrder";
 import {
+  CATALOG_SHOWS,
   CATEGORIES,
-  categoryLabel,
   hasUpdate,
+  factsText,
   noMatchText,
   openFace,
+  progressText,
   rowLabel,
   rowPlan,
   switchFaces,
   turnOnFaces,
   switchIds,
   uninstallWords,
+  wasStopped,
+  type DownloadProgress,
   type Holding,
   type RowPlan,
 } from "@/googleCatalog";
@@ -58,21 +62,22 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@unicron/ui/badge";
 import { Button } from "@unicron/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { DropdownMenuItem } from "@unicron/ui/dropdown-menu";
+import { EmptyState } from "@unicron/ui/empty";
 import { Icon } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { StateControl } from "./ActivationSwitch";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { MissingHint, SampleBadge } from "./FacePreview";
 import { FontActionItems } from "./FontActions";
 import type { GoogleView } from "./google/useGoogleView";
-import { CutShort, Tip } from "./Tip";
+import { NoticeLine } from "./NoticeLine";
+import { Tip } from "./Tip";
 import { activeInSight, ROW_CONTROLS, type ListHandle, type OpenRequest } from "./library/LibraryPane";
+import { MARKS, META, NAME_COLUMN, rowClass, rowHeight } from "./library/rowLook";
 import { useSelection } from "./library/useSelection";
 import { PREVIEW_BAR_SPACE } from "./PreviewBar";
 import { usePreviewStyle } from "./PreviewStyle";
@@ -82,18 +87,17 @@ import { IS_MAC } from "./TitleBar";
 /*
  * The Google Fonts source's own view: the whole catalog, as the place to get Google Fonts and
  * manage them (docs/ARCHITECTURE.md, Front end). The sidebar's Google Fonts row opens it, under
- * the main toolbar, whose search and Variable work on it, and whose filter is All / Downloaded /
- * Active / Updates (googleCatalog.ts); the preview bar's text, size and styling work on it too.
- * Under the toolbar a slim bar has the categories, "Installed" (yours first), Update all and
- * Refresh; App puts the footer rail under it (the counts, `GoogleFooterNote` and where the
- * catalog comes from, `GOOGLE_SOURCE`).
+ * the main toolbar, whose search, count and View options (google/GoogleViewOptions.tsx) work on
+ * it; the preview bar's text, size and styling do too. Under the toolbar a slim bar has the
+ * categories and All / Downloaded / Updates (googleCatalog.ts). When Google can't be reached, a
+ * line above the list says so.
  *
- * Each family's row: its preview and facts, then what fits it (googleCatalog.rowPlan): Get; for
- * a family downloaded here, the on/off switch, as in the library (Option-click, busy marks,
- * every state's mark), and Uninstall on hover (asks first, then offers Undo); Update when
- * there's a newer version. A family that's only your own copy has no switch here: on hover it
- * offers Google's version. Double-click or Return opens the font page of a family you have
- * (downloaded or your copy), and right-click (or Shift-F10) its font menu.
+ * Each family's row reads like the library's: name and facts, preview, then what fits it
+ * (googleCatalog.rowPlan): Get; for a family you have, the on/off switch (Option-click, busy
+ * marks, every state's mark), with the place your own copy is in beside it; Update when there's
+ * a newer version; how far a download is, with Stop. On hover: Uninstall for a download (asks
+ * first, then offers Undo), or Google's version of a family that's your own copy. Double-click
+ * or Return opens the font page of a family you have, and right-click (or Shift-F10) its menu.
  *
  * Like the library list, it's a listbox: the list keeps focus and points at the active row with
  * aria-activedescendant, arrow keys, Home/End and Page Up/Down move, and only the active row's
@@ -142,15 +146,6 @@ function PlainName({ family, height, hidden }: { family: GoogleFamily; height: n
   );
 }
 
-/** "Your copy": the preview is drawn from a copy of the family elsewhere in your library. */
-function YourCopy() {
-  return (
-    <Badge variant="outline" className="shrink-0 text-muted-foreground">
-      Your copy
-    </Badge>
-  );
-}
-
 /** Typed characters an online preview can't show: its file holds only basic Latin letters, so
  *  what you type never leaves the computer. The family itself may well have them. An icon with
  *  no words beside it: its tooltip is its label, with the characters, and screen readers hear
@@ -172,12 +167,12 @@ function AlphabetHint({ text }: { text: string }) {
 }
 
 /**
- * A catalog row's preview and the line of facts under it. The preview comes from, in order:
- * the downloaded files; a copy of the family already in your library ("Your copy"); an online
- * preview file (when they're on, googlePreviews.ts); or the name in the interface font. Icon
- * families show a few of their icons. Like the library list, a local font waits for its
- * profile at most 300 ms, then draws the name. Every preview is `size` tall whatever draws it,
- * so a row never changes height when its font arrives.
+ * A catalog row's name, facts and preview. The preview comes from, in order: the downloaded
+ * files; a copy of the family already in your library; an online preview file (when they're on,
+ * googlePreviews.ts); or the name in the interface font. Icon families show a few of their
+ * icons. Like the library list, a local font waits for its profile at most 300 ms, then draws
+ * the name. Every preview is `size` tall whatever draws it, so a row never changes height when
+ * its font arrives.
  */
 function FamilyInfo({
   family,
@@ -185,7 +180,8 @@ function FamilyInfo({
   text,
   online,
   size,
-  downloaded,
+  facts: factsLine,
+  quiet,
   factsId,
 }: {
   family: GoogleFamily;
@@ -193,7 +189,10 @@ function FamilyInfo({
   text: string;
   online: boolean;
   size: number;
-  downloaded: boolean;
+  /** Its category and styles, under the name. */
+  facts: string;
+  /** It's off: a quieter preview, as in the library. */
+  quiet: boolean;
   /** The facts line's id: the row's description for screen readers. */
   factsId: string;
 }) {
@@ -264,48 +263,40 @@ function FamilyInfo({
     shown = { kind: "plain" };
   }
 
-  // Drawn in a page font (the family's own, or its icons or script): its name in plain letters
-  // goes on the line below too.
   const f = shown.kind === "font" ? shown : null;
-  // The line below describes the file the row settles on, also while its font is still loading
+  // The marks describe the file the row settles on, also while its font is still loading
   // (the preview shows the name meanwhile), so it doesn't change as the font arrives.
   const facts = f ?? (rowShown && describesRowFile(rowStatus) ? rowShown : null);
   return (
-    <div className="min-w-0 flex-1">
-      {f ? (
-        <PreviewText
-          fontFamily={`"${f.face}"`}
-          face={f.face}
-          text={f.text}
-          size={size}
-          ready={f.ready}
-          profile={f.profile}
-          ownText={f.ownText}
-          typed={f.typed}
-          sample={f.sample}
-        />
-      ) : (
-        <PlainName family={family} height={height} hidden={shown.kind === "plain" && shown.hidden} />
-      )}
-      {/* One line, always as tall as a badge: what it holds can change (a badge arrives with a
-          preview), its height can't, so the row never moves the rows below it. */}
-      <div id={factsId} className="mt-0.5 flex h-5 min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden text-xs whitespace-nowrap text-muted-foreground">
-        {facts && (
-          // Screen readers already hear the name from the row's name. While the font loads, the
-          // preview shows the name itself: this one only keeps its place (invisible, so nothing
-          // below moves when the font arrives), and so does the badge, which would describe
-          // characters the row isn't showing yet.
-          <span className={cn("min-w-0 truncate text-foreground", !f && "invisible")} aria-hidden>
-            {family.family}
-          </span>
+    <>
+      <div className={NAME_COLUMN}>
+        <span className="type-ui-emphasis fade-truncate" aria-hidden>
+          {family.family}
+        </span>
+        <span id={factsId} className={META}>
+          <span className="fade-truncate">{factsLine}</span>
+          <span className="sr-only">. License: {family.license}.</span>
+        </span>
+      </div>
+      <div className={cn("min-w-0 flex-1", quiet && "text-text-label")}>
+        {f ? (
+          <PreviewText
+            fontFamily={`"${f.face}"`}
+            face={f.face}
+            text={f.text}
+            size={size}
+            ready={f.ready}
+            profile={f.profile}
+            ownText={f.ownText}
+            typed={f.typed}
+            sample={f.sample}
+          />
+        ) : (
+          <PlainName family={family} height={height} hidden={shown.kind === "plain" && shown.hidden} />
         )}
-        {downloaded && (
-          <Badge variant="secondary" className="gap-1">
-            <Icon name="checkmark" size={12} />
-            Downloaded
-          </Badge>
-        )}
-        {facts && source === "library" && font && <YourCopy />}
+      </div>
+      <span className={MARKS}>
+        {/* While its font loads, a badge would describe characters the row isn't showing yet. */}
         {facts && facts.sample && !icons && (
           <span className={cn("contents", !f && "[&>*]:invisible")}>
             <SampleBadge profile={facts.profile} row="family" />
@@ -313,22 +304,14 @@ function FamilyInfo({
         )}
         {facts?.typed && <MissingHint text={facts.text} profile={facts.profile} />}
         {facts?.typed && source === "online" && <AlphabetHint text={facts.text} />}
-        {(facts || downloaded) && <span className={cn("shrink-0", facts && !f && !downloaded && "invisible")}>·</span>}
-        <span className="shrink-0">{categoryLabel(family.category)}</span>
-        <span className="shrink-0">·</span>
-        <span className="shrink-0">
-          {family.weights.length} {family.weights.length === 1 ? "weight" : "weights"}
-          {family.styles.includes("italic") ? " + italics" : ""}
-        </span>
-        {family.variable && <Badge variant="outline">Variable</Badge>}
-        <span className="shrink-0 font-mono text-[11px]">{family.license}</span>
-      </div>
-    </div>
+      </span>
+    </>
   );
 }
 
 /** What a row's buttons do. Each runs on that row's family. */
 interface RowCommands {
+  stop: (fam: GoogleFamily) => void;
   get: (fam: GoogleFamily, copy: boolean) => void;
   update: (fam: GoogleFamily) => void;
   uninstall: (fam: GoogleFamily) => void;
@@ -341,15 +324,15 @@ interface RowCommands {
 const HOVER_ONLY =
   "opacity-0 group-hover/row:opacity-100 group-aria-selected/row:opacity-100 group-data-[current]/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100";
 
-/** A row's buttons and switch, after its preview: what `rowPlan` says fits, in this order:
- *  Update (or Working…), the hover button, then the switch or Get. Your own copy has no switch
- *  here, so its place stays empty and the hover button sits where Uninstall will. Only the
- *  active row's controls are in the Tab order (`tab`). */
+/** A row's buttons and switch, after its preview: what `rowPlan` says fits. First the hover
+ *  button, then where your own copy is, Update (or how a download is going), and the switch or
+ *  Get. Only the active row's controls are in the Tab order (`tab`). */
 function RowControls({
   fam,
   plan,
   holding,
-  working,
+  place,
+  progress,
   switchBusy,
   tab,
   stateId,
@@ -358,35 +341,20 @@ function RowControls({
   fam: GoogleFamily;
   plan: RowPlan;
   holding: Holding | undefined;
-  working: boolean;
+  /** Where your own copy is ("Type Projects"). */
+  place: string;
+  /** Its download, while one runs. */
+  progress: DownloadProgress | undefined;
   switchBusy: boolean;
   tab: number;
   stateId: string;
   commands: RowCommands;
 }) {
   const name = fam.family;
-  const faces = switchFaces(holding);
+  const working = plan.main === "working" || plan.extras.includes("working");
   return (
     // Clicks on the controls don't select the row or open the font page.
-    <div className="flex shrink-0 items-center gap-1.5" data-no-drag onDoubleClick={(e) => e.stopPropagation()}>
-      {plan.extras.map((extra) => {
-        switch (extra) {
-          case "working":
-            return (
-              <span key={extra} className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Spinner aria-hidden className="size-3.5" />
-                Working…
-              </span>
-            );
-          case "update":
-            return (
-              <Button key={extra} size="sm" variant="outline" tabIndex={tab} aria-label={`Update ${name}`} onClick={() => commands.update(fam)}>
-                <Icon name="update-now" size={16} />
-                Update
-              </Button>
-            );
-        }
-      })}
+    <div className="flex min-w-32 shrink-0 items-center justify-end gap-3" data-no-drag onDoubleClick={(e) => e.stopPropagation()}>
       {plan.hover === "uninstall" && (
         <Tip tip="Uninstall">
           <Button size="icon-sm" variant="ghost" tabIndex={tab} aria-label={`Uninstall ${name}`} className={HOVER_ONLY} onClick={() => commands.uninstall(fam)}>
@@ -401,11 +369,26 @@ function RowControls({
           </Button>
         </Tip>
       )}
-      {/* No switch until it's downloaded: its place stays, as wide as the switch. */}
-      {plan.hover && !plan.main && <span aria-hidden className="w-8 shrink-0" />}
+      {place && !working && <span className="type-caption max-w-40 fade-truncate text-text-label @max-[640px]/row:hidden">In {place}</span>}
+      {working && (
+        <span className="type-caption whitespace-nowrap text-text-label tabular-nums">
+          {progress ? (progress.stopping ? "Stopping…" : progressText(progress)) : "Working…"}
+        </span>
+      )}
+      {progress && !progress.stopping && (
+        <Button size="sm" variant="ghost" tabIndex={tab} aria-label={`Stop downloading ${name}`} onClick={() => commands.stop(fam)}>
+          Stop
+        </Button>
+      )}
+      {plan.extras.includes("update") && (
+        <Button size="sm" variant="outline" tabIndex={tab} aria-label={`Update ${name}`} onClick={() => commands.update(fam)}>
+          <Icon name="update-now" size={16} />
+          Update
+        </Button>
+      )}
       {plan.main === "switch" && (
         <StateControl
-          state={summarize(faces)}
+          state={summarize(switchFaces(holding))}
           single={false}
           label={`Activate ${name}`}
           busy={switchBusy || working}
@@ -420,14 +403,8 @@ function RowControls({
           Get
         </Button>
       )}
-      {plan.main === "working" && (
-        <Button size="sm" variant="outline" disabled focusableWhenDisabled tabIndex={tab} aria-label={`Working on ${name}`}>
-          <Spinner aria-hidden className="size-4" />
-          Working…
-        </Button>
-      )}
       {/* The row's name says so too ("can't be downloaded here"). */}
-      {plan.main === "unavailable" && <span className="text-xs text-muted-foreground">Not downloadable here</span>}
+      {plan.main === "unavailable" && <span className="type-caption text-text-label">Not downloadable here</span>}
     </div>
   );
 }
@@ -445,15 +422,20 @@ interface Props {
   onlinePreviews: boolean;
   /** "Installed" (yours first): families you have (downloaded, or already in your library) come first. */
   yoursFirst: boolean;
-  onYoursFirst: (on: boolean) => void;
+  /** Where a copy of yours comes from, briefly ("Type Projects"). */
+  sourceOf: (copy: FontSummary) => string;
   /** Families with a download or uninstall in progress (owned by the app, so it survives leaving this view). */
   busy: Set<string>;
+  /** How far each download is, by catalog id. */
+  downloads: ReadonlyMap<string, DownloadProgress>;
   /** Files with an on/off request in progress (the library's). */
   switching: Set<string>;
   /** "Update all" is running (owned by the app). */
   updatingAll: boolean;
   /** Downloads or updates a family. `unchanged` in the result: an update found nothing new. */
   onInstall: (id: string) => Promise<GoogleInstallResult>;
+  /** Stops a family's download. */
+  onStop: (id: string) => void;
   /** Uninstalls a downloaded family (already confirmed here); the app offers Undo. */
   onRemove: (family: GoogleFamily) => Promise<void>;
   onUpdateAll: (families: GoogleFamily[]) => Promise<void>;
@@ -476,11 +458,13 @@ export function GoogleFontsPanel({
   size,
   onlinePreviews,
   yoursFirst,
-  onYoursFirst,
+  sourceOf,
   busy,
+  downloads,
   switching,
   updatingAll,
   onInstall,
+  onStop,
   onRemove,
   onUpdateAll,
   onActivate,
@@ -490,7 +474,7 @@ export function GoogleFontsPanel({
   resetKey,
   ref,
 }: Props) {
-  const { catalog, loading, error, reload, category, setCategory, holdings, visible } = view;
+  const { catalog, loading, error, reload, show, setShow, category, setCategory, holdings, visible } = view;
   const listId = useId();
   const tagIndex = useTagIndex();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -529,11 +513,12 @@ export function GoogleFontsPanel({
   const virtualizer = useVirtualizer({
     count: items.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (i) => (items[i].kind === "heading" ? HEADING_HEIGHT : Math.ceil(ROW_HEIGHT * size) + 43),
+    estimateSize: (i) => (items[i].kind === "heading" ? HEADING_HEIGHT : rowHeight(size)),
     getItemKey: (i) => {
       const item = items[i];
       return item.kind === "heading" ? item.id : rowKeyOf(item.family.id);
     },
+    paddingStart: 6,
     // Room under the last row, and when a row is scrolled into view, for the preview bar.
     paddingEnd: PREVIEW_BAR_SPACE,
     scrollPaddingEnd: PREVIEW_BAR_SPACE,
@@ -560,7 +545,7 @@ export function GoogleFontsPanel({
     const row = item ? items[item.index] : undefined;
     return row?.kind === "family" ? rowKeyOf(row.family.id) : undefined;
   };
-  const pageSize = () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 0) / (ROW_HEIGHT * size + 43)));
+  const pageSize = () => Math.max(1, Math.floor((scrollRef.current?.clientHeight ?? 0) / rowHeight(size)));
 
   // While the list has focus it always has an active row.
   useEffect(() => {
@@ -674,7 +659,7 @@ export function GoogleFontsPanel({
       const message = await action();
       if (message) toast.success(message);
     } catch (e) {
-      toast.error(fam.family, { description: e instanceof Error ? e.message : String(e) });
+      if (!wasStopped(e)) toast.error(fam.family, { description: e instanceof Error ? e.message : String(e) });
     }
   };
   const [removing, setRemoving] = useState<GoogleFamily | null>(null);
@@ -683,6 +668,7 @@ export function GoogleFontsPanel({
   if (removing && removing !== removingShown) setRemovingShown(removing);
   const removeConfirmed = useRef(false);
   const commands: RowCommands = {
+    stop: (fam) => onStop(fam.id),
     get: (fam, copy) =>
       void run(fam, () => onInstall(fam.id).then(() => (copy ? `Downloaded Google's ${fam.family} and turned it on` : `${fam.family} downloaded and turned on`))),
     update: (fam) =>
@@ -706,7 +692,7 @@ export function GoogleFontsPanel({
       aria-label="Google Fonts families"
       aria-activedescendant={focused && activeItem && selection.focus ? optionId(selection.focus) : undefined}
       // Keyboard focus shows on the active row; while that row is out of sight, on the list itself.
-      className={cn("min-h-0 flex-1 overflow-y-auto", focused && keyboard && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
+      className={cn("min-h-0 flex-1 overflow-y-auto fade-y", focused && keyboard && !activeOnScreen ? "outline-2 -outline-offset-2 outline-ring/60" : "outline-none")}
       onKeyDown={onKeyDown}
       onMouseDown={() => {
         pressedAt.current = performance.now();
@@ -743,50 +729,26 @@ export function GoogleFontsPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* The slim bar: what kind of families, their order, and updating them. */}
+      {/* The slim bar: what kind of families, and which of them. */}
       <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2">
-        <ChoiceGroup
-          look="chips"
-          label="Category"
-          value={category}
-          options={[...CATEGORIES]}
-          onChange={setCategory}
-        />
+        <ChoiceGroup look="chips" label="Category" value={category} options={[...CATEGORIES]} onChange={setCategory} />
         <span className="min-w-2 flex-1" />
-        {/* On: installed families come first. */}
-        <label className="flex cursor-default items-center gap-2 text-xs text-muted-foreground has-[[role=switch]:focus-visible]:text-foreground">
-          <Switch checked={yoursFirst} onCheckedChange={(on) => onYoursFirst(on)} aria-label="Installed" />
-          Installed
-        </label>
-        {updates.length > 0 && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => !updatingAll && void onUpdateAll(updates)}
-            disabled={updatingAll}
-            focusableWhenDisabled
-          >
-            <Icon name="update-now" size={16} className={cn(updatingAll && "animate-spin")} />
-            {updatingAll ? "Updating…" : `Update all · ${updates.length.toLocaleString()}`}
+        {show === "updates" && updates.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => !updatingAll && void onUpdateAll(updates)} disabled={updatingAll} focusableWhenDisabled>
+            {updatingAll ? "Updating…" : "Update All"}
           </Button>
         )}
-        <Tip tip="Refresh catalog">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Refresh catalog"
-            onClick={() => !loading && reload(true)}
-            disabled={loading}
-            focusableWhenDisabled
-          >
-            <Icon name="renew" size={16} className={cn(loading && "animate-spin")} />
-          </Button>
-        </Tip>
+        <ChoiceGroup
+          label="Show families"
+          value={show}
+          // How many have an update, so it's seen without picking it.
+          options={CATALOG_SHOWS.map((o) => (o.value === "updates" && updates.length ? { ...o, label: `${o.label} ${updates.length.toLocaleString()}` } : o))}
+          onChange={setShow}
+        />
       </div>
+      <CatalogNotice onlinePreviews={onlinePreviews} stale={!!catalog?.stale} loading={loading} onRefresh={() => reload(true)} />
       {category === "icons" && (
-        <p className="shrink-0 border-b px-4 py-1.5 text-xs text-muted-foreground">
-          Icon fonts draw an icon when you type its name, such as “home”, in apps that support ligatures (letters drawn as one shape).
-        </p>
+        <NoticeLine text="Icon fonts draw an icon when you type its name, such as “home”, in apps that support ligatures (letters drawn as one shape)." />
       )}
 
       {error && !catalog ? (
@@ -814,10 +776,10 @@ export function GoogleFontsPanel({
                       data-index={item.index}
                       ref={virtualizer.measureElement}
                       aria-hidden
-                      className="absolute top-0 left-0 flex w-full items-end border-b bg-surface-raised px-4 pb-1.5"
+                      className="absolute inset-x-2 top-0 flex items-end px-4 pb-1.5"
                       style={{ transform: `translateY(${item.start}px)`, height: HEADING_HEIGHT }}
                     >
-                      <h3 className="text-xs font-medium text-muted-foreground">
+                      <h3 className="type-label text-text-label">
                         {row.label} · {row.count.toLocaleString()}
                       </h3>
                     </div>
@@ -831,7 +793,9 @@ export function GoogleFontsPanel({
                 const isSelected = selection.keys.has(key);
                 const active = selection.focus === key;
                 const id = optionId(key);
-                const switchBusy = switchFaces(holding).some((face) => face.copies.some((c) => switching.has(c.path)));
+                const faces = switchFaces(holding);
+                const state = summarize(faces);
+                const switchBusy = faces.some((face) => face.copies.some((c) => switching.has(c.path)));
                 return (
                   <div
                     key={item.key}
@@ -847,11 +811,7 @@ export function GoogleFontsPanel({
                     aria-describedby={`${id}-facts ${id}-state`}
                     // The current row of the focused list shows its hover button, as hover does.
                     data-current={active && focused ? "" : undefined}
-                    className={cn(
-                      "group/row absolute top-0 left-0 flex w-full cursor-default items-center gap-3 border-b px-4 py-2.5",
-                      isSelected ? "bg-surface-selected" : "hover:bg-surface-hover",
-                      active && focused && keyboard && "outline-2 -outline-offset-2 outline-ring/60",
-                    )}
+                    className={cn(rowClass(isSelected, active && focused && keyboard, false), "absolute inset-x-2 top-0")}
                     style={{ transform: `translateY(${item.start}px)` }}
                     onClick={(e) => {
                       if ((e.target as HTMLElement).closest(ROW_CONTROLS)) return;
@@ -868,14 +828,16 @@ export function GoogleFontsPanel({
                       text={previewText}
                       online={onlinePreviews}
                       size={size}
-                      downloaded={plan.downloaded}
+                      facts={factsText(fam, holding)}
+                      quiet={plan.main === "switch" && !state.lock && state.on === 0}
                       factsId={`${id}-facts`}
                     />
                     <RowControls
                       fam={fam}
                       plan={plan}
                       holding={holding}
-                      working={working}
+                      place={plan.have && !plan.downloaded ? sourceOf(faces[0].primary) : ""}
+                      progress={downloads.get(fam.id)}
                       switchBusy={switchBusy}
                       tab={active ? 0 : -1}
                       stateId={`${id}-state`}
@@ -886,7 +848,7 @@ export function GoogleFontsPanel({
               })}
             </div>
             {visible.length === 0 && (
-              <div className="p-6 text-center text-sm text-muted-foreground">{noMatchText(view.filters)}</div>
+              <EmptyState size="sm" icon="search" title={noMatchText(view.filters)} />
             )}
           </ContextMenuTrigger>
           <ContextMenuContent className="min-w-56">
@@ -928,26 +890,23 @@ export function GoogleFontsPanel({
   );
 }
 
-/** Where the catalog and its files come from, at the right of the footer rail. */
-export const GOOGLE_SOURCE = "Catalog by Fontsource · files from Google";
-
 /**
- * The footer rail's note on the Google Fonts view, only while something's wrong: Google can't be
- * reached for online previews, or the catalog shown is the last saved copy. Short, on one line;
- * while it's cut short, all of it is on hover. Screen readers have all of it anyway.
+ * A line above the list, only while something's wrong: Google can't be reached for online
+ * previews, or the catalog shown is the last saved copy.
  */
-export function GoogleFooterNote({ onlinePreviews, stale }: { onlinePreviews: boolean; stale: boolean }) {
+function CatalogNotice({ onlinePreviews, stale, loading, onRefresh }: { onlinePreviews: boolean; stale: boolean; loading: boolean; onRefresh: () => void }) {
   const offline = useGoogleOffline() && onlinePreviews;
   const words = [offline && `Google can't be reached, so some families show their names. ${KEEPS_TRYING}`, stale && "Showing the last saved catalog."]
     .filter(Boolean)
     .join(" ");
   if (!words) return null;
   return (
-    <span className="flex min-w-0 items-center gap-1">
-      <Icon name="cloud--offline" size={13} className="shrink-0" />
-      <CutShort tip={words} contentClassName="max-w-sm whitespace-normal">
-        <span className="truncate">{words}</span>
-      </CutShort>
-    </span>
+    <NoticeLine icon="cloud--offline" text={words}>
+      {stale && (
+        <Button size="sm" variant="ghost" onClick={() => !loading && onRefresh()} disabled={loading} focusableWhenDisabled>
+          {loading ? "Checking…" : "Try Again"}
+        </Button>
+      )}
+    </NoticeLine>
   );
 }

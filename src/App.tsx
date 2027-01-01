@@ -45,7 +45,7 @@ import {
   isOnNow,
   SYSTEM_FONTS_ICON,
 } from "@/library";
-import { hiddenBySidebar, placeLabel, SERVICE_LABELS, sourceFolders, sourceOf } from "@/places";
+import { hiddenBySidebar, placeLabel, sourceFolders, sourceOf } from "@/places";
 import { describeSort, layoutInfo, layoutShortcut, sizeShortcut, sortInfo, stepSize } from "@/viewOptions";
 import {
   commandName,
@@ -110,19 +110,22 @@ import { REVEAL_LABEL } from "@/components/fontPage/InfoTab";
 import { ViewOptions } from "@/components/ViewOptions";
 import { PreviewStyleContext, usePreviewStyleValue } from "@/components/PreviewStyle";
 import { FontPage } from "@/components/fontPage/FontPage";
-import { BackButton } from "@/components/fontPage/PageHeader";
-import { Tip, TIP_DELAY, TIP_INSTANT_WINDOW } from "@/components/Tip";
+import { TIP_DELAY, TIP_INSTANT_WINDOW } from "@/components/Tip";
 import { StateWordingContext, type SwitchWording } from "@/components/ActivationSwitch";
-import { GOOGLE_SOURCE, GoogleFontsPanel, GoogleFooterNote } from "@/components/GoogleFontsPanel";
+import { GoogleFontsPanel } from "@/components/GoogleFontsPanel";
+import { GoogleViewOptions } from "@/components/google/GoogleViewOptions";
 import { useGoogleView } from "@/components/google/useGoogleView";
-import { ChoiceGroup } from "@/components/ChoiceGroup";
-import { CATALOG_SHOWS } from "@/googleCatalog";
-import { catalogCountText, placeCountText } from "@/footerCounts";
-import { FOOTER_RAIL_HEIGHT, ListFrame } from "@/components/FooterRail";
+import { wasStopped, type DownloadProgress } from "@/googleCatalog";
+import { adobeCountText, catalogCountText, placeCountText } from "@/footerCounts";
+import { ListFrame } from "@/components/ListFrame";
 import { PREVIEW_BAR_SPACE, PreviewBar } from "@/components/PreviewBar";
-import { AdobeFontsPanel } from "@/components/AdobeFontsPanel";
-import { PurchasesPanel } from "@/components/PurchasesPanel";
-import { IS_MAC, type PageBack } from "@/components/TitleBar";
+import { useAdobeView } from "@/components/adobe";
+import { AdobeActions, AdobeFontsPanel } from "@/components/AdobeFontsPanel";
+import { ImportMenu } from "@/components/purchases/ImportMenu";
+import { needsReview, PurchaseReview } from "@/components/purchases/PurchaseReview";
+import { PurchasesEmpty } from "@/components/purchases/PurchasesEmpty";
+import { usePurchases } from "@/components/purchases/usePurchases";
+import { IS_MAC } from "@/components/TitleBar";
 import { cancelDrag, isDragging } from "@/tags/drag";
 import { locateFolder } from "@/tags/locate";
 import { useLocations } from "@/tags/locations";
@@ -139,7 +142,7 @@ import { applyTheme, useDarkTheme } from "@/settings/theme";
 import { DEFAULT_SETTINGS, SettingsContext, useSettingsStore } from "@/settings/useSettings";
 import { useSyncEvents } from "@/sync/store";
 import { popupOpen, useNav } from "@/useNav";
-import { findIntent, type CatalogPageEntry, type GroupsFilter, type Page, type PageReturn } from "@/nav";
+import { findIntent, type GroupsFilter, type Page, type PageReturn } from "@/nav";
 import type { GroupingOptions } from "@/familyGroups";
 import { FamilyGroupsContext, reloadFamilyChoices, useFamilyChoices, type OpenFamilyGroups } from "@/families/store";
 import { FamilyGroupsPage, GROUPS_SEARCH_ID } from "@/components/FamilyGroupsPage";
@@ -151,14 +154,12 @@ const LIVE_REFRESH_MS = 4000;
 const ANNOUNCE_MS = 15000;
 /** Recently Added starts newest first, whatever the library's sort is (see `chooseSort`). */
 const RECENT_SORT: SortOrder = { key: "added", desc: true };
-/** The Browse button on Purchases: focus comes back to it from its page. */
-const BROWSE_ID = "browse-service";
-/** Toasts stack above the footer rail and the preview bar (bottom right, where the bar's Ink and paper
- *  and Reset and the rail's source line are), so an Undo never covers them. */
-const TOAST_OFFSET = { bottom: FOOTER_RAIL_HEIGHT + PREVIEW_BAR_SPACE };
-/** The layouts the Google Fonts view can't show yet: it shows as rows (the toolbar greys the
+/** Toasts stack above the preview bar (bottom right, where its Ink and paper and Reset are), so an
+ *  Undo never covers them. */
+const TOAST_OFFSET = { bottom: PREVIEW_BAR_SPACE };
+/** The layouts Google Fonts and Adobe Fonts can't show yet: they show as rows (the toolbar greys the
  *  others out). */
-const GOOGLE_LAYOUTS = ["tiles", "table"] as const;
+const ROWS_ONLY = ["tiles", "table"] as const;
 
 /** Unix seconds now, to the hour: Recently Added's 30 days move on while Fontface stays open. */
 function useHourNow(): number {
@@ -175,7 +176,6 @@ function useHourNow(): number {
  *  page's heading). */
 function returnElement(closed: Page): string | null {
   if (closed.kind === "font") return closed.returnTo;
-  if (closed.kind === "catalog") return null;
   return closed.returnTo && "element" in closed.returnTo ? closed.returnTo.element : null;
 }
 
@@ -193,13 +193,6 @@ function focusShown(el: HTMLElement) {
   void getComputedStyle(el).visibility;
   el.focus({ preventScroll: true });
   el.style.transition = transition;
-}
-
-/** A service's page on the page stack: its header has Back, and its heading takes focus when it opens. */
-function CatalogPage({ placeName, onBack, children }: { placeName: string; onBack: () => void; children: (back: PageBack) => React.ReactNode }) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
-  return <>{children({ leading: <BackButton placeName={placeName} onBack={onBack} />, headingRef })}</>;
 }
 
 export default function App() {
@@ -243,16 +236,36 @@ export default function App() {
   /** Bumped after each Google Fonts change, so the Google Fonts view reloads its catalog. */
   const [googleVersion, setGoogleVersion] = useState(0);
   const [googleUpdatingAll, setGoogleUpdatingAll] = useState(false);
+  /** How far each Google Fonts download is, by catalog id. */
+  const [googleDownloads, setGoogleDownloads] = useState<ReadonlyMap<string, DownloadProgress>>(new Map());
+  const setDownload = (id: string, to: DownloadProgress | null) =>
+    setGoogleDownloads((was) => {
+      const next = new Map(was);
+      if (to) next.set(id, to);
+      else next.delete(id);
+      return next;
+    });
+  useEffect(() => {
+    const unlisten = listen<{ id: string; file: number; of: number }>("google-progress", ({ payload: { id, file, of } }) =>
+      // One that has just ended stays ended.
+      setGoogleDownloads((was) => (was.has(id) ? new Map(was).set(id, { ...was.get(id), file, of }) : was)),
+    );
+    return () => {
+      unlisten.then((fn) => fn());
+    };
+  }, []);
   /** The same busy set, readable synchronously (so two clicks can't both start). */
   const googleBusyRef = useRef(new Set<string>());
-  /** Purchases: bumped when the watcher finds something or an import/removal finishes. */
-  const [purchasesVersion, setPurchasesVersion] = useState(0);
-  const [newPurchases, setNewPurchases] = useState(0);
+  const [purchases, setPurchases] = useState<PurchasesStatus | null>(null);
+  /** Why they couldn't be read, if they couldn't. */
+  const [purchasesError, setPurchasesError] = useState<string | null>(null);
+  const newPurchases = purchases ? newPurchaseCount(purchases) : 0;
   /** Whether watching for purchases is on (from the last status). While off, nothing checks the folders. */
   const purchasesWatching = useRef(false);
   const onPurchasesStatus = useCallback((st: PurchasesStatus) => {
     purchasesWatching.current = st.watching;
-    setNewPurchases(newPurchaseCount(st));
+    setPurchases(st);
+    setPurchasesError(null);
   }, []);
   const [purchaseBusy, setPurchaseBusy] = useState<Set<string>>(new Set());
   const purchaseBusyRef = useRef(new Set<string>());
@@ -379,7 +392,7 @@ export default function App() {
         return;
       }
       pendingFocus.current =
-        closed.kind === "font" ? { row: closed.returnTo } : closed.kind === "catalog" ? { element: closed.returnTo } : (closed.returnTo ?? { element: null });
+        closed.kind === "font" ? { row: closed.returnTo } : (closed.returnTo ?? { element: null });
       announce(`Back to ${placeNameRef.current}`);
     },
   });
@@ -410,14 +423,14 @@ export default function App() {
     pendingFocus.current = null;
     if (!want) return;
     if (want !== "search" && "element" in want) {
-      // The button that opened a service's page (Browse), else the list.
+      // What opened the page, else the list.
       const el = want.element ? document.getElementById(want.element) : null;
       if (el) return focusShown(el);
       if (listRef.current) return void listRef.current.focusRow(null);
     } else if (want !== "search" && listRef.current) return void listRef.current.focusRow(want.row);
     if (!focusSearch()) document.querySelector<HTMLElement>("main")?.focus();
   }, [pageOpen]);
-  const { clear: clearPages, open: openPage } = nav;
+  const { clear: clearPages } = nav;
   /** A sidebar click (or another way of going somewhere): the place changes and every page closes.
    *  Recently Added starts newest first; in Active, All / Active / Inactive is hidden and set to All. */
   const goToPlace = useCallback(
@@ -433,7 +446,7 @@ export default function App() {
   const searchLibrary = () => {
     if (pageOpen) pendingFocus.current = "search";
     goToPlace({ kind: "all" });
-    // Once All Fonts shows its toolbar (another place, or the Adobe Fonts view, may be in view).
+    // Once All Fonts is in view.
     if (!pageOpen) requestAnimationFrame(() => focusSearch());
   };
   const toggleDetailsRef = useRef(() => {});
@@ -455,18 +468,9 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  /** Browse on Purchases: its own page, over its list. */
-  const openCatalog = useCallback(
-    (service: CatalogPageEntry["service"]) => {
-      openPage({ kind: "catalog", service, returnTo: BROWSE_ID });
-      announce(`Opened the ${SERVICE_LABELS[service]} page`);
-    },
-    [openPage, announce],
-  );
   // ⌘F (Ctrl+F on Windows) goes to Search, leaving a font page if one is open (on the Google
-  // Fonts view, Search searches the catalog). On Family groups it goes to that page's own
-  // search, and on Purchases (no search) it does nothing, so neither page closes and loses its
-  // place (nav.findIntent).
+  // Fonts and Adobe Fonts views, Search searches those). On Family groups it goes to that page's
+  // own search, so the page doesn't close and lose its place (nav.findIntent).
   const onTop = nav.pages[nav.pages.length - 1];
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -490,8 +494,6 @@ export default function App() {
           }
           break;
         }
-        case null:
-          e.preventDefault();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -631,11 +633,10 @@ export default function App() {
     api
       .purchasesStatus()
       .then((st) => my === purchaseCountSeq.current && onPurchasesStatus(st))
-      .catch(() => {});
+      .catch((e) => my === purchaseCountSeq.current && setPurchasesError(String(e)));
   }, [onPurchasesStatus]);
   useEffect(() => {
     const unlisten = listen<number[]>("purchases-changed", (e) => {
-      setPurchasesVersion((v) => v + 1);
       countNewPurchases();
       const n = e.payload.length;
       toast.info(n === 1 ? "New font download found" : `${n} new font downloads found`, {
@@ -644,9 +645,7 @@ export default function App() {
           label: "Review",
           onClick: () => {
             goToPlace({ kind: "service", id: "purchases" });
-            openCatalog("purchases");
-            // The page opens in the library, so leave settings if they're open. Its heading
-            // takes focus, so focus doesn't go back to where it was before settings.
+            // It's in the library, so leave settings if they're open.
             closeSettings({ restoreFocus: false });
           },
         },
@@ -656,7 +655,7 @@ export default function App() {
     return () => {
       unlisten.then((fn) => fn());
     };
-  }, [countNewPurchases, closeSettings, goToPlace, openCatalog]);
+  }, [countNewPurchases, closeSettings, goToPlace]);
 
   // A folder view whose folder is gone (e.g. removed while a removal was still running) falls
   // back to All Fonts.
@@ -954,7 +953,6 @@ export default function App() {
     } finally {
       purchaseBusyRef.current.delete(key);
       setPurchaseBusy(new Set(purchaseBusyRef.current));
-      setPurchasesVersion((v) => v + 1);
       countNewPurchases();
     }
   };
@@ -1040,6 +1038,11 @@ export default function App() {
       }
       toast.success(`Removed ${removed} ${name} ${removed === 1 ? "font set" : "font sets"}`);
     });
+  const buys = usePurchases(
+    purchases,
+    countNewPurchases,
+    { add: importPurchase, addPath: importPurchasePath, replace: replacePurchase, remove: removePurchase, subscriptionEnded: purchaseSubscriptionEnded },
+  );
 
   /**
    * Downloads a Google Fonts family, adds it to the library, and turns it on. An update turns
@@ -1052,7 +1055,9 @@ export default function App() {
    */
   const installGoogle = (id: string) =>
     googleOp(id, async () => {
-      const result = await api.googleInstall(id);
+      setDownload(id, { file: 0, of: 0 });
+      // From here on it can't be stopped: the fonts are in place, and turn on next.
+      const result = await api.googleInstall(id).finally(() => setDownload(id, null));
       if (result.unchanged) return result;
       // An update turns back on exactly what was on before; a renamed file (e.g. statics rebuilt
       // as a variable font) counts as the file it replaced.
@@ -1070,7 +1075,12 @@ export default function App() {
       return result;
     });
 
-  /** Updates families one at a time, skipping any already being worked on. */
+  const stopGoogle = (id: string) => {
+    setGoogleDownloads((was) => (was.has(id) ? new Map(was).set(id, { ...was.get(id)!, stopping: true }) : was));
+    api.googleStop(id).catch(() => {});
+  };
+
+  /** Updates families one at a time, skipping any already being worked on. Stop ends the rest too. */
   const updateAllGoogle = async (families: GoogleFamily[]) => {
     if (googleUpdatingAll) return;
     setGoogleUpdatingAll(true);
@@ -1084,6 +1094,7 @@ export default function App() {
           if ((await installGoogle(fam.id)).unchanged) current.push(fam.family);
           else updated++;
         } catch (e) {
+          if (wasStopped(e)) break;
           toast.error(fam.family, { description: e instanceof Error ? e.message : String(e) });
         }
       }
@@ -1330,8 +1341,6 @@ export default function App() {
         return "Pair";
       case "groups":
         return "Family groups";
-      case "catalog":
-        return SERVICE_LABELS[under.service];
       default:
         return placeName;
     }
@@ -1347,9 +1356,14 @@ export default function App() {
   const source = sourceOf(view, folders, services);
   const sourceKey = source ? `${source}:${sourceFolders(source, folders, services).map((f) => `${f.id}=${f.path}`).join(",")}` : "";
   const sourceRoots = useMemo(() => (source ? sourceFolders(source, folders, services) : []), [sourceKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const browsePurchases = source === "purchases";
+  const purchasesView = source === "purchases";
+  // Downloads to add and questions to answer, over the purchases already in the library.
+  const reviewing = purchasesView && needsReview(purchases, purchaseBusy);
+  useEffect(() => {
+    if (purchasesView) countNewPurchases();
+  }, [purchasesView, countNewPurchases]);
   // A source's view shows only its own folders' scans: Purchases with nothing in the library yet
-  // (no folder) keeps offering Browse while another folder is scanned. Other places can gain
+  // (no folder) keeps offering ways to add some while another folder is scanned. Other places can gain
   // fonts from any scan.
   const viewScan = source ? sourceRoots.map((f) => scans.get(f.id)).find(Boolean) : [...scans.values()][0];
   const resetKey = `${viewKey(view)}:${listStatus}:${variableOnly}:${query}`;
@@ -1357,13 +1371,12 @@ export default function App() {
   const filtersOn = !!query || listStatus !== "any" || variableOnly;
   const kinds = [listStatus !== "any" && listStatus, variableOnly && "variable", "fonts"].filter(Boolean).join(" ");
   const where = view.kind === "tag" ? " with this tag" : "";
-  /** What View options narrow the list to, beside the place's name. */
-  const narrowedTo = [listStatus !== "any" && (listStatus === "active" ? "Active" : "Inactive"), variableOnly && (listStatus === "any" ? "Variable" : "variable")]
-    .filter(Boolean)
-    .join(", ")
-    .concat(" only");
+  /** Views with a list of their own, not the library's. */
+  const ownList = googleView || adobePage;
+  const purchasesBare = purchasesView && !reviewing && !filtersOn && families.length === 0;
   const clearFilters = () => {
-    setStatus("any");
+    if (googleView) google.setShow("all");
+    else setStatus("any");
     setVariableOnly(false);
   };
   const noMatch = query ? `No ${kinds}${where} match “${query}”.` : `No ${kinds}${where || " here"}.`;
@@ -1436,25 +1449,15 @@ export default function App() {
   // The Google Fonts view's catalog and filters: the toolbar shows and changes them, the view
   // lists the families they keep. The toolbar's search and Variable work on it too.
   const google = useGoogleView({ shown: googleView, version: googleVersion, faces: allFaces, query, variableOnly });
+  const adobe = useAdobeView(adobePage, query, (st) => setAdobeCount(st.faces.length));
+  /** What View options narrow the list to, beside the place's name. */
+  const onlyOn = googleView ? google.show === "active" : listStatus === "active";
+  const onlyOff = !googleView && listStatus === "inactive";
+  const narrowedTo =
+    !adobePage && (onlyOn || onlyOff || variableOnly)
+      ? [onlyOn ? "Active" : onlyOff && "Inactive", variableOnly && (onlyOn || onlyOff ? "variable" : "Variable")].filter(Boolean).join(", ").concat(" only")
+      : "";
   const familyOfFaceKey = useCallback((key: string) => familyOfFace.get(key), [familyOfFace]);
-  /** The catalog's families you have, downloaded here or already in your library (its "Installed"). */
-  const googleInstalled = useMemo(
-    () => google.catalog?.families.filter((f) => f.installed || google.holdings.has(f.id)).length ?? 0,
-    [google.catalog, google.holdings],
-  );
-  const googleShows = CATALOG_SHOWS.map((o) => ({
-    value: o.value,
-    // How many have an update, so it's seen without picking the filter.
-    label:
-      o.value === "updates" && google.counts.updates > 0 ? (
-        <span className="flex items-center gap-1">
-          {o.label}
-          <span className="rounded-full bg-info-fill px-1.5 font-mono text-[11px] text-info-on-fill tabular-nums">{google.counts.updates.toLocaleString()}</span>
-        </span>
-      ) : (
-        o.label
-      ),
-  }));
   const faceOf = useCallback(
     (key: string): FaceRef | undefined => {
       const family = familyOfFace.get(key);
@@ -1793,7 +1796,7 @@ export default function App() {
               onCancelScan={(f) => api.cancelScan(f.id).catch((e) => toast.error(String(e)))}
               onImportPurchases={() => {
                 goToPlace({ kind: "service", id: "purchases" });
-                openCatalog("purchases");
+                buys.actions.pick(false);
               }}
               onLocateFolder={relocate}
               onRevealFolder={(f) => api.revealFolder(f.id).catch((e) => toast.error(`Couldn't show ${f.label}`, { description: String(e) }))}
@@ -1808,38 +1811,53 @@ export default function App() {
               {/* The list layer: the place picked in the sidebar. While a page is open it stays as it
                   was (scroll, selection, loaded previews), hidden and out of reach underneath. */}
               <div inert={pageOpen} className={cn("flex min-h-0 flex-1 flex-col", pageOpen && "invisible")}>
-              {adobePage ? (
-                <PreviewStyleContext.Provider value={previewStyle}>
-                  <AdobeFontsPanel previewText={previewText} size={size} bar={previewBar} onStatus={(st) => setAdobeCount(st.faces.length)} />
-                </PreviewStyleContext.Provider>
-              ) : (
-              <>
               <Toolbar
                 query={query}
                 onQuery={setQuery}
                 section={sectionOf(view)}
                 title={placeName}
-                // The Google Fonts view keeps its own count, in the footer rail.
-                count={googleView ? undefined : placeCountText(families.length, listedStyles, listedOn, !groupStyles)}
-                narrowed={googleView || (listStatus === "any" && !variableOnly) ? undefined : { label: narrowedTo, onClear: clearFilters }}
-                // The Google Fonts view: its own filter and search words, one layout, and no View
-                // options (its order is the catalog's; the preview bar has the rest).
-                filter={
-                  googleView ? (
-                    <>
-                      <ChoiceGroup label="Show families" value={google.show} options={googleShows} onChange={google.setShow} />
-                      <VariableToggle on={variableOnly} onChange={setVariableOnly} />
-                    </>
+                count={
+                  googleView
+                    ? google.catalog && catalogCountText(google.visible.length, google.catalog.families.length, google.counts.downloaded)
+                    : adobePage
+                      ? adobe.families.length > 0 && adobeCountText(adobe.visible.length, adobe.families.length)
+                      : !purchasesBare && placeCountText(families.length, listedStyles, listedOn, !groupStyles)
+                }
+                narrowed={narrowedTo ? { label: narrowedTo, onClear: clearFilters } : undefined}
+                // Google Fonts and Adobe Fonts have search words of their own, one layout, and no
+                // details panel. With no purchases at all there's nothing to search or arrange.
+                bare={purchasesBare}
+                searchLabel={googleView ? "Search Google Fonts" : adobePage ? "Search Adobe Fonts" : purchasesView ? "Search purchases" : undefined}
+                layout={ownList ? "rows" : layout}
+                onLayout={ownList ? () => {} : chooseLayout}
+                unavailableLayouts={ownList ? ROWS_ONLY : undefined}
+                importing={
+                  purchasesView && !purchasesBare ? (
+                    <ImportMenu
+                      actions={buys.actions}
+                      onManage={() => {
+                        setSettingsSection("purchases");
+                        openSettings();
+                      }}
+                    />
                   ) : undefined
                 }
-                searchLabel={googleView ? "Search Google Fonts" : undefined}
-                layout={googleView ? "rows" : layout}
-                onLayout={googleView ? () => {} : chooseLayout}
-                unavailableLayouts={googleView ? GOOGLE_LAYOUTS : undefined}
-                browse={browsePurchases ? <BrowseButton newPurchases={newPurchases} onBrowse={() => openCatalog("purchases")} /> : undefined}
-                details={googleView ? undefined : { shown: detailsShown, onToggle: () => toggleDetailsRef.current() }}
+                details={ownList ? undefined : { shown: detailsShown, onToggle: () => toggleDetailsRef.current() }}
                 viewOptions={
-                  googleView ? undefined : (
+                  googleView ? (
+                  <GoogleViewOptions
+                    activeOnly={google.show === "active"}
+                    onActiveOnly={(on) => google.setShow(on ? "active" : "all")}
+                    variableOnly={variableOnly}
+                    onVariableOnly={setVariableOnly}
+                    yoursFirst={settings?.catalogYoursFirst ?? DEFAULT_SETTINGS.catalogYoursFirst}
+                    onYoursFirst={(on) => updateSettings({ catalogYoursFirst: on })}
+                    loading={google.loading}
+                    onRefresh={() => google.reload(true)}
+                  />
+                  ) : adobePage ? (
+                  <AdobeActions view={adobe} />
+                  ) : (
                   <ViewOptions
                     status={listStatus}
                     onStatus={setStatus}
@@ -1864,12 +1882,7 @@ export default function App() {
                 }
               />
               {googleView ? (
-                <ListFrame
-                  bar={google.catalog ? previewBar : undefined}
-                  count={google.catalog ? catalogCountText(google.visible.length, google.catalog.families.length, googleInstalled) : ""}
-                  note={<GoogleFooterNote onlinePreviews={settings?.googlePreviews ?? false} stale={!!google.catalog?.stale} />}
-                  source={GOOGLE_SOURCE}
-                >
+                <ListFrame bar={google.catalog ? previewBar : undefined}>
                 <PreviewStyleContext.Provider value={previewStyle}>
                   <GoogleFontsPanel
                     ref={listRef}
@@ -1879,11 +1892,13 @@ export default function App() {
                     size={size}
                     onlinePreviews={settings?.googlePreviews ?? false}
                     yoursFirst={settings?.catalogYoursFirst ?? DEFAULT_SETTINGS.catalogYoursFirst}
-                    onYoursFirst={(on) => updateSettings({ catalogYoursFirst: on })}
+                    sourceOf={locations.sourceOf}
                     busy={googleBusy}
+                    downloads={googleDownloads}
                     switching={busy}
                     updatingAll={googleUpdatingAll}
                     onInstall={installGoogle}
+                    onStop={stopGoogle}
                     onRemove={removeGoogle}
                     onUpdateAll={updateAllGoogle}
                     onActivate={(ids, on, scope) => void setActivation(ids, on, undefined, scope)}
@@ -1897,9 +1912,22 @@ export default function App() {
                   />
                 </PreviewStyleContext.Provider>
                 </ListFrame>
+              ) : adobePage ? (
+                <ListFrame bar={adobe.visible.length > 0 ? previewBar : undefined}>
+                  <PreviewStyleContext.Provider value={previewStyle}>
+                    <AdobeFontsPanel view={adobe} query={query} previewText={previewText} size={size} />
+                  </PreviewStyleContext.Provider>
+                </ListFrame>
               ) : (
               <div className="@container/library relative flex min-h-0 flex-1">
               <div className="flex min-w-0 flex-1 flex-col">
+              {reviewing && purchases && (
+                // Over the list, which keeps room for a few rows and scrolls on its own.
+                <div className={cn("flex flex-col gap-5 overflow-y-auto fade-y px-4 pt-4 pb-3", families.length > 0 || filtersOn ? "max-h-[calc(100%-280px)] shrink-0" : "min-h-0 flex-1")}>
+                  <PurchaseReview status={purchases} busy={purchaseBusy} actions={buys.actions} />
+                </div>
+              )}
+              {reviewing && families.length > 0 && <h2 className="type-ui-emphasis shrink-0 px-4.5 pt-2 text-text-secondary">In your library</h2>}
               <ListFrame bar={families.length > 0 ? previewBar : undefined}>
               {families.length > 0 ? (
                 <PreviewStyleContext.Provider value={previewStyle}>
@@ -1933,7 +1961,7 @@ export default function App() {
                   }}
                 />
                 </PreviewStyleContext.Provider>
-              ) : viewScan ? (
+              ) : reviewing && !filtersOn ? null : viewScan ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
                   <Spinner aria-hidden className="size-8 text-muted-foreground" />
                   <h2 className="text-lg font-semibold">Scanning fonts…</h2>
@@ -1962,13 +1990,20 @@ export default function App() {
                     </Button>
                   }
                 />
+              ) : purchasesView ? (
+                <PurchasesEmpty
+                  watching={purchases?.watching ?? false}
+                  watchBusy={buys.watchBusy}
+                  checking={buys.checking}
+                  watchNote={buys.watchNote}
+                  actions={buys.actions}
+                />
               ) : (
                 <EmptyPlace
                   view={view}
                   libraryEmpty={allFamilies.length === 0}
                   folder={view.kind === "folder" ? folders.find((f) => f.id === view.id) : undefined}
                   onAddFolder={addFolder}
-                  onBrowse={openCatalog}
                   onShowSkipped={showSkipped}
                 />
               )}
@@ -1986,8 +2021,6 @@ export default function App() {
                 </PreviewStyleContext.Provider>
               )}
               </div>
-              )}
-              </>
               )}
               </div>
               {/* The page layer: only the top page shows; any under it stay as they were. */}
@@ -2012,22 +2045,6 @@ export default function App() {
                         onGroupByName={chooseGroupByName}
                         announce={announce}
                       />
-                    ) : page.kind === "catalog" ? (
-                      <CatalogPage placeName={placeName} onBack={nav.back}>
-                        {(back) => (
-                          <PurchasesPanel
-                            version={purchasesVersion}
-                            busy={purchaseBusy}
-                            onStatus={onPurchasesStatus}
-                            onImport={importPurchase}
-                            onImportPath={importPurchasePath}
-                            onReplace={replacePurchase}
-                            onRemove={removePurchase}
-                            onSubscriptionEnded={purchaseSubscriptionEnded}
-                            back={back}
-                          />
-                        )}
-                      </CatalogPage>
                     ) : page.kind === "compare" ? (
                       <PreviewStyleContext.Provider value={previewStyle}>
                       <ComparePage
@@ -2093,17 +2110,7 @@ export default function App() {
               userFolders={folders.filter((f) => f.kind === "user").length}
               onAddFolder={addFolder}
               onTurnOffAll={turnOffAll}
-              onPurchasesChanged={() => {
-                // The Purchases page may be open underneath; have it read its state again.
-                setPurchasesVersion((v) => v + 1);
-                countNewPurchases();
-              }}
-              onOpenPurchases={() => {
-                goToPlace({ kind: "service", id: "purchases" });
-                openCatalog("purchases");
-                // The page's heading takes focus (not where focus was before settings).
-                closeSettings({ restoreFocus: false });
-              }}
+              purchases={{ status: purchases, error: purchasesError, busy: purchaseBusy, ...buys }}
               onReviewFamilyGroups={() => openFamilyGroups()}
               onPutBack={async (paths) => {
                 await putBack(paths);
@@ -2119,6 +2126,7 @@ export default function App() {
           onDeleted={(ids) => setView((v) => (v.kind === "tag" && ids.includes(v.id) ? { kind: "all" } : v))}
           switchFonts={(ids, on, scope, report) => setActivation(ids, on, undefined, scope, "switch", report)}
         />
+        {buys.dialogs}
         {/* The library search for Compare and Pair, and Remove from Library's confirmation. */}
         <FontPickerDialog request={picker} families={pickerFamilies} onClose={() => setPicker(null)} />
         <RemoveFontsDialog request={removal} onConfirm={(r) => void confirmRemoval({ ...r, closePage: removal?.closePage ?? null })} onCancel={() => setRemoval(null)} />
@@ -2169,65 +2177,12 @@ export default function App() {
   );
 }
 
-/** Browse, on Purchases: opens its own page (new downloads and imports) over the list, with
- *  Back. It shows how many downloads are new. In a narrow toolbar it drops the word "Browse",
- *  and then, an icon only, it shows its name as a tooltip. */
-/** Google Fonts' own "variable fonts only"; the library's is in View options. */
-function VariableToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <Tip tip="Variable fonts only">
-      <Button variant="ghost" size="icon-sm" aria-pressed={on} aria-label="Variable fonts only" className={cn(on && "bg-surface-selected")} onClick={() => onChange(!on)}>
-        <Icon name="line-weight" size={16} />
-      </Button>
-    </Tip>
-  );
-}
-
-function BrowseButton({ newPurchases, onBrowse }: { newPurchases: number; onBrowse: () => void }) {
-  const fresh = newPurchases > 0;
-  const wordRef = useRef<HTMLSpanElement>(null);
-  const [iconOnly, setIconOnly] = useState(false);
-  useEffect(() => {
-    const word = wordRef.current;
-    if (!word) return;
-    // A word hidden by the toolbar's width has no box; the observer hears it go and come back.
-    const check = () => setIconOnly(word.getClientRects().length === 0);
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(word);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <Tip tip="Browse purchases" hide={!iconOnly}>
-      <Button
-        id={BROWSE_ID}
-        variant="outline"
-        size="sm"
-        className="shrink-0"
-        aria-label={`Browse purchases${fresh ? `, ${newPurchases.toLocaleString()} new ${newPurchases === 1 ? "download" : "downloads"}` : ""}`}
-        onClick={onBrowse}
-      >
-        <Icon name="store" size={16} />
-        <span ref={wordRef} className="@max-[1000px]/toolbar:hidden">
-          Browse
-        </span>
-        {fresh && (
-          <span aria-hidden className="rounded-full bg-info-fill px-1.5 font-mono text-[11px] text-info-on-fill tabular-nums">
-            {newPurchases.toLocaleString()}
-          </span>
-        )}
-      </Button>
-    </Tip>
-  );
-}
-
 /** What an empty place says, with a way to fill it where there is one. */
 function EmptyPlace({
   view,
   libraryEmpty,
   folder,
   onAddFolder,
-  onBrowse,
   onShowSkipped,
 }: {
   view: LibraryView;
@@ -2236,7 +2191,6 @@ function EmptyPlace({
   /** The folder a folder view shows. */
   folder?: Folder;
   onAddFolder: () => void;
-  onBrowse: (service: CatalogPageEntry["service"]) => void;
   onShowSkipped: (name: string, skipped: SkippedFiles) => void;
 }) {
   const empty = (icon: IconName, title: string, body?: string, action?: React.ReactNode) => <EmptyState size="sm" icon={icon} title={title} body={body} action={action} />;
@@ -2254,18 +2208,7 @@ function EmptyPlace({
       </Button>,
     );
   }
-  // (Google Fonts never gets here: its view is the catalog.)
-  if (view.kind === "service" && view.id === "purchases") {
-    return empty(
-      "shopping-bag",
-      "No purchased fonts in your library yet",
-      "Browse your purchases to add fonts you bought, from your downloads or from a zip or folder.",
-      <Button onClick={() => onBrowse("purchases")}>
-        <Icon name="store" size={16} />
-        Browse Purchases
-      </Button>,
-    );
-  }
+  // (Google Fonts, Adobe Fonts, and Purchases never get here: they have views of their own.)
   if (!libraryEmpty) {
     switch (view.kind) {
       case "tag":

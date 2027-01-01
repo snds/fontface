@@ -973,7 +973,7 @@ fn google_live_install() {
     assert!(catalog.families.len() > 1000);
     for id in ["inter", "42dot-sans", "ubuntu"] {
         let family = catalog.families.iter().find(|e| e.family.id == id).expect("in catalog").family.clone();
-        let result = match google::prepare(&data, &family).and_then(|p| {
+        let result = match google::prepare(&data, &family, &|_, _| true).and_then(|p| {
             let files = p.files.clone();
             google::commit(p).map(|dir| (dir, files))
         }) {
@@ -994,7 +994,7 @@ fn google_live_install() {
     assert!(inter.installed.is_some() && !inter.update_available);
     // Reinstalling (an update) swaps in place and leaves no temporary folders behind.
     let inter_family = inter.family.clone();
-    let dir = google::commit(google::prepare(&data, &inter_family).unwrap()).unwrap();
+    let dir = google::commit(google::prepare(&data, &inter_family, &|_, _| true).unwrap()).unwrap();
     let leftovers: Vec<_> = std::fs::read_dir(std::path::Path::new(&dir).parent().unwrap())
         .unwrap()
         .flatten()
@@ -1037,7 +1037,7 @@ fn google_icons_live_install() {
             license: icons::LICENSE_ID.into(),
             last_modified: "live".into(),
         };
-        let prepared = google::prepare(&data, &family).unwrap_or_else(|e| panic!("{}: {e:?}", icon.id));
+        let prepared = google::prepare(&data, &family, &|_, _| true).unwrap_or_else(|e| panic!("{}: {e:?}", icon.id));
         let files = prepared.files.clone();
         let dir = google::commit(prepared).unwrap();
         let license = std::fs::read_to_string(Path::new(&dir).join("LICENSE.txt")).unwrap();
@@ -1075,7 +1075,7 @@ fn google_icons_live_install() {
                 assert!(glyph.and_then(|g| face.glyph_bounding_box(g)).is_some(), "{f}: U+{cp:04X} draws an icon");
             }
         }
-        let again = google::prepare(&data, &family).unwrap();
+        let again = google::prepare(&data, &family, &|_, _| true).unwrap();
         assert_eq!(again.reused, files, "{}: unchanged upstream, so reused", icon.id);
         assert!(again.unchanged(), "{}", icon.id);
         assert_eq!(google::refresh(again).unwrap(), dir, "{}: left in place", icon.id);

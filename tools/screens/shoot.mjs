@@ -287,7 +287,15 @@ async function openSettings(page) {
   await waitFor(page, `document.getElementById("settings-search")`, "Settings");
 }
 
-/** Each screen: its name, the library layout it starts from, and what opens it. */
+/** Opens a place from the sidebar. */
+async function openPlace(page, label) {
+  const row = await find(page, "aside button, aside [role=treeitem]", label);
+  await page.click(row.x, row.y);
+  await waitFor(page, `document.querySelector("main h1, main h2")?.textContent.includes(${JSON.stringify(label)})`, label);
+}
+
+/** Each screen: its name, the library layout it starts from, and what opens it.
+ *  `purchases`: "some" adds a few purchases (made-up fonts) to the library. */
 const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
@@ -314,7 +322,31 @@ const SCREENS = [
     },
   },
   { name: "pair", layout: "rows", open: (page) => openTogether(page, TOGETHER.slice(0, 2), "Pair") },
+  {
+    name: "google-fonts",
+    layout: "rows",
+    async open(page) {
+      await openPlace(page, "Google Fonts");
+      await waitFor(page, `document.querySelector('[role=option][aria-label^="Abril"]')`, "the catalog");
+      // One download under way (mock.ts leaves it at its third file).
+      const get = await find(page, "main button", "Get Anton");
+      await page.click(get.x, get.y);
+    },
+  },
+  { name: "adobe-fonts", layout: "rows", open: (page) => openPlace(page, "Adobe Fonts") },
+  { name: "purchases", layout: "rows", purchases: "some", open: (page) => openPlace(page, "Purchases") },
+  { name: "purchases-empty", layout: "rows", open: (page) => openPlace(page, "Purchases") },
   { name: "settings", layout: "rows", open: openSettings },
+  {
+    name: "settings-purchases",
+    layout: "rows",
+    purchases: "some",
+    async open(page) {
+      await openSettings(page);
+      const section = await find(page, "nav[aria-label=Settings] button", "Purchases");
+      await page.click(section.x, section.y);
+    },
+  },
   {
     name: "settings-activation",
     layout: "rows",
@@ -442,7 +474,7 @@ try {
       });
       // Off the window, so nothing starts out hovered.
       await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
-      await page.goto(`${ORIGIN}/?translucency=${translucency}&layout=${screen.layout}`);
+      await page.goto(`${ORIGIN}/?translucency=${translucency}&layout=${screen.layout}&purchases=${screen.purchases ?? "none"}`);
       await waitFor(page, LIBRARY_READY, "the library");
       await settle(page);
       if (screen.open) {

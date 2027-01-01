@@ -710,15 +710,19 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + '
 struct FamilyOp<'a> {
     state: &'a AppState,
     id: String,
+    /// Becomes true when Stop is pressed (`google_stop`).
+    stop: Arc<AtomicBool>,
 }
 
 impl<'a> FamilyOp<'a> {
     fn start(state: &'a AppState, id: &str) -> AppResult<Self> {
         let mut ops = state.service_ops.lock().unwrap_or_else(|p| p.into_inner());
-        if !ops.insert(id.to_string()) {
+        if ops.contains_key(id) {
             return Err(AppError::Invalid("Already working on that family".into()));
         }
-        Ok(FamilyOp { state, id: id.to_string() })
+        let stop = Arc::new(AtomicBool::new(false));
+        ops.insert(id.to_string(), stop.clone());
+        Ok(FamilyOp { state, id: id.to_string(), stop })
     }
 }
 
@@ -749,6 +753,24 @@ pub struct GoogleInstallResult {
     temporary_files: Vec<String>,
 }
 
+/// How far a Google Fonts download is: the file it's on, from 1, of how many ("google-progress").
+#[derive(Clone, serde::Serialize)]
+struct GoogleProgress<'a> {
+    id: &'a str,
+    file: usize,
+    of: usize,
+}
+
+/// Stops a family's download, if one is running: the file under way finishes, nothing is
+/// installed, and `google_install` ends with "Stopped". Once the files are being put in place
+/// it's too late, and the family installs.
+#[tauri::command]
+pub fn google_stop(state: State<'_, AppState>, id: String) {
+    if let Some(stop) = state.service_ops.lock().unwrap_or_else(|p| p.into_inner()).get(&id) {
+        stop.store(true, Relaxed);
+    }
+}
+
 /// Downloads (or updates) a Google Fonts family into the managed folder. The new files are
 /// downloaded and checked first. Only then are the old fonts turned off and swapped out; if the
 /// swap fails, they're turned back on as they were. The UI then rescans the folder and turns
@@ -759,9 +781,12 @@ pub struct GoogleInstallResult {
 pub async fn google_install(app: AppHandle, id: String) -> AppResult<GoogleInstallResult> {
     blocking(move || {
         let state = app.state::<AppState>();
-        let _op = FamilyOp::start(&state, &id)?;
+        let op = FamilyOp::start(&state, &id)?;
         let family = services::google::find(&state.data_dir, &id)?;
-        let prepared = services::google::prepare(&state.data_dir, &family)?;
+        let prepared = services::google::prepare(&state.data_dir, &family, &|file, of| {
+            let _ = app.emit("google-progress", GoogleProgress { id: &id, file, of });
+            !op.stop.load(Relaxed)
+        })?;
         let files = prepared.files.clone();
         let old_files = prepared.old_files.clone();
         if prepared.unchanged() {
