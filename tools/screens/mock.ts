@@ -36,7 +36,7 @@ import type {
   TranslucencyState,
   UpdateStatus,
 } from "@/api";
-import type { Organize, Tag } from "@/tags/api";
+import type { ImportPreview, Organize, Tag } from "@/tags/api";
 import type { SyncStatus } from "@/sync/api";
 
 // ------------------------------------------------------------------------------------ clock
@@ -478,6 +478,19 @@ const TAGGED: [RegExp, number][] = [
   [/Helvetica|Avenir|Gill|Futura|Optima|Plex Sans|Verdana|Trebuchet|DIN/, 8],
   [/Comic/, 9],
 ];
+/** What a tag backup holds: more tags than a short window has room for. */
+const importPreview = (): ImportPreview => ({
+  label: "Tag backup",
+  date: nowSeconds - DAY,
+  tags: tags.map((t, i) => ({ name: t.name, color: t.color, exists: i < 4, builtin: t.builtin, fonts: 12 + i, matched: 10 + i, unmatched: 2, new: i, suggested: true, note: null, merged: [] })),
+  fonts: 120,
+  matchedFonts: 104,
+  unmatchedFonts: 16,
+  namedStyleMatches: 0,
+  tidiedMatches: 0,
+  missing: [],
+  notes: ["Colors you picked for folders come back too."],
+});
 const organize: Organize = { tags, assignments: {}, locationColors: { [CLIENT]: "amber" } };
 for (const f of fonts) {
   const ids = TAGGED.filter(([re]) => re.test(f.family)).map(([, id]) => id);
@@ -782,9 +795,18 @@ mockIPC(
       case "list_fonts":
         return FIRST ? fonts.filter((f) => f.installed) : fonts;
       case "scan_folder":
-        // Never finishes: a folder being read.
+        // "message=1": finished, with a file it couldn't read. Otherwise it never finishes: a folder being read.
+        if (query.has("message")) {
+          return {
+            folderId: args.folderId, files: 42, added: 3, updated: 1, unchanged: 38, removed: 0,
+            failed: [{ path: `${CLIENT}/Broken.otf`, reason: "not a font" }], walkErrors: 0, cancelled: false,
+            skipped: { type1: 0, type1Metrics: 0, woff: 0, woff2: 0, dfont: 0, eot: 0, windowsBitmap: 0, suitcase: 0, noExtension: 0, unreadable: 1 },
+          };
+        }
         void emit("scan-progress", { folderId: args.folderId, phase: "reading", found: 2169, done: 1204, cloud: 0, current: "" });
         return new Promise(() => {});
+      case "tags_import_preview":
+        return importPreview();
       case "list_services":
         return services;
       case "get_font":

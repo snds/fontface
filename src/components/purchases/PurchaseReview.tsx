@@ -18,7 +18,7 @@ export const needsReview = (status: PurchasesStatus | null, busy: ReadonlySet<st
 function Ask({ icon, attention, title, children, actions }: { icon: React.ReactNode; attention?: boolean; title: React.ReactNode; children: React.ReactNode; actions: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-4 py-3">
-      <span className={attention ? "flex size-14 shrink-0 items-center justify-center rounded-lg bg-attention-surface text-text-body" : "flex size-14 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-text-secondary"}>{icon}</span>
+      <span className={attention ? "flex size-14 shrink-0 items-center justify-center rounded-lg bg-message-needs-you text-needs-you-text" : "flex size-14 shrink-0 items-center justify-center rounded-lg bg-surface-sunken text-text-secondary"}>{icon}</span>
       <div className="flex min-w-60 flex-1 flex-col gap-0.5">
         <span className="type-ui-emphasis text-pretty">{title}</span>
         {children}

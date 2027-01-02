@@ -4,7 +4,7 @@ import { toast } from "@unicron/ui/sonner";
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { Button } from "@unicron/ui/button";
 import { Checkbox } from "@unicron/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Icon, type IconName } from "@unicron/ui/icon";
 import { Spinner } from "@unicron/ui/spinner";
 import { Tip } from "@/components/Tip";
@@ -259,7 +259,7 @@ export function ImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      {/* Header, one middle part, footer: the middle gives way and scrolls when the window is short. */}
+      {/* Header, one middle part (DialogBody), footer: the middle scrolls when the window is short. */}
       <DialogContent size={preview || restoring ? "form" : "question"}>
         <DialogHeader>
           <DialogTitle>{restoring ? `Restore tags from ${backupName}` : "Import tags"}</DialogTitle>
@@ -290,33 +290,34 @@ export function ImportDialog({
         )}
 
         {!restoring && !preview && (
-          <div className="-m-1 flex min-h-0 flex-col gap-1.5 overflow-y-auto p-1">
-            {/* Greyed out while one is read (the one being read spins), but still focusable, so
-                focus stays put. */}
-            {SOURCES.map((s) => (
-              <button
-                key={s.kind}
-                aria-disabled={loading || undefined}
-                onClick={() => !loading && choose(s.kind)}
-                className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-surface-hover aria-disabled:opacity-50"
-              >
-                {loading && source?.kind === s.kind ? (
-                  <Spinner aria-hidden className="mt-0.5 size-5 text-muted-foreground" />
-                ) : (
-                  <Icon name={s.icon} size={20} className="mt-0.5 text-muted-foreground" />
-                )}
-                <span className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">{s.title}</span>
-                  <span className="text-xs text-muted-foreground">{s.hint}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <DialogBody>
+            <div className="flex flex-col gap-1.5">
+              {/* Greyed out while one is read (the one being read spins), but still focusable, so
+                  focus stays put. */}
+              {SOURCES.map((s) => (
+                <button
+                  key={s.kind}
+                  aria-disabled={loading || undefined}
+                  onClick={() => !loading && choose(s.kind)}
+                  className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-surface-hover aria-disabled:opacity-50"
+                >
+                  {loading && source?.kind === s.kind ? (
+                    <Spinner aria-hidden className="mt-0.5 size-5 text-muted-foreground" />
+                  ) : (
+                    <Icon name={s.icon} size={20} className="mt-0.5 text-muted-foreground" />
+                  )}
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-sm font-medium">{s.title}</span>
+                    <span className="text-xs text-muted-foreground">{s.hint}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </DialogBody>
         )}
 
         {preview && (
-          // -m-1 p-1: room for focus rings inside the scrolling area.
-          <div className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1">
+          <DialogBody>
             {restoring && preview.tags.length > 0 && (
               <ChoiceGroup
                 look="list"
@@ -422,7 +423,7 @@ export function ImportDialog({
                 {note}
               </p>
             ))}
-          </div>
+          </DialogBody>
         )}
 
         {/* Next to the button, since the choice above may have scrolled away. */}

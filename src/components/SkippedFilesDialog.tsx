@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SkippedFiles } from "@/api";
 import { skippedEntries } from "@/skippedFiles";
 import { Button } from "@unicron/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 /** What Show Skipped Files… shows: a source's name and its latest scan's counts. */
 export interface SkippedRequest {
@@ -23,23 +23,25 @@ export function SkippedFilesDialog({ request, onClose }: { request: SkippedReque
   const rows = skippedEntries(shown?.skipped);
   return (
     <Dialog open={!!request} onOpenChange={(open) => !open && onClose()}>
-      {/* A flex column whose list scrolls, so the heading and Done stay in view in a short window. */}
+      {/* The list is the dialog's body, so the heading and Done stay in view in a short window. */}
       <DialogContent finalFocus={() => shown?.returnFocus?.() ?? true}>
         <DialogHeader>
           <DialogTitle>Files skipped in {shown?.name}</DialogTitle>
           <DialogDescription>The last scan found these files but didn't add them to your library. They stay where they are.</DialogDescription>
         </DialogHeader>
-        <ul className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1">
-          {rows.map((row) => (
-            <li key={row.kind} className="flex gap-3">
-              <span className="w-14 shrink-0 text-right font-mono text-sm tabular-nums">{row.count.toLocaleString()}</span>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium">{row.title}</span>
-                <span className="text-muted-foreground">{row.why}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <DialogBody>
+          <ul className="flex flex-col gap-3">
+            {rows.map((row) => (
+              <li key={row.kind} className="flex gap-3">
+                <span className="w-14 shrink-0 text-right font-mono text-sm tabular-nums">{row.count.toLocaleString()}</span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium">{row.title}</span>
+                  <span className="text-muted-foreground">{row.why}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>Done</Button>
         </DialogFooter>

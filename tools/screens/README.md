@@ -68,6 +68,8 @@ pixels.
 | `settings` | Settings, on General |
 | `menu` | The menu for IBM Plex Sans's row (right-click) |
 | `dialog` | Remove from Library, asking about IBM Plex Sans |
+| `message` | The message after a rescan found a file it couldn't read |
+| `dialog-long` | Restoring tags, in the smallest window (560 tall), where the dialog's middle scrolls |
 
 Files are named `<screen>-<theme>-<translucency>.png`, such as `settings-dark-sidebar.png`.
 

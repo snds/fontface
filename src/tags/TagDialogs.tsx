@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@unicron/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@unicron/ui/input";
 import type { Tag, TagColor } from "./api";
 import { ColorSwatches } from "./ColorSwatches";
@@ -100,6 +100,7 @@ function NameDialog({
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const errorId = useId();
+  const formId = useId();
   const builtinHidden = useBuiltinHidden();
 
   useEffect(() => {
@@ -158,55 +159,59 @@ function NameDialog({
   return (
     <Dialog open={!!dialog} onOpenChange={(o) => !o && close()}>
       <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-(--c-dialog-padding-top)">
-          <DialogHeader>
-            <DialogTitle>{creating ? "New tag" : "Rename tag"}</DialogTitle>
-            <DialogDescription>
-              {creating
-                ? count
-                  ? `It goes on the ${count === 1 ? "chosen style" : `${count.toLocaleString()} chosen styles`}.`
-                  : "Put a “/” in the name to nest it, as in Sci-Fi/Star Trek."
-                : "Tags nested under it move with it. Use “/” to move it inside another tag."}
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            autoFocus
-            aria-label="Tag name"
-            aria-invalid={!!error}
-            aria-describedby={error ? errorId : undefined}
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError("");
-            }}
-            placeholder="Tag name"
-            maxLength={220}
-          />
-          {creating && (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs text-muted-foreground">Color</span>
-              <ColorSwatches value={color} onChange={setColor} />
-              {!color && (
-                <span className="text-[11px] text-muted-foreground">
-                  If you don't pick one, a nested tag takes its parent's color, and any other tag gets the color used least.
-                </span>
-              )}
-            </div>
-          )}
-          {error && (
-            <p id={errorId} role="alert" className="text-xs text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={blocked} focusableWhenDisabled>
-              {creating ? "Create" : "Rename"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <DialogHeader>
+          <DialogTitle>{creating ? "New tag" : "Rename tag"}</DialogTitle>
+          <DialogDescription>
+            {creating
+              ? count
+                ? `It goes on the ${count === 1 ? "chosen style" : `${count.toLocaleString()} chosen styles`}.`
+                : "Put a “/” in the name to nest it, as in Sci-Fi/Star Trek."
+              : "Tags nested under it move with it. Use “/” to move it inside another tag."}
+          </DialogDescription>
+        </DialogHeader>
+        {/* The form is the dialog's body, so the buttons stay in view while it scrolls; Create is
+            outside it, and names it. */}
+        <DialogBody>
+          <form id={formId} onSubmit={submit} className="flex flex-col gap-(--c-dialog-padding-top)">
+            <Input
+              autoFocus
+              aria-label="Tag name"
+              aria-invalid={!!error}
+              aria-describedby={error ? errorId : undefined}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
+              placeholder="Tag name"
+              maxLength={220}
+            />
+            {creating && (
+              <div className="flex flex-col gap-2">
+                <span className="text-xs text-muted-foreground">Color</span>
+                <ColorSwatches value={color} onChange={setColor} />
+                {!color && (
+                  <span className="text-[11px] text-muted-foreground">
+                    If you don't pick one, a nested tag takes its parent's color, and any other tag gets the color used least.
+                  </span>
+                )}
+              </div>
+            )}
+            {error && (
+              <p id={errorId} role="alert" className="text-xs text-destructive">
+                {error}
+              </p>
+            )}
+          </form>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button type="submit" form={formId} disabled={blocked} focusableWhenDisabled>
+            {creating ? "Create" : "Rename"}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

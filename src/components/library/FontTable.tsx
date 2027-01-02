@@ -429,7 +429,7 @@ function TableRow(props: RowProps) {
       data-row-key={key}
       onClick={(e) => actions.onRowClick(e, key)}
       onDoubleClick={(e) => actions.onRowDoubleClick(e, row)}
-      className={cn("group/row absolute left-0 type-ui grid cursor-default border-b", selected ? "bg-row-selected" : "bg-background hover:bg-row-hover")}
+      className={cn("group/row absolute left-0 type-ui grid cursor-default border-b", "bg-background", selected ? "bg-(image:--row-selected)" : "hover:bg-(image:--row-hover)")}
       style={{ transform: `translateY(${top}px)`, height, gridTemplateColumns: template, width: "100%" }}
     >
       {columns.map((c) => (
@@ -441,7 +441,7 @@ function TableRow(props: RowProps) {
             c.def.id === "state" ? "pr-1 pl-4" : "px-2",
             c.def.numeric && "justify-end tabular-nums",
             // Pinned cells cover what scrolls under them, in the row's own color.
-            c.def.pinned && "bg-inherit",
+            c.def.pinned && "[background:inherit]",
             // Several rows selected: a bar at the left edge, on the on/off cell, which stays at
             // the left while the table scrolls sideways (and would cover a bar on the row).
             several && c.def.id === "state" && "shadow-[inset_3px_0_0_var(--primary)]",

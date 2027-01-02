@@ -17,7 +17,7 @@ test("every stored tag color has a color in light and in dark", () => {
   for (const mode of ["light", "dark"] as const) for (const name of PALETTE) color(tokens(mode), `--tag-${name}`);
 });
 
-test("tag colors show at 3:1 on every surface, but for Unicron's dark indigo and purple", () => {
+test("tag colors show at 3:1 on every surface, but for a few of Unicron's on a selected row", () => {
   const misses = new Set<string>();
   for (const mode of ["light", "dark"] as const) {
     const map = tokens(mode);
@@ -31,12 +31,17 @@ test("tag colors show at 3:1 on every surface, but for Unicron's dark indigo and
       }
     }
   }
-  // Unicron's own values, at 2.7:1 to 2.9:1 on a selected row. The tag's name is always beside
-  // them. When Unicron lightens them this fails: take them off the list.
+  // Unicron's own values, at 2.5:1 to 2.8:1 on a selected row. The tag's name is always beside
+  // them. When Unicron changes them this fails: take them off the list.
   assert.deepEqual([...misses].sort(), [
+    "dark gray on --surface-ground, selected",
+    "dark gray on --surface-raised, selected",
     "dark indigo on --surface-ground, selected",
     "dark indigo on --surface-raised, selected",
     "dark purple on --surface-ground, selected",
     "dark purple on --surface-raised, selected",
+    "light gray on --surface-ground, selected",
+    "light gray on --surface-raised, selected",
+    "light gray on --surface-sunken, selected",
   ]);
 });

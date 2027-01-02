@@ -129,28 +129,27 @@ test("the theme's colors and surfaces are Unicron's tokens", () => {
     // Hovered rows are between the page and a selected row, so they need no entry of their own.
     const lums = [...surfaces].map(luminance);
     for (const h of on("--surface-hover")) assert.ok(luminance(h) >= Math.min(...lums) && luminance(h) <= Math.max(...lums), `${mode}: hovered ${h}`);
-    // The Table's rows are the same colors, solid (5% and 8%, where the tokens round to a byte).
+    // The Table's rows are the same fills, drawn over the page's color.
     for (const name of ["hover", "selected"]) {
-      const [row, fill] = [color(map, `--row-${name}`), over(color(map, `--surface-${name}`), ground)];
-      for (const c of ["r", "g", "b"] as const) assert.ok(Math.abs(row[c] - fill[c]) < 1.5 / 255, `${mode} ${name}: ${hex(row)}, not ${hex(fill)}`);
+      assert.equal(map.get(`--row-${name}`), `linear-gradient(var(--surface-${name}), var(--surface-${name}))`, `${mode} ${name}`);
     }
   }
 });
 
 test("a lone ink must read on every surface previews sit on, not just the page", () => {
-  // Dark theme: #666666 reads on the page (3.1:1) but not on a card or a selected row.
+  // Dark theme: #666666 reads on the page (3.1:1) but not on a selected row.
   assert.ok(contrastRatio("#666666", THEME_COLORS.dark.paper) >= READABLE_CONTRAST);
-  assert.ok(contrastRatio("#666666", "#2d2d2d") < READABLE_CONTRAST);
+  assert.ok(contrastRatio("#666666", THEME_COLORS.dark.surfaces[1]) < READABLE_CONTRAST);
   const gray = resolveColors({ ink: "#666666", paper: null }, true);
   assert.deepEqual([gray.paper, gray.adapted, gray.low], [THEME_COLORS.dark.ink, true, false], "drawn on a paper it reads on");
   assert.ok(gray.contrast >= READABLE_CONTRAST);
   // Light theme: #949494 reads on white, not on a selected row's light gray.
-  assert.ok(contrastRatio("#949494", "#ffffff") >= READABLE_CONTRAST && contrastRatio("#949494", "#ededed") < READABLE_CONTRAST);
+  assert.ok(contrastRatio("#949494", "#ffffff") >= READABLE_CONTRAST && contrastRatio("#949494", THEME_COLORS.light.surfaces[1]) < READABLE_CONTRAST);
   assert.equal(resolveColors({ ink: "#949494", paper: null }, false).paper, THEME_COLORS.light.ink);
   // Reads everywhere: no paper, and the contrast shown is the lowest one, on a selected row.
   const white = resolveColors({ ink: "#ffffff", paper: null }, true);
   assert.deepEqual([white.paper, white.adapted], [undefined, false]);
-  assert.equal(white.contrast, contrastRatio("#ffffff", "#2d2d2d"));
+  assert.equal(white.contrast, contrastRatio("#ffffff", THEME_COLORS.dark.surfaces[1]));
 });
 
 test("the paper drawn is marked dark or light, for color fonts' palettes", () => {

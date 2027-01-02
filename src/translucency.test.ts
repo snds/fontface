@@ -123,7 +123,7 @@ const ratio = (a: Rgba, b: Rgba) => contrastRatio(hex(a), hex(b));
 function seeThrough(mode: Mode, look: "blur" | "plain") {
   const html = [`[data-translucent="${look}"]`, `[data-translucent="${look}"][data-translucent-window]`];
   const sidebar = tokens(mode, [...html, "[data-translucent] aside"]);
-  const content = tokens(mode, [...html, "[data-translucent][data-translucent-window] main"]);
+  const content = tokens(mode, html);
   const back = gray(WORST_BACKDROP[mode][look]);
   const sidebarPaint = over(color(sidebar, "--sidebar"), back);
   const pane = over(color(content, "--pane"), back);
@@ -213,8 +213,13 @@ test("the see-through font lists stay within the surfaces preview colors are che
   }
 });
 
-test("text only gets stronger where the desktop shows through", () => {
-  const strong = (selector: string) => APP_CSS.includes(`${selector} {`);
-  assert.ok(strong("[data-translucent] aside") && strong("[data-translucent][data-translucent-window] main"));
+test("the sidebar's faint text gets stronger where the desktop shows through, and stays fainter than its main text", () => {
+  assert.ok(APP_CSS.includes("[data-translucent] aside {"));
+  for (const mode of ["light", "dark"] as const) {
+    const { sidebar, sidebarPaint } = seeThrough(mode, "blur");
+    const on = (map: Map<string, string>, name: string) => ratio(color(map, name), sidebarPaint);
+    assert.ok(on(sidebar, "--muted-foreground") > on(tokens(mode), "--muted-foreground"), mode);
+    assert.ok(on(sidebar, "--muted-foreground") < on(sidebar, "--sidebar-foreground"), mode);
+  }
   assert.equal(tokens("light").get("--muted-foreground"), "var(--text-label)");
 });
