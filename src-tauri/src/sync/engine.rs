@@ -35,12 +35,14 @@ use serde_json::{json, Value};
 use super::{
     device,
     hlc::{now_ms, Clock, Hlc},
-    merge::{Merged, Source, TagView},
+    merge::{Merged, Reg, Source, TagView},
     ops::{self, face_field, group_value, tag_field, DeviceFile, Op, OpKind, ReadError},
+    shared_settings::Shared,
     transport::Transport,
 };
 use crate::{
     error::{AppError, AppResult},
+    families::{self, FaceEdit, FamilyChange, NameEdit},
     tags,
 };
 
@@ -131,6 +133,10 @@ pub struct Config {
     /// `device::machine_hash()` when the id was made.
     #[serde(default)]
     pub machine: String,
+    /// Settings are shared too. Off for a computer that synced before settings could be shared,
+    /// until it's turned on there: an update never changes anyone's settings by itself.
+    #[serde(default)]
+    pub settings: bool,
 }
 
 /// What sync knows about another device.
@@ -147,6 +153,30 @@ pub struct Peer {
     pub app_version: String,
     #[serde(default)]
     pub last_seen: u64,
+    #[serde(default)]
+    pub features: Vec<String>,
+}
+
+/// Family choices as sync last left them, as the values shared.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BaseFamilies {
+    /// Face key → `families::ChoiceValue`.
+    pub faces: BTreeMap<String, Value>,
+    /// Name key → `families::RuleValue`.
+    pub names: BTreeMap<String, Value>,
+}
+
+/// Settings, while this computer shares them.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BaseSettings {
+    /// As sync last left them. One that's missing hasn't been settled with the others yet.
+    pub base: Shared,
+    /// Just turned on: the next values from other computers replace this one's.
+    pub joining: bool,
+    /// This computer's settings from before it took the others', for Undo.
+    pub before: Option<Shared>,
 }
 
 /// A tag as sync last left it in the local tables.
@@ -188,7 +218,17 @@ pub struct Saved {
     pub seeded: bool,
     /// When `device.json` was last written (ms).
     pub device_written: u64,
+    /// `None` until family choices have first been shared.
+    pub families: Option<BaseFamilies>,
+    /// `None` while settings aren't shared.
+    pub settings: Option<BaseSettings>,
+    /// The [`READS`] of the Fontface that last read the folder.
+    pub reads: u32,
 }
+
+/// Goes up with each new kind of change. A Fontface that didn't know a kind skipped it, and counts
+/// the file as read; after it updates, it reads every computer's files again.
+const READS: u32 = 1;
 
 #[derive(Debug)]
 pub struct Engine {
@@ -444,6 +484,18 @@ pub fn read_folder(transport: &dyn Transport, progress: &BTreeMap<String, u64>) 
 
 const NEWER_DEVICE: &str = "It uses a newer version of Fontface's sync format. Update Fontface here to sync with it.";
 
+impl Incoming {
+    /// The folder itself was read.
+    pub fn read_ok(&self) -> bool {
+        self.problems.get("").is_some_and(Option::is_none)
+    }
+
+    /// The folder and every computer's files were read.
+    pub fn all_read(&self) -> bool {
+        self.read_ok() && self.problems.values().all(Option::is_none)
+    }
+}
+
 // ------------------------------------------------------------------------------ the engine
 
 /// What applying the merged state did, and the fonts to switch now.
@@ -570,10 +622,15 @@ impl Engine {
                 name: default_name.to_string(),
                 group: None,
                 machine: machine.to_string(),
+                settings: false,
             },
         };
         // A damaged state is rebuilt from the folder: tags merge by name, so nothing is lost.
-        let saved: Saved = meta_get(conn, "state")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        let mut saved: Saved = meta_get(conn, "state")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+        if saved.reads < READS {
+            saved.peers.iter_mut().filter(|(id, _)| **id != config.device_id).for_each(|(_, p)| p.seq = 0);
+            saved.reads = READS;
+        }
         let mut engine = Engine {
             config,
             saved,
@@ -665,7 +722,7 @@ impl Engine {
     /// fonts aren't touched.
     pub fn reset(&mut self, conn: &Connection) -> AppResult<()> {
         let clock = self.saved.clock.clone();
-        self.saved = Saved { clock, ..Saved::default() };
+        self.saved = Saved { clock, reads: READS, ..Saved::default() };
         self.outbox.clear();
         self.problems.clear();
         self.newer_formats.clear();
@@ -694,6 +751,7 @@ impl Engine {
             peer.name = info.name;
             peer.group = info.group;
             peer.app_version = info.app_version;
+            peer.features = info.features;
             peer.last_seen = peer.last_seen.max(info.last_seen);
         }
         for (dev, problem) in inc.problems {
@@ -943,6 +1001,133 @@ impl Engine {
         }
         self.saved.seeded = true;
         Ok(made)
+    }
+
+    /// Shares family choices made here since the last sync, then puts the ones made elsewhere into
+    /// the library. Returns whether the library's changed. The first time, both sides' choices are
+    /// combined; for a font or name both chose for, the one already shared stays.
+    pub fn sync_families(&mut self, conn: &Connection, mismatched: &BTreeSet<String>) -> AppResult<bool> {
+        let shared_face = |k: &str| syncable_key(k) && !mismatched.contains(k);
+        let local = load_families(conn)?;
+        let first = self.saved.families.is_none();
+        let base = self.saved.families.take().unwrap_or_default();
+        let changed = |now: &BTreeMap<String, Value>, then: &BTreeMap<String, Value>| -> Vec<(String, Value)> {
+            let keys: BTreeSet<&String> = now.keys().chain(then.keys()).collect();
+            keys.into_iter()
+                .filter(|k| now.get(*k) != then.get(*k))
+                .map(|k| (k.clone(), now.get(k).cloned().unwrap_or(Value::Null)))
+                .collect()
+        };
+        let chosen = |fields: Option<&BTreeMap<String, Reg>>, field: &str| fields.and_then(|f| f.get(field)).is_some_and(|r| !r.value.is_null());
+        for (key, value) in changed(&local.faces, &base.faces) {
+            if shared_face(&key) && !(first && chosen(self.saved.merged.faces.get(&key), face_field::CHOICE)) {
+                self.new_op(conn, OpKind::Face { key, set: BTreeMap::from([(face_field::CHOICE.to_string(), value)]) })?;
+            }
+        }
+        for (key, value) in changed(&local.names, &base.names) {
+            if !(first && chosen(self.saved.merged.names.get(&key), ops::RULE)) {
+                self.new_op(conn, OpKind::Family { key, set: BTreeMap::from([(ops::RULE.to_string(), value)]) })?;
+            }
+        }
+        // One edit at a time: one this version can't use is skipped, and the rest still apply.
+        let mut edits: Vec<FamilyChange> = Vec::new();
+        for (key, fields) in self.saved.merged.faces.iter().filter(|(k, _)| shared_face(k)) {
+            let Some(reg) = fields.get(face_field::CHOICE) else { continue };
+            if *local.faces.get(key).unwrap_or(&Value::Null) != reg.value {
+                if let Ok(set) = serde_json::from_value(reg.value.clone()) {
+                    edits.push(FamilyChange { faces: vec![FaceEdit { face_key: key.clone(), set }], names: vec![] });
+                }
+            }
+        }
+        for (key, fields) in &self.saved.merged.names {
+            let Some(reg) = fields.get(ops::RULE) else { continue };
+            if *local.names.get(key).unwrap_or(&Value::Null) != reg.value {
+                if let Ok(set) = serde_json::from_value(reg.value.clone()) {
+                    edits.push(FamilyChange { faces: vec![], names: vec![NameEdit { name_key: key.clone(), set }] });
+                }
+            }
+        }
+        for edit in &edits {
+            if let Err(e) = families::apply_in(conn, edit) {
+                eprintln!("fontface: sync: leaving a family choice as it is: {e}");
+            }
+        }
+        let now = if edits.is_empty() { local.clone() } else { load_families(conn)? };
+        let out = now != local;
+        self.saved.families = Some(now);
+        Ok(out)
+    }
+
+    /// Starts or stops sharing settings. Starting takes the other computers' settings if any has
+    /// shared its own, and otherwise shares this one's. Stopping changes no settings anywhere.
+    pub fn share_settings(&mut self, on: bool) {
+        self.config.settings = on;
+        self.saved.settings = on.then(|| BaseSettings { joining: true, ..Default::default() });
+    }
+
+    /// The name of the computer whose settings are shared (the last to change one), if it isn't
+    /// just this one.
+    pub fn settings_from(&self) -> Option<String> {
+        let dev = self.saved.merged.settings_from(self.me())?;
+        Some(self.saved.peers.get(dev).map(|p| p.name.clone()).unwrap_or_default())
+    }
+
+    /// Shares settings changed here since the last sync. Returns the values to take from the other
+    /// computers, for the caller to put in place and hand to `settings_settled`. `all_read`: every
+    /// computer's files were read, so a setting nobody has shared really is unshared. Without that
+    /// nothing is shared for the first time, so it can't outvote a value that's still downloading.
+    pub fn settings_changes(&mut self, conn: &Connection, local: &Shared, all_read: bool) -> AppResult<Shared> {
+        if !self.config.settings {
+            return Ok(Shared::new());
+        }
+        let base = self.saved.settings.get_or_insert_with(Default::default).base.clone();
+        let others = self.saved.merged.settings_from(self.me()).is_some();
+        let mut set = BTreeMap::new();
+        for (name, value) in local {
+            let shared = self.saved.merged.settings.get(name);
+            let send = match base.get(name) {
+                Some(before) => before != value,
+                // Only this computer's own old values are there: today's replace them.
+                None => all_read && (shared.is_none() || !others) && shared.map(|r| &r.value) != Some(value),
+            };
+            if send {
+                set.insert(name.clone(), value.clone());
+            }
+        }
+        if !set.is_empty() {
+            self.new_op(conn, OpKind::Setting { set })?;
+        }
+        let unsettled = |name: &String| !others && !all_read && !base.contains_key(name);
+        Ok(self
+            .saved
+            .merged
+            .settings
+            .iter()
+            .filter(|(name, r)| local.get(*name).is_some_and(|v| *v != r.value) && !unsettled(name))
+            .map(|(name, r)| (name.clone(), r.value.clone()))
+            .collect())
+    }
+
+    /// The values from `settings_changes` are in place. `before`, `now`: this computer's settings
+    /// before and after. Returns true once, when this computer has just taken the others' settings.
+    pub fn settings_settled(&mut self, before: &Shared, now: &Shared, all_read: bool) -> bool {
+        let others = self.saved.merged.settings_from(self.me()).is_some();
+        let Some(s) = self.saved.settings.as_mut() else { return false };
+        for (name, value) in now {
+            if s.base.contains_key(name) || others || all_read {
+                if self.saved.merged.settings.contains_key(name) {
+                    s.base.insert(name.clone(), value.clone());
+                }
+            }
+        }
+        if !s.joining || !(others || all_read) {
+            return false;
+        }
+        s.joining = false;
+        if others {
+            s.before = Some(before.clone());
+        }
+        others
     }
 
     /// The user switched fonts on or off here. Each becomes the shared choice, unless this device
@@ -1226,6 +1411,7 @@ impl Engine {
             app_version: app_version.into(),
             last_seen: now,
             last_seq: self.saved.seq,
+            features: ops::FEATURES.iter().map(|f| f.to_string()).collect(),
         };
         serde_json::to_vec_pretty(&d).unwrap_or_default()
     }
@@ -1258,6 +1444,15 @@ impl Engine {
             _ => Ok(false),
         }
     }
+}
+
+/// This computer's family choices, as the values shared.
+fn load_families(conn: &Connection) -> AppResult<BaseFamilies> {
+    let all = families::load(conn)?;
+    Ok(BaseFamilies {
+        faces: all.choices.into_iter().map(|c| (c.face_key, json!({ "family": c.family, "style": c.style }))).collect(),
+        names: all.rules.into_iter().map(|r| (r.name_key, json!({ "name": r.name, "decision": r.decision, "into": r.into }))).collect(),
+    })
 }
 
 /// Writes the merged tags into the local tables. Returns whether anything changed.

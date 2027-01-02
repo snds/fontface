@@ -10,8 +10,10 @@ use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
 use super::{
-    engine::{Engine, Exception, ExceptionFor},
-    lock, quietly, restart_watcher, run_logged, shared, transport, wake, Shared, ENABLED,
+    engine::{self, Engine, Exception, ExceptionFor},
+    lock,
+    merge::Merged,
+    ops, quietly, restart_watcher, run_logged, shared, shared_settings, transport, wake, Shared, ENABLED,
 };
 use crate::{
     error::{AppError, AppResult},
@@ -29,6 +31,8 @@ pub struct DeviceStatus {
     pub app_version: String,
     /// Plain words, if something about this device's files is wrong.
     pub problem: Option<String>,
+    /// Its Fontface is from before settings could be shared.
+    pub too_old_for_settings: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +68,22 @@ pub struct SyncStatus {
     pub cloned: bool,
     /// Another computer uses a newer sync format.
     pub newer_format: bool,
+    /// Settings are shared too.
+    pub settings: bool,
+    /// The other computer whose settings are shared, if any are.
+    pub settings_from: Option<String>,
+    /// Sharing settings has started, and the other computers' haven't been read yet.
+    pub settings_waiting: bool,
+}
+
+/// What's in a folder before syncing through it.
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FolderContents {
+    /// The names of the other computers that sync through it, most recently seen first.
+    pub computers: Vec<String>,
+    /// The one whose settings are shared, if any are.
+    pub settings_from: Option<String>,
 }
 
 pub(super) fn status(sh: &Shared) -> AppResult<SyncStatus> {
@@ -96,11 +116,12 @@ fn status_of(sh: &Shared, e: &Engine) -> SyncStatus {
         .filter(|(id, _)| id.as_str() != me)
         .map(|(id, p)| DeviceStatus {
             id: id.clone(),
-            name: if p.name.is_empty() { "A computer that hasn't said its name yet".into() } else { p.name.clone() },
+            name: if p.name.is_empty() { NO_NAME.into() } else { p.name.clone() },
             group: p.group.clone(),
             last_seen: p.last_seen,
             app_version: p.app_version.clone(),
             problem: e.problems.get(id).cloned(),
+            too_old_for_settings: p.last_seen > 0 && !p.features.iter().any(|f| f == ops::FEATURE_SETTINGS),
         })
         .collect();
     devices.sort_by(|a, b| b.last_seen.cmp(&a.last_seen));
@@ -126,8 +147,13 @@ fn status_of(sh: &Shared, e: &Engine) -> SyncStatus {
         cloud_folder: e.config.folder.as_deref().is_some_and(|f| super::is_cloud_folder(Path::new(f))),
         cloned: e.cloned,
         newer_format,
+        settings: e.config.settings,
+        settings_waiting: e.saved.settings.as_ref().is_some_and(|s| s.joining),
+        settings_from: e.settings_from().map(|n| if n.is_empty() { NO_NAME.into() } else { n }),
     }
 }
+
+const NO_NAME: &str = "A computer that hasn't said its name yet";
 
 fn sh() -> AppResult<&'static Shared> {
     shared().ok_or_else(|| AppError::Other("Sync is still starting".into()))
@@ -138,20 +164,49 @@ pub fn sync_status() -> AppResult<SyncStatus> {
     status(sh()?)
 }
 
-/// Turns sync on with this folder (or moves it to another folder). The "Fontface Sync" folder
-/// is made inside it; picking that folder itself works too.
-#[tauri::command(async)]
-pub fn sync_set_folder(app: AppHandle, path: String) -> AppResult<SyncStatus> {
-    let sh = sh()?;
-    let state = app.state::<AppState>();
-    let mut folder = PathBuf::from(&path);
-    if folder.file_name().is_some_and(|n| n == transport::ROOT) {
+/// The folder to sync through when the user picks this one: the sync folder itself works too.
+fn picked_folder(path: &str) -> AppResult<PathBuf> {
+    let mut folder = PathBuf::from(path);
+    if folder.file_name().is_some_and(|n| transport::is_root(&n.to_string_lossy())) {
         folder.pop();
     }
     if !folder.is_dir() {
         return Err(AppError::Invalid("That folder can't be found".into()));
     }
-    let real = std::fs::canonicalize(&folder)?;
+    Ok(std::fs::canonicalize(&folder)?)
+}
+
+/// Reads who already syncs through a folder, so the window can ask before joining them. Changes
+/// nothing, in the folder or here. Files in a cloud folder may download first.
+#[tauri::command(async)]
+pub fn sync_look_in_folder(path: String) -> AppResult<FolderContents> {
+    let me = lock(&sh()?.engine).as_ref().map(|e| e.me().to_string()).ok_or_else(|| AppError::Other("Sync is still starting".into()))?;
+    Ok(look_in(&picked_folder(&path)?, &me))
+}
+
+pub(super) fn look_in(folder: &Path, me: &str) -> FolderContents {
+    let found = engine::read_folder(&transport::FolderTransport::new(folder, me), &BTreeMap::new());
+    let mut merged = Merged::default();
+    for op in found.ops.iter().filter(|op| matches!(op.kind, ops::OpKind::Setting { .. })) {
+        merged.apply(op);
+    }
+    let mut others: Vec<&ops::DeviceFile> = found.devices.values().filter(|d| d.id != me).collect();
+    others.sort_by(|a, b| b.last_seen.cmp(&a.last_seen));
+    let name = |n: &str| if n.is_empty() { NO_NAME.to_string() } else { n.to_string() };
+    FolderContents {
+        settings_from: merged.settings_from(me).map(|dev| name(found.devices.get(dev).map_or("", |d| &d.name))),
+        computers: others.into_iter().map(|d| name(&d.name)).collect(),
+    }
+}
+
+/// Turns sync on with this folder (or moves it to another folder). The "Fontface Sync" folder
+/// is made inside it. `settings`: share settings too, taking the other computers' if they share
+/// theirs (see `Engine::share_settings`).
+#[tauri::command(async)]
+pub fn sync_set_folder(app: AppHandle, path: String, settings: bool) -> AppResult<SyncStatus> {
+    let sh = sh()?;
+    let state = app.state::<AppState>();
+    let real = picked_folder(&path)?;
     let data = std::fs::canonicalize(&state.data_dir).unwrap_or_else(|_| state.data_dir.clone());
     if real.starts_with(&data) {
         return Err(AppError::Invalid("Choose a folder outside Fontface's own app data".into()));
@@ -173,6 +228,8 @@ pub fn sync_set_folder(app: AppHandle, path: String) -> AppResult<SyncStatus> {
                 }
                 e.config.folder = Some(folder_str.clone());
                 e.config.enabled = true;
+                e.share_settings(settings);
+                e.save_state(conn)?;
                 e.save_config(conn)
             })
         })?;
@@ -202,6 +259,57 @@ pub fn sync_turn_off(app: AppHandle) -> AppResult<SyncStatus> {
         ENABLED.store(false, Ordering::SeqCst);
     }
     *lock(&sh.watcher) = None;
+    status(sh)
+}
+
+/// Starts or stops sharing settings (see `Engine::share_settings`).
+#[tauri::command(async)]
+pub fn sync_set_settings(app: AppHandle, on: bool) -> AppResult<SyncStatus> {
+    let sh = sh()?;
+    let state = app.state::<AppState>();
+    {
+        let _cycle = lock(&sh.cycle);
+        let mut guard = lock(&sh.engine);
+        let e = guard.as_mut().filter(|e| e.config.enabled).ok_or_else(|| AppError::Invalid("Sync is off".into()))?;
+        e.share_settings(on);
+        quietly(|| state.write(|conn| e.save_config(conn).and_then(|_| e.save_state(conn))))?;
+    }
+    wake(true, true);
+    status(sh)
+}
+
+/// Undo, after this computer took the others' settings: puts its own back and stops sharing them.
+/// The other computers keep theirs, and tags and family choices stay combined.
+#[tauri::command(async)]
+pub fn sync_undo_settings(app: AppHandle) -> AppResult<SyncStatus> {
+    let sh = sh()?;
+    let state = app.state::<AppState>();
+    let (before, next) = {
+        let _cycle = lock(&sh.cycle);
+        let mut held = state.settings();
+        let mut guard = lock(&sh.engine);
+        let e = guard.as_mut().ok_or_else(|| AppError::Other("Sync is still starting".into()))?;
+        let own = e
+            .saved
+            .settings
+            .as_ref()
+            .and_then(|s| s.before.clone())
+            .ok_or_else(|| AppError::Invalid("There are no earlier settings to put back".into()))?;
+        let next = shared_settings::with(&held, &own);
+        e.share_settings(false);
+        quietly(|| {
+            state.write(|conn| {
+                let tx = conn.transaction()?;
+                crate::settings::save_in(&tx, &next)?;
+                e.save_config(&tx)?;
+                e.save_state(&tx)?;
+                tx.commit()?;
+                Ok(())
+            })
+        })?;
+        (std::mem::replace(&mut *held, next.clone()), next)
+    };
+    crate::commands::settings_synced(&app, &before, &next);
     status(sh)
 }
 

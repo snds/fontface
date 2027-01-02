@@ -2,7 +2,8 @@
 //!
 //! Pure data, no files or database, so the merge rules are tested on their own.
 //!
-//! - **Single values** (a tag's name, parent, color and group; a font's on/off; exceptions) are
+//! - **Single values** (a tag's name, parent, color and group; a font's on/off; exceptions; family
+//!   choices; each setting) are
 //!   "last writer wins" registers: each field keeps the value with the latest clock.
 //! - **Tag groups** ("My tags" / "Built-in") belong to top-level tags; a nested tag is in its
 //!   top-level tag's group. A top-level tag nobody chose a group for is where its name puts it
@@ -50,6 +51,12 @@ pub struct Merged {
     pub removed: BTreeMap<Hlc, Removal>,
     /// Face key → field → register.
     pub faces: BTreeMap<String, BTreeMap<String, Reg>>,
+    /// Family name key → field → register. Missing from a state saved before names synced.
+    #[serde(default)]
+    pub names: BTreeMap<String, BTreeMap<String, Reg>>,
+    /// Setting → register. Missing from a state saved before settings synced.
+    #[serde(default)]
+    pub settings: BTreeMap<String, Reg>,
 }
 
 fn set_fields(target: &mut BTreeMap<String, Reg>, hlc: &Hlc, set: &BTreeMap<String, Value>) -> bool {
@@ -105,6 +112,8 @@ impl Merged {
                 changed
             }
             OpKind::Face { key, set } => set_fields(self.faces.entry(key.clone()).or_default(), &op.hlc, set),
+            OpKind::Family { key, set } => set_fields(self.names.entry(key.clone()).or_default(), &op.hlc, set),
+            OpKind::Setting { set } => set_fields(&mut self.settings, &op.hlc, set),
             OpKind::Unknown => false,
         }
     }
@@ -132,6 +141,8 @@ impl Merged {
         };
         regs(|id, set| OpKind::Tag { id, set }, &self.tags);
         regs(|key, set| OpKind::Face { key, set }, &self.faces);
+        regs(|key, set| OpKind::Family { key, set }, &self.names);
+        regs(|_, set| OpKind::Setting { set }, &BTreeMap::from([(String::new(), self.settings.clone())]));
         for (id, hlc) in self.dead.iter().filter(|(_, h)| h.device == device) {
             out.push(Op { hlc: hlc.clone(), kind: OpKind::TagDel { id: id.clone() } });
         }
@@ -212,6 +223,12 @@ impl Merged {
             Value::String(s) if s == "off" => Some(false),
             _ => None,
         }
+    }
+
+    /// The computer other than `me` that changed a shared setting last, if any has shared its
+    /// settings.
+    pub fn settings_from(&self, me: &str) -> Option<&str> {
+        self.settings.values().map(|r| &r.hlc).filter(|h| h.device != me).max().map(|h| h.device.as_str())
     }
 
     pub fn face_str(&self, key: &str, field: &str) -> Option<&str> {

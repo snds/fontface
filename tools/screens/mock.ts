@@ -605,6 +605,7 @@ const updates: UpdateStatus = {
   asked: false,
 };
 
+let joined = false;
 const sync: SyncStatus = {
   enabled: false,
   folder: null,
@@ -620,6 +621,9 @@ const sync: SyncStatus = {
   cloudFolder: false,
   cloned: false,
   newerFormat: false,
+  settings: false,
+  settingsFrom: null,
+  settingsWaiting: false,
 };
 // Sync on, with something in every card (?busy=1).
 const syncing: SyncStatus = {
@@ -628,9 +632,11 @@ const syncing: SyncStatus = {
   folder: "/Users/demo/Library/Mobile Documents/com~apple~CloudDocs",
   deviceName: "Studio Mac",
   lastSync: NOW - 120_000,
+  settings: !query.has("ownsettings"),
+  settingsFrom: "Travel MacBook",
   devices: [
-    { id: "a", name: "Travel MacBook", group: null, lastSeen: NOW - 3_600_000, appVersion: "0.1.0", problem: null },
-    { id: "b", name: "Office PC", group: null, lastSeen: NOW - 26 * 3_600_000, appVersion: "0.1.0", problem: null },
+    { id: "a", name: "Travel MacBook", group: null, lastSeen: NOW - 3_600_000, appVersion: "0.1.0", problem: null, tooOldForSettings: false },
+    { id: "b", name: "Office PC", group: null, lastSeen: NOW - 26 * 3_600_000, appVersion: "0.1.0", problem: null, tooOldForSettings: query.has("oldsync") },
   ],
   missing: ["Halden Grotesk", "Marrow Mono", "Northline Serif", "Osier Display"].map((family) => ({ key: `ps:${family}|static|r`, family, style: "Regular" })),
 };
@@ -884,7 +890,18 @@ mockIPC(
 
       // Sync
       case "sync_status":
-        return query.has("busy") ? syncing : sync;
+        return query.has("busy") || joined ? syncing : sync;
+      // Joining Travel MacBook from Settings › Sync, which shares its settings.
+      case "plugin:dialog|open":
+        return "/Users/demo/Library/Mobile Documents/com~apple~CloudDocs";
+      case "sync_look_in_folder":
+        return { computers: ["Travel MacBook"], settingsFrom: "Travel MacBook" };
+      case "sync_set_folder":
+        joined = true;
+        return syncing;
+      case "sync_now":
+        setTimeout(() => void emit("sync-settings-joined", "Travel MacBook"), 50);
+        return syncing;
       case "sync_exceptions":
         return {};
 

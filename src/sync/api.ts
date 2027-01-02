@@ -10,6 +10,8 @@ export interface SyncDevice {
   appVersion: string;
   /** Plain words, if its files can't be read. */
   problem: string | null;
+  /** Its Fontface is from before settings could be shared. */
+  tooOldForSettings: boolean;
 }
 
 /** A font that's on elsewhere (or set to be on here) that this computer doesn't have. */
@@ -40,6 +42,19 @@ export interface SyncStatus {
   cloned: boolean;
   /** Another computer uses a newer sync format. */
   newerFormat: boolean;
+  /** Settings are shared too. */
+  settings: boolean;
+  /** The other computer whose settings are shared, if any are. */
+  settingsFrom: string | null;
+  /** Sharing settings has started, and the other computers' haven't been read yet. */
+  settingsWaiting: boolean;
+}
+
+/** Who already syncs through a folder. */
+export interface FolderContents {
+  /** Other computers' names, most recently seen first. */
+  computers: string[];
+  settingsFrom: string | null;
 }
 
 /** "follow": the shared choice. "on": always on here. "off": never on here. */
@@ -47,7 +62,13 @@ export type Exception = "follow" | "on" | "off";
 
 export const syncApi = {
   status: () => invoke<SyncStatus>("sync_status"),
-  setFolder: (path: string) => invoke<SyncStatus>("sync_set_folder", { path }),
+  /** Changes nothing, in the folder or here. */
+  lookInFolder: (path: string) => invoke<FolderContents>("sync_look_in_folder", { path }),
+  /** `settings`: share settings too, taking the other computers' if they share theirs. */
+  setFolder: (path: string, settings: boolean) => invoke<SyncStatus>("sync_set_folder", { path, settings }),
+  setSettings: (on: boolean) => invoke<SyncStatus>("sync_set_settings", { on }),
+  /** Puts back the settings this computer had before it took another's, and stops sharing them. */
+  undoSettings: () => invoke<SyncStatus>("sync_undo_settings"),
   turnOff: () => invoke<SyncStatus>("sync_turn_off"),
   setDevice: (name: string, group: string) => invoke<SyncStatus>("sync_set_device", { name, group }),
   syncNow: () => invoke<SyncStatus>("sync_now"),

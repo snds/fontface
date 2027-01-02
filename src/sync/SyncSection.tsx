@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "@unicron/ui/sonner";
 import { IS_MAC } from "@/components/TitleBar";
 import { Button } from "@unicron/ui/button";
-import { Icon } from "@unicron/ui/icon";
+import { Icon, type IconName } from "@unicron/ui/icon";
+import { copyText } from "@/lib/clipboard";
 import { ConfirmButton, describe, SECTION_LIST, TextSetting, type GroupDef, type RowDef, type SectionDef } from "@/settings/parts";
-import { syncApi, type SyncStatus } from "./api";
+import { syncApi, type SyncDevice, type SyncStatus } from "./api";
 import { folderWords } from "./folderWords";
+import { ChooseFolder, ShareSettings } from "./JoinControls";
 import { loadSync, setSyncStatus, useSync } from "./store";
 
 const COMPUTER = IS_MAC ? "Mac" : "computer";
@@ -25,15 +26,51 @@ export function ago(ms: number): string {
   return when(ms);
 }
 
-async function chooseFolder(title: string) {
-  const path = await open({ directory: true, multiple: false, title });
-  if (typeof path !== "string") return;
-  try {
-    setSyncStatus(await syncApi.setFolder(path));
-    toast.success("Sync is on", { description: "Your tags and which fonts are on will sync through this folder." });
-  } catch (e) {
-    toast.error("Couldn't use that folder", { description: String(e) });
-  }
+/** Where a Fontface that doesn't update itself gets the current one. */
+const DOWNLOAD_PAGE = "https://github.com/snds/releases/releases/tag/fontface-main";
+
+/** What the Settings switch covers, and what it leaves alone. */
+const SHARED_SETTINGS: [IconName, string][] = [
+  ["contrast", "Appearance and translucent window"],
+  ["text--scale", "Preview text, size, and style"],
+  ["list", "Layout, sorting, and table columns"],
+  ["side-panel", "What the sidebar and All show"],
+  ["text--creation", "How families are grouped"],
+  ["earth", "Google Fonts previews"],
+];
+const LOCAL_SETTINGS: [IconName, string][] = [
+  ["login", "Opening, closing, and the Dock"],
+  ["toggle--on", "How fonts turn on and off"],
+  ["folder--open", "Folders and their colors"],
+  ["shopping-bag", "Folders watched for purchases"],
+  ["cloud--upload", "Backups"],
+  ["restart", "Updates"],
+];
+
+function SettingsList({ title, items }: { title: string; items: [IconName, string][] }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <h3 className="type-label text-text-label">{title}</h3>
+      <ul className="type-ui flex flex-col gap-2 font-normal">
+        {items.map(([icon, text]) => (
+          <li key={text} className="flex items-center gap-2">
+            <span className="inline-flex shrink-0 text-text-secondary">
+              <Icon name={icon} size={16} />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A computer that syncs here but can't share settings yet: why, and what to do there. */
+function tooOld(d: SyncDevice): string {
+  // A copy built on that computer has this version and never updates itself (README.md → Updates).
+  return d.appVersion === "0.1.0"
+    ? "Its Fontface is too old to share settings, and that copy doesn't update itself. Install the current Fontface there."
+    : "Its Fontface is too old to share settings. Open Fontface there and update it in Settings › About.";
 }
 
 /** The Sync page of the settings. */
@@ -41,12 +78,13 @@ export function useSyncSection(): SectionDef {
   const { status } = useSync();
   const [busy, setBusy] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
+  const [showList, setShowList] = useState(false);
   // Fresh status each time settings open (a device may have checked in since).
   useEffect(() => {
     loadSync();
   }, []);
   const meta = SECTION_LIST.find((s) => s.id === "sync")!;
-  const intro = "Your tags, and which fonts are on, shared through a folder you choose. Font files aren't copied.";
+  const intro = "Your tags, families, which fonts are on, and settings, shared through a folder you choose. Font files aren't copied.";
 
   if (!status || !status.enabled) {
     return {
@@ -65,17 +103,7 @@ export function useSyncSection(): SectionDef {
               keywords: "sync folder cloud icloud dropbox onedrive google drive syncthing nextcloud other computers devices",
               control: (ids) => (
                 // While sync starts, the row's description says so.
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={!status}
-                  focusableWhenDisabled
-                  aria-describedby={ids.description}
-                  onClick={() => chooseFolder("Choose a folder to sync through")}
-                >
-                  <Icon name="folder--open" size={16} />
-                  Choose Folder…
-                </Button>
+                <ChooseFolder label="Choose Folder…" icon="folder--open" title="Choose a folder to sync through" disabled={!status} describedBy={ids.description} />
               ),
             },
           ],
@@ -129,9 +157,7 @@ export function useSyncSection(): SectionDef {
           keywords: `sync folder change move turn off stop ${FILE_BROWSER}`,
           control: (ids) => (
             <>
-              <Button size="sm" variant="outline" aria-describedby={ids.description} onClick={() => chooseFolder("Choose another folder to sync through")}>
-                Change…
-              </Button>
+              <ChooseFolder label="Change…" title="Choose another folder to sync through" describedBy={ids.description} />
               <ConfirmButton
                 variant="ghost-destructive"
                 label="Turn Off…"
@@ -163,6 +189,39 @@ export function useSyncSection(): SectionDef {
               },
             ]
           : []),
+      ],
+    },
+    {
+      id: "sync-what",
+      title: "What syncs",
+      rows: [
+        {
+          id: "syncChoices",
+          label: "Tags, families, and which fonts are on",
+          description: "Always shared while sync is on.",
+          keywords: "what syncs shared tags families fonts on",
+        },
+        {
+          id: "syncSettings",
+          label: "Settings",
+          description: status.settings ? "How Fontface looks and lists fonts." : `This ${COMPUTER} keeps its own settings.`,
+          keywords: "what syncs shared settings preferences appearance preview sidebar layout same everywhere",
+          control: (ids) => (
+            <>
+              <Button size="sm" variant="ghost" aria-expanded={showList} aria-describedby={ids.label} onClick={() => setShowList(!showList)}>
+                {showList ? "Hide List" : "Show List"}
+              </Button>
+              <ShareSettings id={ids.control} labelledBy={ids.label} describedBy={ids.description} status={status} />
+            </>
+          ),
+          below: () =>
+            showList && (
+              <div className="flex flex-wrap gap-6 pb-0.5">
+                <SettingsList title="Shared" items={SHARED_SETTINGS} />
+                <SettingsList title={`Stays on each ${COMPUTER}`} items={LOCAL_SETTINGS} />
+              </div>
+            ),
+        },
       ],
     },
     {
@@ -210,17 +269,35 @@ export function useSyncSection(): SectionDef {
       id: "sync-others",
       title: "Other computers",
       rows: status.devices.length
-        ? status.devices.map(
-            (d): RowDef => ({
+        ? status.devices.map((d): RowDef => {
+            const old = status.settings && !d.problem && d.tooOldForSettings;
+            return {
               id: `syncDevice-${d.id}`,
               label: d.name,
               description: d.group ?? "",
               problem: d.problem,
-              icon: d.problem ? "warning" : "laptop",
+              warning: old ? tooOld(d) : null,
+              icon: d.problem || old ? "warning" : "laptop",
               keywords: "devices computers macs last seen synced",
-              control: () => <span className="type-caption text-text-label">{d.lastSeen ? `Synced ${ago(d.lastSeen)}` : "Not synced yet"}</span>,
-            }),
-          )
+              control: (ids) => (
+                <>
+                  {old && d.appVersion === "0.1.0" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      aria-describedby={ids.label}
+                      onClick={async () =>
+                        (await copyText(DOWNLOAD_PAGE)) ? toast.success("Link copied", { description: `Open it on ${d.name}.` }) : toast.error("Couldn't copy the link", { description: DOWNLOAD_PAGE })
+                      }
+                    >
+                      Copy Download Link
+                    </Button>
+                  )}
+                  <span className="type-caption text-text-label">{d.lastSeen ? `Synced ${ago(d.lastSeen)}` : "Not synced yet"}</span>
+                </>
+              ),
+            };
+          })
         : [
             {
               id: "syncDevices",

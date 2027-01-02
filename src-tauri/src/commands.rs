@@ -512,7 +512,7 @@ pub(crate) fn switch(state: &AppState, font_ids: &[i64], active: bool, mode: Opt
     let turned_on: Vec<&str> = registered.iter().filter(|&&i| outcomes[i].active).map(|&i| outcomes[i].path.as_str()).collect();
     if !turned_on.is_empty() {
         // Fontface's own record, not a choice sync shares; a failure here never fails the switch.
-        if let Err(e) = state.write_local(|conn| activation::record_turned_on(conn, &turned_on, db::now())) {
+        if let Err(e) = state.write_cache(|conn| activation::record_turned_on(conn, &turned_on, db::now())) {
             eprintln!("fontface: couldn't record when fonts were turned on: {e}");
         }
     }
@@ -1267,6 +1267,14 @@ pub fn settings_reset(app: AppHandle, state: State<'_, AppState>) -> AppResult<A
     settings_changed(&app, &before, &next);
     updater_follows(&app, &before, &next);
     Ok(next)
+}
+
+/// Sync changed settings (already saved and in memory): everything `settings_update` does after
+/// a save. None of the shared settings is the login item or the updater's.
+pub(crate) fn settings_synced(app: &AppHandle, before: &AppSettings, next: &AppSettings) {
+    let mut next = next.clone();
+    next.launch_at_login = settings::launch_at_login_enabled();
+    settings_changed(app, before, &next);
 }
 
 /// After a change is saved: the window's color and see-through parts follow the Appearance and

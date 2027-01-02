@@ -295,6 +295,14 @@ async function openSettings(page, section) {
   await page.click(row.x, row.y);
 }
 
+/** Settings › Sync, as far as the question before joining another computer. */
+async function joinSync(page) {
+  await openSettings(page, "Sync");
+  const choose = await find(page, "main button", "Choose Folder");
+  await page.click(choose.x, choose.y);
+  await waitFor(page, `document.querySelector("[role=dialog] [role=radiogroup]")`, "the Sync with… dialog");
+}
+
 /** Opens a place from the sidebar. */
 async function openPlace(page, label) {
   const row = await find(page, "aside button, aside [role=treeitem]", label);
@@ -360,6 +368,40 @@ const SCREENS = [
   { name: "settings", layout: "rows", open: openSettings },
   { name: "settings-library", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "Library") },
   { name: "settings-sync", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "Sync") },
+  {
+    name: "settings-sync-list",
+    layout: "rows",
+    query: "busy=1",
+    async open(page) {
+      await openSettings(page, "Sync");
+      const list = await find(page, "main button", "Show List");
+      await page.click(list.x, list.y);
+    },
+  },
+  {
+    name: "settings-sync-old",
+    layout: "rows",
+    query: "busy=1&oldsync=1",
+    async open(page) {
+      await openSettings(page, "Sync");
+      await waitFor(page, `document.getElementById("group-sync-others")`, "Other computers");
+      await page.eval(`document.getElementById("group-sync-others").scrollIntoView({ block: "center" })`);
+    },
+  },
+  { name: "settings-sync-own", layout: "rows", query: "busy=1&ownsettings=1", open: (page) => openSettings(page, "Sync") },
+  { name: "settings-sync-off", layout: "rows", open: (page) => openSettings(page, "Sync") },
+  { name: "settings-sync-join", layout: "rows", open: joinSync },
+  {
+    name: "settings-sync-joined",
+    layout: "rows",
+    async open(page) {
+      await joinSync(page);
+      const start = await find(page, "[role=dialog] button", "Start Sync");
+      await page.click(start.x, start.y);
+      await waitFor(page, `document.querySelector("[data-sonner-toast]")`, "the message");
+    },
+  },
+  { name: "settings-general-sync", layout: "rows", query: "busy=1", open: openSettings },
   { name: "settings-purchases", layout: "rows", query: "purchases=some", open: (page) => openSettings(page, "Purchases") },
   { name: "settings-about", layout: "rows", query: "busy=1", open: (page) => openSettings(page, "About") },
   { name: "first-run", layout: "rows", query: "first=1", open: (page) => waitFor(page, `document.querySelector("main h1")?.textContent.startsWith("Welcome")`, "the first-run page") },
