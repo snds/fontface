@@ -61,7 +61,7 @@ export function BlockSelect({
         <SelectPrimitive.Trigger
           ref={trigger}
           aria-label={pickerName(picked, blocks.length)}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded py-1 pr-2 pl-2.5 text-left type-ui whitespace-nowrap select-none enabled:hover:bg-surface-hover disabled:cursor-not-allowed data-popup-open:bg-surface-selected"
+          className="flex h-full min-w-0 flex-1 items-center gap-2 rounded py-1 pr-2 pl-2.5 text-left type-ui whitespace-nowrap select-none enabled:hover:bg-state-hover disabled:cursor-not-allowed data-popup-open:bg-state-pressed"
         >
           {label ? (
             <>

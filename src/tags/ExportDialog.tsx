@@ -103,7 +103,7 @@ export function ExportDialog({ open, tag, onClose }: { open: boolean; tag?: Tag;
             {FORMATS.map((f) => (
               <label
                 key={f.value}
-                className={cn("flex cursor-default items-start gap-3 rounded-lg border p-3", format === f.value ? "border-ring bg-surface-selected" : "hover:bg-surface-hover")}
+                className={cn("flex cursor-default items-start gap-3 rounded-lg border p-3", format === f.value ? "border-ring bg-state-pressed" : "hover:bg-state-hover")}
               >
                 <input type="radio" name="export-format" value={f.value} checked={format === f.value} onChange={() => setFormat(f.value)} className="mt-1 accent-primary" />
                 <span className="flex flex-col gap-0.5">

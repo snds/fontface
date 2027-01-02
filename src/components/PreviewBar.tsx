@@ -309,7 +309,7 @@ function TextField({ text, onText }: { text: string; onText: (text: string) => v
               onText("");
               inputRef.current?.focus();
             }}
-            className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-surface-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-state-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <Icon name="close" size={14} />
           </button>

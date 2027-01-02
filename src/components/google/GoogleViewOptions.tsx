@@ -40,7 +40,7 @@ export function GoogleViewOptions({
       <Tip tip="View options">
         <PopoverTrigger
           // Shaded while it narrows the list; the toolbar says how beside the place's name.
-          render={<Button variant="ghost" size="icon-sm" aria-label="View options" className={cn((activeOnly || variableOnly) && "bg-surface-selected")} />}
+          render={<Button variant="ghost" size="icon-sm" aria-label="View options" className={cn((activeOnly || variableOnly) && "bg-state-pressed")} />}
         >
           <Icon name="filter" size={18} />
         </PopoverTrigger>

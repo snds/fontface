@@ -452,7 +452,7 @@ function FamilyTree({ treeRef, families, filter, query, focus, checked, onChecke
                         setActiveKey(row.key);
                         toggleOpen(row.family);
                       }}
-                      className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                      className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-state-hover hover:text-foreground"
                     >
                       <Icon name={open ? "chevron--down" : "chevron--right"} size={18} />
                     </span>

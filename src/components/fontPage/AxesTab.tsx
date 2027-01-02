@@ -188,7 +188,7 @@ function NamedStyles({
               onClick={() => onSet(pickNamedStyle(n, instances, axes, values))}
               className={cn(
                 "flex min-w-0 flex-col items-center gap-0.5 rounded-lg border px-1 py-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                on ? "border-primary bg-primary-soft" : "bg-surface-raised hover:bg-surface-hover",
+                on ? "border-primary bg-primary-soft" : "bg-surface-raised hover:bg-state-hover",
               )}
             >
               <span

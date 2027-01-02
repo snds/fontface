@@ -116,7 +116,7 @@ export function Toolbar({
       {viewOptions}
       {details && (
         // Goes with the panel where there's no room for it (FamilyDetails.tsx).
-        <span data-details-toggle="" className={cn("rounded-full @max-[692px]/toolbar:hidden", details.shown && "bg-surface-selected")}>
+        <span data-details-toggle="" className={cn("rounded-full @max-[692px]/toolbar:hidden", details.shown && "bg-state-pressed")}>
           <Tip tip={details.shown ? "Hide details" : "Show details"} shortcut="Mod+.">
             <Button variant="ghost" size="icon-sm" aria-label="Details" aria-pressed={details.shown} onClick={details.onToggle}>
               <Icon name="open-panel--right" size={18} />

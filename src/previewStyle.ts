@@ -139,7 +139,7 @@ export function variationSettings(values: Readonly<Record<string, number>>): str
  * src-tauri's settings_tests.rs checks the window's background against `paper`.
  */
 export const THEME_COLORS = {
-  light: { ink: "#1f2024", paper: "#ffffff", surfaces: ["#ffffff", "#e7e8ec"] },
+  light: { ink: "#1f2024", paper: "#ffffff", surfaces: ["#ffffff", "#eff0f3"] },
   dark: { ink: "#eeeeee", paper: "#191919", surfaces: ["#191919", "#2a2a2a"] },
 } as const;
 

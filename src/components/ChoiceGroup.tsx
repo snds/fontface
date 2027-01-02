@@ -200,7 +200,7 @@ function Chips<T extends string>({ label, labelledBy, describedBy, value, option
             onClick={() => !disabled && onChange(o.value)}
             className={cn(
               "h-7 rounded-full border px-3 whitespace-nowrap aria-disabled:opacity-50",
-              checked ? "type-ui-emphasis border-transparent bg-surface-selected text-text-body" : "type-ui text-text-secondary hover:bg-surface-hover",
+              checked ? "type-ui-emphasis border-transparent bg-state-pressed text-text-body" : "type-ui text-text-secondary hover:bg-state-hover",
             )}
           >
             <SteadyWords>{o.label}</SteadyWords>
