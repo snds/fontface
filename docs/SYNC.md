@@ -1,7 +1,8 @@
 # Sync
 
 Sync shares your *choices* between your computers: your tags (with their colors and groups),
-which fonts carry them, which fonts are on, and exceptions for one computer. It works through
+which fonts carry them, family choices, which fonts are on, and exceptions for one computer. It
+can share how Fontface looks and lists fonts too. It works through
 any folder that something else keeps in sync: iCloud Drive, OneDrive, Google Drive, Dropbox,
 the Nextcloud or Seafile client, Syncthing, or an rclone mount. Font files never sync. Each
 computer uses its own copies.
@@ -21,8 +22,9 @@ Code: `src-tauri/src/sync/` (Rust) and `src/sync/` (interface). The plan it come
 | Exceptions for a device group | Yes | In the data; no menu for them yet |
 | Fonts without a PostScript name | No | Their key is a file path, which means nothing on another computer |
 | Font files | No | Purchased, Adobe and system fonts never will ([INTEGRATIONS.md](INTEGRATIONS.md)) |
-| Family choices (merge, keep separate, move a style) | Not yet | Kept by face key and family-name key like tags, so they can be shared later: as a `group` field on the font change (not `family`, which already carries a display label) and a new change kind for name rules, which older versions skip |
-| Settings | No | They belong to one computer, including which sidebar sections show (Built-in tags too) |
+| Family choices (merge, keep separate, move a style) | Yes | Always, like tags. A style's choice is the `group` field of its font change; a name rule is a `family` change |
+| How Fontface looks and lists fonts | If Settings is on | One switch per computer, under **What syncs**. See **Settings** |
+| How one computer behaves | No | Opening and closing, the Dock, how fonts turn on and off, folders watched for purchases, backups, updates |
 | Folders and their colors | No | Paths differ between computers |
 | The library database | Never | Only small change files go in the folder |
 
@@ -30,7 +32,9 @@ Code: `src-tauri/src/sync/` (Rust) and `src/sync/` (interface). The plan it come
 
 1. **Settings › Sync › Choose Folder…** and pick a folder your sync app keeps up to date.
    Fontface makes a `Fontface Sync` folder inside it. Picking `Fontface Sync` itself works too.
-2. Do the same on each computer, with the same folder.
+2. Do the same on each computer, with the same folder. If other computers already sync there,
+   Fontface says what will be combined before it starts, and asks whether to use their settings
+   or keep this computer's.
 3. Each computer shares its tags and the fonts it has on. Tags with the same name become one
    tag, with the fonts from both. Joining only adds: it never turns another computer's fonts off.
 
@@ -47,6 +51,8 @@ After that:
 - **Turn Off Sync** stops sharing. Tags and fonts here stay as they are, and so do the files
   in the folder. Turning it back on later starts fresh and merges again.
 
+**What syncs** lists what's shared and what stays on each computer, with the switch for settings.
+
 The page shows when sync last ran, the other computers and when each was last seen, problems in
 plain words, and fonts that are on elsewhere but aren't on this computer: fonts with no copy
 here, and fonts sync is to turn on with no copy whose file is there.
@@ -55,6 +61,26 @@ here, and fonts sync is to turn on with no copy whose file is there.
 reading a file there may download it first. Sync does that on its own thread, so the window
 never waits, but it can make a sync slow. The page suggests keeping the folder downloaded
 ("Keep Downloaded" in Finder).
+
+## Settings
+
+- **Shared:** appearance and the translucent window; preview text, size and style; layout,
+  sorting and table columns; what the sidebar and All show; how families are grouped; Google
+  Fonts previews and whether your families come first there. The list is `SHARED` in
+  `sync/shared_settings.rs`. The sidebar and the preview style are shared part by part
+  (`sidebar.tags`), so changing one part here and another there keeps both.
+- **The latest change wins,** setting by setting.
+- **Joining** asks first, if a computer there shares its settings. *Use its settings* takes them,
+  and the message after it has an Undo, which puts this computer's settings back and turns the
+  switch off. *Keep this computer's settings* joins with the switch off. Settings are only taken
+  once every file in the folder could be read, so half-downloaded ones don't count as a choice.
+- **Turning the switch on later** asks the same question, if there are settings to take.
+- **Turning it off** keeps the settings as they are here. Nothing changes on other computers.
+- **Updating Fontface never changes settings.** A computer that synced before this existed has the
+  switch off until someone turns it on.
+- **A value this version doesn't know** is skipped, and the rest still apply.
+- **A computer with an older Fontface** is named on the page, since it can't share settings or
+  family choices until it's updated.
 
 ## Which fonts are on
 
@@ -97,6 +123,16 @@ never waits, but it can make a sync slow. The page suggests keeping the folder d
   fingerprint (today: fonts in Purchases) and none match, and the family names differ too, the
   font's tags and on/off stay local. Same family with another fingerprint counts as another
   version of the same font, and is matched.
+
+## Two sync folders
+
+If two computers start sync before the cloud folder has caught up, each makes its own
+`Fontface Sync`. Google Drive keeps both and shows the second as `Fontface Sync 2`; other
+services use ` (1)` or "conflicted copy". Each computer then saw only itself.
+
+So Fontface **reads every copy** of the folder next to the first one and **writes only to
+`Fontface Sync`**. Nothing is moved or deleted: files already in the second copy are still
+read there, and that computer's next changes go in the first one. So don't delete the second copy.
 
 ## The folder
 
@@ -200,13 +236,25 @@ tag; every tag inside it is in the same group, on every computer.
   computer still on a Fontface from before tag groups keeps the field and passes it on, but has
   no groups itself: a tag it renames or moves to the top level goes where its new name puts it.
 
+### Families and settings
+
+| Change | Fields |
+|---|---|
+| `family` | `key` (the family name's key) and `set`: `rule`, the name rule (`name`, `decision`, `into`), or null for none |
+| `setting` | `set`: settings by name, with `setting.part` for the ones shared in parts |
+
+`device.json` lists what its Fontface can share (`features`), which is how the page knows a
+computer is too old for settings. An older Fontface skips both kinds of change. After it's
+updated, it reads the files again once, to pick up what it skipped.
+
 ## How changes merge
 
 - **Clock.** Every change carries a hybrid logical clock value: wall time in milliseconds, a
   counter, and the device id. It orders changes; the device id breaks ties. A computer that
   sees a change from the future (a clock set wrong) moves its own clock past it, so its next
   change still comes later. A wrong clock can win early, but not for ever.
-- **Single values** (a tag's name, parent, color and group; a font's on/off; each exception):
+- **Single values** (a tag's name, parent, color and group; a font's on/off; each exception;
+  a family choice; each setting):
   the latest change wins, field by field. Renaming on one computer and recoloring on another
   keeps both, and so does renaming on one and moving to Built-in on another.
 - **Deletes** are final (tombstones). A tag deleted on one computer and renamed on another at
@@ -240,7 +288,7 @@ tag; every tag inside it is in the same group, on every computer.
 ## Where it runs
 
 - All file work happens on a sync thread, never while a lock is held. Lock order: the cycle
-  lock, the engine lock, then the database mutex. Fonts are switched through the same code as the
+  lock, the app settings lock, the engine lock, then the database mutex. Fonts are switched through the same code as the
   window's switches (`commands::switch`), under the cycle lock but never the engine lock: that
   code takes the activation lock, then the database mutex. Whether a font's files are there is
   checked without the engine lock too, both when switching and for the page's list (the engine
@@ -284,7 +332,6 @@ tag; every tag inside it is in the same group, on every computer.
 
 ## Not built yet
 
-- Family choices (Family groups: merge, keep separate, move a style). They're local for now; see **What syncs**.
 - Menus for device-group exceptions (the data supports them).
 - Encryption of the sync files with a passphrase (tag names can be revealing).
 - Direct connections (OpenDAL), and a way to remove another computer from the folder.
@@ -314,6 +361,9 @@ tag; every tag inside it is in the same group, on every computer.
   a move made just after updating sent); tags an older sync made in My tags (nothing sent when
   it updates); change files from before groups; and a backup restored with "Replace my tags",
   then added to, and synced.
+- **Families and settings across computers:** family choices both ways, with Undo; joining with the
+  other computer's settings, with your own, and Undo; the switch on and off; no change to settings
+  after an update; files an older Fontface skipped; and two copies of the sync folder.
 - **Fonts Fontface switches by itself:** a download that brings styles with choices made
   elsewhere (Bold turned off there goes off here; only a new style is shared), an update made
   before reading a newer choice (nothing written, the newer choice wins), and an update during

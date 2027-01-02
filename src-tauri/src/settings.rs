@@ -620,10 +620,17 @@ pub fn load(conn: &Connection) -> AppResult<AppSettings> {
 
 /// Saves every setting. Rows for keys this version doesn't know are left alone.
 pub fn save(conn: &mut Connection, settings: &AppSettings) -> AppResult<()> {
+    let tx = conn.transaction()?;
+    save_in(&tx, settings)?;
+    tx.commit()?;
+    Ok(())
+}
+
+/// `save`, inside the caller's transaction (sync's).
+pub fn save_in(tx: &Connection, settings: &AppSettings) -> AppResult<()> {
     let Value::Object(values) = serde_json::to_value(settings).expect("plain data always serializes") else {
         unreachable!("settings serialize as an object")
     };
-    let tx = conn.transaction()?;
     for (key, value) in values {
         tx.execute(
             "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
@@ -631,7 +638,6 @@ pub fn save(conn: &mut Connection, settings: &AppSettings) -> AppResult<()> {
             params![key, value.to_string()],
         )?;
     }
-    tx.commit()?;
     Ok(())
 }
 

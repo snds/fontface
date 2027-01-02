@@ -16,7 +16,7 @@ use super::{
     ops::{self, Op, OpKind, ReadError},
     transport::{FolderTransport, Transport},
 };
-use crate::{db, tags};
+use crate::{db, families, settings, tags};
 
 // ------------------------------------------------------------------------------ helpers
 
@@ -362,6 +362,10 @@ struct Device {
     refused: BTreeSet<String>,
     /// What carrying out the last sync's switches did.
     switched: engine::Switched,
+    /// The app settings, as `AppState` keeps them.
+    settings: settings::AppSettings,
+    /// The computer whose settings the last sync took, if it did.
+    joined: Option<String>,
 }
 
 impl Device {
@@ -372,6 +376,8 @@ impl Device {
         tags::ensure_schema(&conn).unwrap();
         crate::activation::ensure_schema(&conn).unwrap();
         super::ensure_schema(&conn).unwrap();
+        families::ensure_schema(&conn).unwrap();
+        settings::ensure_schema(&conn).unwrap();
         conn.execute("INSERT INTO folders (path, added_at, kind) VALUES (?1, 0, 'user')", [dir.join("fonts").to_string_lossy()]).unwrap();
         let folder_id = conn.last_insert_rowid();
         let mut engine = Engine::load(&conn, machine, name).unwrap();
@@ -387,6 +393,8 @@ impl Device {
             unplugged: BTreeSet::new(),
             refused: BTreeSet::new(),
             switched: engine::Switched::default(),
+            settings: settings::AppSettings::default(),
+            joined: None,
         }
     }
 
@@ -562,6 +570,8 @@ impl Device {
         let progress: BTreeMap<String, u64> = self.engine.saved.peers.iter().map(|(d, p)| (d.clone(), p.seq)).collect();
         let incoming = remote.then(|| engine::read_folder(&self.transport(), &progress));
         let me = self.engine.me().to_string();
+        let read_ok = incoming.as_ref().is_some_and(engine::Incoming::read_ok);
+        let all_read = incoming.as_ref().is_some_and(engine::Incoming::all_read);
         let tx = self.conn.transaction().unwrap();
         if let Some(inc) = incoming {
             self.engine.check_own_device_file(&tx, inc.devices.get(&me)).unwrap();
@@ -574,6 +584,10 @@ impl Device {
             self.engine.seed(&tx, &faces).unwrap();
         }
         let applied = self.engine.apply(&tx, &faces, &mismatched).unwrap();
+        if read_ok || self.engine.saved.families.is_some() {
+            self.engine.sync_families(&tx, &mismatched).unwrap();
+        }
+        (self.settings, self.joined) = super::sync_settings(&mut self.engine, &tx, &self.settings, all_read).unwrap();
         let switched = engine::carry_out(
             &applied,
             |path| !self.unplugged.contains(path),
@@ -1619,4 +1633,254 @@ fn restoring_a_backup_with_groups_then_syncing() {
     a.sync();
     assert!(a.builtin("Designer") && a.builtin("Fun"));
     assert_eq!(a.groups(), b.groups());
+}
+
+
+// ------------------------------------------------------------------- two sync folders
+
+#[test]
+fn only_a_sync_apps_second_copy_counts_as_a_sync_folder() {
+    for name in ["Fontface Sync", "Fontface Sync 2", "Fontface Sync (1)", "Fontface Sync(1)", "Fontface Sync (Mac's conflicted copy 2027-01-01)"] {
+        assert!(super::transport::is_root(name), "{name}");
+    }
+    for name in ["Fontface", "Fontface Sync old", "Fontface Sync 2026", "Fontface Syncs", "Fontface Sync2", "My Fontface Sync"] {
+        assert!(!super::transport::is_root(name), "{name}");
+    }
+}
+
+#[test]
+fn computers_that_each_made_a_sync_folder_still_sync() {
+    // Both start before either's folder has reached the other, and the cloud keeps both folders.
+    let (folder, elsewhere) = (Folder::new("twin"), Folder::new("twin-b"));
+    let mut a = Device::new("twin-a", &folder.0, "ma");
+    let mut b = Device::new("twin-b", &elsewhere.0, "mb");
+    let key = a.font("Okuda", "Okuda");
+    b.font("Okuda", "Okuda");
+    a.tag("Sci-Fi");
+    a.put("Sci-Fi", &key, true);
+    b.tag("Web");
+    a.sync();
+    b.sync();
+    std::fs::rename(elsewhere.0.join("Fontface Sync"), folder.0.join("Fontface Sync 2")).unwrap();
+    b.folder = folder.0.clone();
+    b.sync();
+    a.sync();
+    let both = vec![("Sci-Fi".to_string(), "blue".to_string(), vec![key]), ("Web".to_string(), "blue".to_string(), vec![])];
+    assert_eq!(b.tags(), both);
+    assert_eq!(a.tags(), both);
+    // B writes in the main folder from now on, after its files in the other one.
+    b.rename("Web", "Websites");
+    b.engine.device_dirty = true;
+    b.sync();
+    assert_eq!(b.transport().own_files().unwrap(), ["changes-000002.jsonl", "device.json"]);
+    a.sync();
+    assert!(a.tags().iter().any(|t| t.0 == "Websites"));
+    // The newest of B's two device files counts.
+    assert_eq!(a.engine.saved.peers[b.engine.me()].last_seen, b.engine.saved.device_written);
+}
+
+// --------------------------------------------------------------------- family choices
+
+fn merge_into(d: &mut Device, name: &str, into: &str) {
+    let change = families::merge_change(&[families::NameRef { name_key: name.to_lowercase(), name: name.into() }], into, &[]);
+    families::apply(&mut d.conn, &change).unwrap();
+}
+
+fn rules(d: &Device) -> Vec<(String, Option<String>)> {
+    families::load(&d.conn).unwrap().rules.into_iter().map(|r| (r.name, r.into)).collect()
+}
+
+fn choices(d: &Device) -> Vec<(String, Option<String>)> {
+    families::load(&d.conn).unwrap().choices.into_iter().map(|c| (c.face_key, c.family)).collect()
+}
+
+#[test]
+fn family_choices_combine_then_follow_each_other() {
+    let folder = Folder::new("families");
+    let mut a = Device::new("families-a", &folder.0, "ma");
+    let mut b = Device::new("families-b", &folder.0, "mb");
+    let key = a.font("Okuda", "Okuda");
+    merge_into(&mut a, "Okuda Pro", "Okuda");
+    families::apply(&mut a.conn, &families::move_change(&[key.clone(), "file:/only/here.otf#0".into()], "Trek", None)).unwrap();
+    merge_into(&mut a, "Both", "From A");
+    merge_into(&mut b, "Both", "From B");
+    merge_into(&mut b, "Inter Display", "Inter");
+    a.sync();
+    b.sync();
+    a.sync();
+    let some = |s: &str| Some(s.to_string());
+    let all = [("Both".into(), some("From A")), ("Inter Display".into(), some("Inter")), ("Okuda Pro".into(), some("Okuda"))];
+    assert_eq!(rules(&a), all);
+    assert_eq!(rules(&b), all, "the one already shared stays");
+    assert_eq!(choices(&b), [(key.clone(), some("Trek"))], "a choice for a path on A means nothing here");
+    // Changing and clearing follow too, and nothing echoes.
+    families::apply(&mut b.conn, &families::reset_change(&[key.clone()], &["okuda pro".into()])).unwrap();
+    b.sync();
+    a.sync();
+    assert_eq!(rules(&a).len(), 2);
+    assert_eq!(choices(&a), [("file:/only/here.otf#0".to_string(), some("Trek"))]);
+    let wrote = (a.written(), b.written());
+    for _ in 0..2 {
+        a.sync();
+        b.sync();
+    }
+    assert_eq!((a.written(), b.written()), wrote);
+}
+
+// --------------------------------------------------------------------------- settings
+
+fn set(d: &mut Device, patch: serde_json::Value) {
+    d.settings = settings::apply_patch(&d.settings, &patch).unwrap();
+}
+
+fn shared(d: &Device) -> super::shared_settings::Shared {
+    super::shared_settings::of(&d.settings)
+}
+
+/// A shares its settings, and B has its own.
+fn settings_pair(name: &str) -> (Folder, Device, Device) {
+    let folder = Folder::new(name);
+    let mut a = Device::new(&format!("{name}-a"), &folder.0, "ma");
+    let b = Device::new(&format!("{name}-b"), &folder.0, "mb");
+    set(&mut a, json!({ "theme": "dark", "previewSize": 48, "sidebar": { "adobe": false }, "dockIcon": "always" }));
+    a.engine.share_settings(true);
+    a.sync();
+    assert_eq!(a.joined, None, "nobody else's to take");
+    (folder, a, b)
+}
+
+#[test]
+fn a_second_computer_takes_the_shared_settings_and_undo_has_its_own() {
+    let (folder, mut a, mut b) = settings_pair("take");
+    set(&mut b, json!({ "theme": "light", "layout": "table", "scanAtLaunch": false }));
+    let own = shared(&b);
+    let seen = super::commands::look_in(&folder.0, b.engine.me());
+    assert_eq!((seen.computers, seen.settings_from), (vec!["take-a".to_string()], Some("take-a".to_string())));
+    b.engine.share_settings(true);
+    b.sync();
+    assert_eq!(b.joined.as_deref(), Some("take-a"));
+    assert_eq!(shared(&b), shared(&a));
+    assert!(!b.settings.scan_at_launch, "what belongs to one computer stays");
+    assert_ne!(b.settings.dock_icon, a.settings.dock_icon);
+    assert_eq!(b.engine.saved.settings.as_ref().unwrap().before, Some(own));
+    assert_eq!(settings::load(&b.conn).unwrap(), b.settings, "saved too");
+    // Once only, and A doesn't change.
+    let before = a.settings.clone();
+    b.sync();
+    a.sync();
+    assert_eq!(b.joined, None);
+    assert_eq!(a.settings, before);
+}
+
+#[test]
+fn settings_follow_both_ways_part_by_part() {
+    let (_folder, mut a, mut b) = settings_pair("follow");
+    b.engine.share_settings(true);
+    b.sync();
+    // At the same time: each hides another sidebar section, and both change the theme.
+    set(&mut a, json!({ "sidebar": { "google": false }, "theme": "light" }));
+    a.sync();
+    set(&mut b, json!({ "sidebar": { "untagged": false }, "theme": "system" }));
+    b.cycle(false);
+    b.sync();
+    a.sync();
+    assert_eq!(shared(&a), shared(&b));
+    assert!(!a.settings.sidebar.google && !a.settings.sidebar.untagged && !a.settings.sidebar.adobe);
+    let wrote = (a.written(), b.written());
+    a.sync();
+    b.sync();
+    assert_eq!((a.written(), b.written()), wrote, "nothing echoes");
+}
+
+#[test]
+fn a_computer_with_settings_off_neither_sends_nor_takes_them() {
+    let (_folder, mut a, mut b) = settings_pair("off");
+    set(&mut b, json!({ "theme": "light" }));
+    let own = b.settings.clone();
+    b.sync();
+    assert_eq!(b.settings, own);
+    a.sync();
+    assert_eq!(a.settings.theme, settings::Theme::Dark);
+    // A stops: B (sharing now) keeps what it took.
+    b.engine.share_settings(true);
+    b.sync();
+    a.engine.share_settings(false);
+    set(&mut a, json!({ "theme": "system" }));
+    a.sync();
+    b.sync();
+    assert_eq!(b.settings.theme, settings::Theme::Dark);
+}
+
+#[test]
+fn turning_settings_back_on_alone_shares_what_they_are_now() {
+    let (_folder, mut a, mut b) = settings_pair("again");
+    a.engine.share_settings(false);
+    set(&mut a, json!({ "theme": "light" }));
+    a.sync();
+    a.engine.share_settings(true);
+    a.sync();
+    assert_eq!(a.settings.theme, settings::Theme::Light, "its own older value doesn't come back");
+    b.engine.share_settings(true);
+    b.sync();
+    assert_eq!(b.settings.theme, settings::Theme::Light);
+}
+
+#[test]
+fn settings_still_downloading_are_waited_for() {
+    let (folder, a, mut b) = settings_pair("wait");
+    let file = folder.0.join("Fontface Sync/v1/devices").join(a.engine.me()).join(ops::change_name(1));
+    let whole = std::fs::read(&file).unwrap();
+    std::fs::write(&file, &whole[..whole.len() / 2]).unwrap();
+    set(&mut b, json!({ "theme": "light" }));
+    b.engine.share_settings(true);
+    b.sync();
+    assert!(b.engine.saved.merged.settings.is_empty(), "B's would be newer, and win");
+    assert_eq!(b.joined, None);
+    std::fs::write(&file, &whole).unwrap();
+    b.sync();
+    assert_eq!(b.joined.as_deref(), Some("wait-a"));
+    assert_eq!(b.settings.theme, settings::Theme::Dark);
+}
+
+#[test]
+fn a_setting_this_version_cant_use_is_left_alone() {
+    let mut values = shared(&Device::new("bad", &Folder::new("bad").0, "m"));
+    values.insert("theme".into(), json!("sepia"));
+    values.insert("previewSize".into(), json!(64));
+    values.insert("launchAtLogin".into(), json!(true));
+    values.insert("sidebar".into(), json!({ "tags": false }));
+    values.insert("sidebar.future".into(), json!(true));
+    let next = super::shared_settings::with(&settings::AppSettings::default(), &values);
+    assert_eq!(next, settings::AppSettings { preview_size: 64, ..Default::default() });
+}
+
+#[test]
+fn a_fontface_that_learns_settings_reads_the_files_it_skipped() {
+    let (_folder, mut a, mut b) = settings_pair("learn");
+    b.sync();
+    // As an older Fontface left it: the file counted as read, and its settings dropped.
+    b.engine.saved.reads = 0;
+    b.engine.saved.merged.settings.clear();
+    b.engine.save_state(&b.conn).unwrap();
+    b.relaunch("mb");
+    assert!(!b.engine.config.settings, "an update doesn't start sharing settings");
+    b.engine.share_settings(true);
+    b.sync();
+    assert_eq!(b.settings.theme, settings::Theme::Dark);
+    a.sync();
+    assert!(a.engine.saved.peers[b.engine.me()].features.iter().any(|f| f == ops::FEATURE_SETTINGS));
+}
+
+#[test]
+fn a_snapshot_keeps_settings_and_family_choices() {
+    let ops = vec![
+        Op { hlc: h(1, 0, A), kind: OpKind::Setting { set: BTreeMap::from([("theme".into(), json!("dark")), ("layout".into(), json!("rows"))]) } },
+        Op { hlc: h(2, 0, A), kind: OpKind::Setting { set: BTreeMap::from([("theme".into(), json!("light"))]) } },
+        Op { hlc: h(3, 0, A), kind: OpKind::Family { key: "okuda".into(), set: BTreeMap::from([(ops::RULE.into(), json!(null))]) } },
+        face(h(4, 0, A), OKUDA, &[("group", json!({ "family": "Trek", "style": null }))]),
+    ];
+    let full = merged(&ops);
+    assert_eq!(merged(&full.ops_by(A)), full);
+    let bytes = ops::write_changes(A, 1, &ops);
+    assert_eq!(ops::read_changes(&bytes, A).unwrap().1, ops);
 }

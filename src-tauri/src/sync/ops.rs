@@ -86,7 +86,20 @@ pub mod face_field {
     /// Values: "on", "off", or null (follow the shared choice).
     pub const DEVICE_PREFIX: &str = "x:";
     pub const GROUP_PREFIX: &str = "xg:";
+    /// The family the user put this font in: `{family, style}` as in `families::ChoiceValue`
+    /// (`family` null: under its own name), or null for no choice. Not `family`, which is the
+    /// font's own, for display.
+    pub const CHOICE: &str = "group";
 }
+
+/// The one field in a family name's `set`: `{name, decision, into}` as in `families::RuleValue`,
+/// or null for no rule.
+pub const RULE: &str = "rule";
+
+/// What this version shares beyond tags and fonts, listed in `device.json` so other computers
+/// can say when one is too old.
+pub const FEATURES: &[&str] = &[FEATURE_SETTINGS, "families"];
+pub const FEATURE_SETTINGS: &str = "settings";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
@@ -102,6 +115,10 @@ pub enum OpKind {
     Remove { tag: String, key: String, dots: Vec<Hlc> },
     /// Sets fields of a font, by its face key.
     Face { key: String, set: BTreeMap<String, Value> },
+    /// Sets the user's rule for a family name, by its squash key (see `families`).
+    Family { key: String, set: BTreeMap<String, Value> },
+    /// Sets app settings, by name (see `shared_settings`).
+    Setting { set: BTreeMap<String, Value> },
     /// A kind of change from a newer version. Skipped.
     #[serde(other)]
     Unknown,
@@ -150,6 +167,9 @@ pub struct DeviceFile {
     /// The newest change file written.
     #[serde(default)]
     pub last_seq: u64,
+    /// [`FEATURES`] of the Fontface that wrote it. Empty from before there were any.
+    #[serde(default)]
+    pub features: Vec<String>,
 }
 
 /// Why a file couldn't be used.

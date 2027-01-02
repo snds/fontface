@@ -28,6 +28,8 @@ export interface RowDef {
   description: string;
   /** What's wrong, in place of the description. */
   problem?: string | null;
+  /** Worth knowing, though nothing is broken: in place of the description, in the warning color. */
+  warning?: string | null;
   /** A picture before the words (a folder). */
   icon?: IconName;
   /** A picture before the words that isn't an icon (the app's). */
@@ -90,15 +92,18 @@ export function SettingRow({ row }: { row: RowDef }) {
   return (
     <div className="flex flex-col gap-3 px-4 py-3.5">
       <div className={cn("flex items-center", row.icon || row.picture ? "gap-3.5" : "gap-6")}>
-        {row.icon && <Icon name={row.icon} size={20} className={cn("shrink-0", row.problem ? "text-destructive" : "text-text-secondary")} />}
+        {row.icon && <Icon name={row.icon} size={20} className={cn("shrink-0", row.problem ? "text-destructive" : row.warning ? "text-status-warning-word" : "text-text-secondary")} />}
         {row.picture}
         <div className="flex min-w-0 flex-1 flex-col">
           <Label id={ids.label} htmlFor={row.labelsControl ? ids.control : undefined} className="type-ui">
             {row.label}
           </Label>
-          {(row.problem || row.description) && (
-            <p id={ids.description} className={cn("type-caption text-pretty break-words", row.problem ? "text-destructive" : "text-text-label")}>
-              {row.problem ?? row.description}
+          {(row.problem || row.warning || row.description) && (
+            <p
+              id={ids.description}
+              className={cn("type-caption text-pretty break-words", row.problem ? "text-destructive" : row.warning ? "text-status-warning-word" : "text-text-label")}
+            >
+              {row.problem ?? row.warning ?? row.description}
             </p>
           )}
         </div>

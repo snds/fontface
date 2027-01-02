@@ -1,6 +1,9 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { toast } from "@unicron/ui/sonner";
+import { IS_MAC } from "@/components/TitleBar";
+import { reloadFamilyChoices } from "@/families/store";
 import { reload as reloadTags } from "@/tags/store";
 import { syncApi, type Exception, type SyncStatus } from "./api";
 
@@ -57,8 +60,22 @@ export async function setException(keys: string[], value: Exception): Promise<vo
   }
 }
 
+/** This computer took another's settings: says so, with a way back. */
+function settingsJoined(from: string) {
+  toast.success("Sync is on", {
+    description: `This ${IS_MAC ? "Mac" : "computer"} now uses ${from || "your other computer"}'s settings.`,
+    // Long enough to look around and change your mind.
+    duration: 20_000,
+    action: {
+      label: "Undo",
+      onClick: () =>
+        void syncApi.undoSettings().then(setSyncStatus, (e) => toast.error("Couldn't put your settings back", { description: String(e) })),
+    },
+  });
+}
+
 /**
- * Keeps sync in step with the window (call once, in App): reloads tags and fonts when other
+ * Keeps sync in step with the window (call once, in App): reloads tags, families and fonts when other
  * computers' changes arrive, and checks for them when the window comes to the front.
  */
 export function useSyncEvents(onFontsChanged: () => void) {
@@ -70,9 +87,11 @@ export function useSyncEvents(onFontsChanged: () => void) {
       listen<SyncStatus>("sync-status", (e) => setSyncStatus(e.payload)),
       listen("sync-changed", () => {
         reloadTags().catch(() => {});
+        reloadFamilyChoices().catch(() => {});
         onFontsChanged();
         loadSync();
       }),
+      listen<string>("sync-settings-joined", (e) => settingsJoined(e.payload)),
       getCurrentWindow().onFocusChanged(({ payload: focused }) => {
         if (focused && state.status?.enabled) syncApi.poke().catch(() => {});
       }),

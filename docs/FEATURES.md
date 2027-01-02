@@ -140,7 +140,7 @@ yet checked in the running app.
 | Your choices are Fontface's own | 🟡 | ⬜ | Kept in the library database (a choice per font by face key; a rule per family name, which fonts that arrive later follow), never in the font files. They survive rescans, relaunches and Locate… (a choice for a font without a PostScript name follows its file). A rule for a name holds for a font when any of its copies carries that name, whichever copy is shown. Keep separate keeps every spelling of the name together under the one you chose ("MetaCond LF" with "Meta Cond LF"). Keeping one name's styles apart by hand doesn't rename the other name on its own. Tags are keyed by face key, so tag counts are the same however families are grouped (checked on Sean's library: 36 tags, 6,687 tagged styles, identical) |
 | The Info tab says how a style got its family | 🟡 | ⬜ | "Grouped by name into Dynasty, from “Dynasty Heavy”" with Keep “Dynasty Heavy” separate; "Merged into … by you" with Undo this merge; "Moved into … by you" with Undo my move (grouping by name decides again); "You chose to keep … separate" with Allow grouping by name; "Grouped into Arial automatically, from “Arial Narrow” (width word “Narrow”)" with Keep “Arial Narrow” separate; and, for a family kept out of automatic groups, Allow grouping. Its Details list the font's own family and style names when it's listed under others, and "Name in older apps" (name ID 1) when that differs |
 | The fonts' own names | 🟡 | ⬜ | The scanner keeps name IDs 16, 1 and 2. Fonts scanned before get them once, in the background at launch, reading only each file's name table (1.6 s for Sean's 11,927 files); Creative Cloud files are never read and online-only files are never downloaded (they wait for a later launch, grouped meanwhile as if they didn't name their own family) |
-| Family choices sync | ⬜ | ⬜ | Not yet: they stay on this computer. Keyed like tags, so a later version can share them ([SYNC.md](SYNC.md)) |
+| Family choices sync | 🟡 | ⬜ | Always, with tags ([SYNC.md](SYNC.md)) |
 
 ### The rules
 
@@ -320,7 +320,9 @@ with two and three simulated computers; not yet checked in the running app.
 | Tags, nesting, colors, groups (My tags / Built-in) and tags on fonts sync | 🟡 | ⬜ | Renames and moves carry over; tags with the same name merge; a group follows its top-level tag, and the one-time sort into groups isn't shared; fonts without a PostScript name don't sync |
 | Which fonts are on syncs | 🟡 | ⬜ | Each computer turns on its own copy; fonts it lacks are listed and turn on when they arrive |
 | On this Mac: Follow sync / Always on here / Never on here | 🟡 | ⬜ | In a font's right-click menu. Device groups are in the data; no menu for group exceptions yet |
-| Family choices (merge, keep separate, move) | ⬜ | ⬜ | Not yet: they stay on this computer (see **Family groups**) |
+| Family choices (merge, keep separate, move) | 🟡 | ⬜ | Shared with tags (see **Family groups**) |
+| Settings: how Fontface looks and lists fonts | 🟡 | ⬜ | Settings › Sync › What syncs, off until turned on. Joining asks whether to use the other computer's settings or keep this one's, with Undo. How one computer behaves (opening, the Dock, turning fonts on, backups, updates) stays on it |
+| Two copies of the sync folder ("Fontface Sync 2") are read as one | 🟡 | ⬜ | Happens when two computers start sync at the same moment |
 | Status: last sync, other computers, problems, Sync Now, Turn Off Sync | 🟡 | ⬜ | Suggests keeping a cloud sync folder downloaded |
 | Safe with half-synced, conflicted or newer-version files | 🟡 | ⬜ | Skipped and retried; newer versions are refused in plain words |
 | Copied app data gets its own device id | 🟡 | ⬜ | Hardware id hash (`IOPlatformUUID`; Windows `MachineGuid`) |

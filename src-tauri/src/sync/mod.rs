@@ -9,7 +9,8 @@
 //!
 //! **Threads and locks.** All file work happens on the sync thread, never while a lock is
 //! held, because reading from an online-only cloud folder can download. Lock order: the cycle
-//! lock, then the engine lock, then the database mutex. Fonts are switched (`commands::switch`)
+//! lock, then the app settings (while settings are shared), then the engine lock, then the
+//! database mutex. Fonts are switched (`commands::switch`)
 //! under the cycle lock only: it takes the activation lock, then the database mutex, never the
 //! engine lock. Checking whether font files are there (`engine::carry_out`, the status's list
 //! of fonts not on this computer) happens with no engine lock held either: a file on a network
@@ -21,6 +22,7 @@ pub mod engine;
 pub mod hlc;
 pub mod merge;
 pub mod ops;
+pub mod shared_settings;
 pub mod transport;
 
 #[cfg(test)]
@@ -74,6 +76,8 @@ struct Shared {
     wake: Mutex<Wake>,
     cv: Condvar,
     watcher: Mutex<Option<notify::RecommendedWatcher>>,
+    /// The devices folders it watches.
+    watched: Mutex<Vec<PathBuf>>,
     syncing: AtomicBool,
 }
 
@@ -103,6 +107,7 @@ pub fn start(app: &AppHandle) {
         wake: Mutex::new(Wake::default()),
         cv: Condvar::new(),
         watcher: Mutex::new(None),
+        watched: Mutex::new(Vec::new()),
         syncing: AtomicBool::new(false),
     });
     std::thread::Builder::new()
@@ -321,12 +326,20 @@ pub fn run_cycle(remote: bool) -> AppResult<()> {
         emit_status();
     }
     let transport = FolderTransport::new(&folder, &me);
+    // A second copy of the sync folder appeared, or went: watch what's there now.
+    if remote && *lock(&sh.watched) != transport.devices_dirs() {
+        restart_watcher();
+    }
     // File work first, with no lock held.
     let incoming = remote.then(|| engine::read_folder(&transport, &progress));
-    let read_ok = incoming.as_ref().is_some_and(|i| i.problems.get("").is_some_and(Option::is_none));
+    let read_ok = incoming.as_ref().is_some_and(engine::Incoming::read_ok);
+    let all_read = incoming.as_ref().is_some_and(engine::Incoming::all_read);
 
     // Merge, compare and apply in one database write, so no tag edit can slip in between.
-    let applied = {
+    // The settings are held throughout for the same reason (and first: see the lock order).
+    let mut held = state.settings();
+    let settings_before = held.clone();
+    let (applied, families_changed, settings_next, joined) = {
         let mut guard = lock(&sh.engine);
         let Some(e) = guard.as_mut() else { return Ok(()) };
         if e.me() != me || !e.config.enabled {
@@ -346,12 +359,23 @@ pub fn run_cycle(remote: bool) -> AppResult<()> {
                     e.seed(&tx, &faces)?;
                 }
                 let applied = e.apply(&tx, &faces, &mismatched)?;
+                // Like `seed`: joining starts once the folder has been read.
+                let families_changed = (read_ok || e.saved.families.is_some()) && e.sync_families(&tx, &mismatched)?;
+                let (next, joined) = sync_settings(e, &tx, &settings_before, all_read)?;
                 e.save_state(&tx)?;
                 tx.commit()?;
-                Ok(applied)
+                Ok((applied, families_changed, next, joined))
             })
         })?
     };
+    *held = settings_next.clone();
+    drop(held);
+    if settings_next != settings_before {
+        crate::commands::settings_synced(&sh.app, &settings_before, &settings_next);
+    }
+    if let Some(name) = joined {
+        let _ = sh.app.emit("sync-settings-joined", name);
+    }
 
     // Switch fonts: the same path as the switches in the window, without the engine lock, and
     // without recording them as choices (they came from sync). A font with no file to turn on
@@ -391,10 +415,30 @@ pub fn run_cycle(remote: bool) -> AppResult<()> {
         }
     }
     // Fonts waiting for their file plan a turn-on every time, but switch nothing.
-    if applied.tags_changed || switched.tried {
+    if applied.tags_changed || families_changed || switched.tried {
         let _ = sh.app.emit("sync-changed", ());
     }
     Ok(())
+}
+
+/// Shares settings changed here, and saves the ones changed elsewhere. Returns the settings as
+/// they are now, and the other computer's name if this one has just taken its settings.
+fn sync_settings(
+    e: &mut Engine,
+    conn: &rusqlite::Connection,
+    settings: &crate::settings::AppSettings,
+    all_read: bool,
+) -> AppResult<(crate::settings::AppSettings, Option<String>)> {
+    if !e.config.settings {
+        return Ok((settings.clone(), None));
+    }
+    let local = shared_settings::of(settings);
+    let next = shared_settings::with(settings, &e.settings_changes(conn, &local, all_read)?);
+    if next != *settings {
+        crate::settings::save_in(conn, &next)?;
+    }
+    let joined = e.settings_settled(&local, &shared_settings::of(&next), all_read);
+    Ok((next, joined.then(|| e.settings_from().unwrap_or_default())))
 }
 
 /// Writes waiting changes, `device.json` when it's due, and the snapshot when it's due. Each
@@ -432,7 +476,7 @@ fn write_files(sh: &Shared, state: &AppState, transport: &FolderTransport) -> Ap
             }
         }
     }
-    let existing = transport.list(&me).unwrap_or_default();
+    let existing = transport.own_files().unwrap_or_default();
     let compact = lock(&sh.engine).as_ref().and_then(|e| e.compaction(&existing));
     if let Some((bytes, covered)) = compact {
         if transport.write_atomic(ops::SNAPSHOT_NAME, &bytes).is_ok() {
@@ -455,8 +499,9 @@ fn restart_watcher() {
     };
     let Some((folder, me)) = target else { return };
     let transport = FolderTransport::new(&folder, &me);
-    let dir = transport.watch_dir();
-    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::create_dir_all(transport.watch_dir());
+    let dirs = transport.devices_dirs();
+    *lock(&sh.watched) = dirs.clone();
     let watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         if let Ok(event) = res {
             if event.paths.iter().any(|p| !transport.is_own(p)) {
@@ -465,10 +510,14 @@ fn restart_watcher() {
         }
     });
     match watcher {
-        Ok(mut w) => match w.watch(&dir, notify::RecursiveMode::Recursive) {
-            Ok(()) => *slot = Some(w),
-            Err(e) => eprintln!("fontface: sync can't watch {}: {e}; checking every few minutes instead", dir.display()),
-        },
+        Ok(mut w) => {
+            for dir in dirs {
+                if let Err(e) = w.watch(&dir, notify::RecursiveMode::Recursive) {
+                    eprintln!("fontface: sync can't watch {}: {e}; checking every few minutes instead", dir.display());
+                }
+            }
+            *slot = Some(w);
+        }
         Err(e) => eprintln!("fontface: sync can't watch folders: {e}"),
     }
 }

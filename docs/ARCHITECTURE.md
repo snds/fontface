@@ -254,7 +254,7 @@ style, set_at)` (family NULL: keep it under its own name) and `family_rules(name
 decision 'merge'|'separate', into_family, set_at)`. They never touch a font file. Every
 command (`families_merge`, `families_keep_separate`, `families_move`, `families_reset`,
 `families_apply`) is one validated, all-or-nothing transaction through the UI write gate
-(`AppState::write_local`: like `write`, but sync isn't woken, since these don't sync yet) and
+(`AppState::write`, so sync shares them) and
 returns the change that undoes it; `families_undo` applies such a change and returns its own
 undo, so Undo and redo are the same call. Only the DB mutex is taken (no activation lock).
 Tags, tag import and sync all key fonts by face key or raw names, so regrouping changes none of
@@ -619,8 +619,9 @@ them and keeps their fonts' activation state. This guarantees each file belongs 
 ## Sync
 
 Sync shares choices (tags with their colors and groups, tags on fonts, which fonts are on,
-per-computer exceptions) between the user's computers through a folder another app keeps in
-sync. Font files, settings and the database never sync. Full details: [SYNC.md](SYNC.md).
+family choices, per-computer exceptions) and, where the user turns it on, how Fontface looks and
+lists fonts (`sync/shared_settings.rs`), between the user's computers through a folder another
+app keeps in sync. Font files, folders and the database never sync. Full details: [SYNC.md](SYNC.md).
 
 - **Each computer writes only its own folder** (`Fontface Sync/v1/devices/<device id>/`):
   `device.json`, change files that are never edited, and a snapshot. So a plain file-sync
@@ -645,7 +646,8 @@ sync. Font files, settings and the database never sync. Full details: [SYNC.md](
   the same write without waking sync. Sync's own tables (`sync_meta`, `sync_outbox`) come from
   an idempotent `ensure_schema`, like the tag tables.
 - **Threads:** all file work runs on a sync thread with no lock held, since a cloud folder may
-  download on read. Lock order: cycle lock, engine lock, database mutex.
+  download on read. Lock order: cycle lock, app settings lock, engine lock,
+  database mutex.
 - **Storage is behind `Transport`** (`sync/transport.rs`), so direct connections (Apache
   OpenDAL: WebDAV, S3, Google Drive, OneDrive, Dropbox, iCloud) can be added without touching
   the merge rules.

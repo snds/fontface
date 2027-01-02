@@ -119,12 +119,6 @@ impl AppState {
         let _gate = db::UiWriteGate::raise();
         f(&mut conn)
     }
-
-    /// `write`, for a choice the user made that sync doesn't share yet (family groups; see
-    /// families.rs and docs/SYNC.md), so it isn't woken.
-    pub fn write_local<T>(&self, f: impl FnOnce(&mut Connection) -> AppResult<T>) -> AppResult<T> {
-        self.write_cache(f)
-    }
 }
 
 #[cfg(test)]
@@ -395,7 +389,10 @@ pub fn run() {
             tags::commands::tags_export_finder,
             tags::commands::tags_export_font_book,
             sync::commands::sync_status,
+            sync::commands::sync_look_in_folder,
             sync::commands::sync_set_folder,
+            sync::commands::sync_set_settings,
+            sync::commands::sync_undo_settings,
             sync::commands::sync_turn_off,
             sync::commands::sync_set_device,
             sync::commands::sync_now,

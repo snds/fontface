@@ -13,8 +13,8 @@
 //!
 //!   Every change goes through `apply`, which returns the change that undoes it, so Undo (and
 //!   redo) is the same call. Side tables outside db.rs's numbered migrations, like the tag
-//!   tables; `ensure_schema` is safe at every launch. **Not synced yet** (docs/SYNC.md): they're
-//!   keyed like tags, so a later version can share them.
+//!   tables; `ensure_schema` is safe at every launch. Sync shares them (docs/SYNC.md),
+//!   except choices for fonts without a PostScript name.
 //!
 //! - **The font's own names**: name IDs 16 (its own grouping family, if it has one), 1 and 2,
 //!   in `fonts.typo_family`, `legacy_family` and `legacy_style`. The scanner writes them; for
@@ -259,9 +259,16 @@ fn validated(change: &FamilyChange) -> AppResult<FamilyChange> {
 /// Makes a change in one transaction and returns the change that undoes it (the rows as they
 /// were, or none where there was none). Applying that returns this change again: redo.
 pub fn apply(conn: &mut Connection, change: &FamilyChange) -> AppResult<FamilyChange> {
+    let tx = conn.transaction()?;
+    let undo = apply_in(&tx, change)?;
+    tx.commit()?;
+    Ok(undo)
+}
+
+/// `apply`, inside the caller's transaction (sync's).
+pub fn apply_in(tx: &Connection, change: &FamilyChange) -> AppResult<FamilyChange> {
     let change = validated(change)?;
     let now = db::now();
-    let tx = conn.transaction()?;
     let mut undo = FamilyChange::default();
     for edit in &change.faces {
         let before = tx
@@ -309,7 +316,6 @@ pub fn apply(conn: &mut Connection, change: &FamilyChange) -> AppResult<FamilyCh
         }
         undo.names.push(NameEdit { name_key: edit.name_key.clone(), set: before });
     }
-    tx.commit()?;
     Ok(undo)
 }
 
@@ -386,37 +392,37 @@ pub fn families_get(state: State<'_, AppState>) -> AppResult<FamilyChoices> {
 #[tauri::command(async)]
 pub fn families_merge(state: State<'_, AppState>, names: Vec<NameRef>, into: String, faces: Vec<String>) -> AppResult<FamilyChange> {
     let change = merge_change(&names, &into, &faces);
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 #[tauri::command(async)]
 pub fn families_keep_separate(state: State<'_, AppState>, names: Vec<NameRef>, faces: Vec<String>) -> AppResult<FamilyChange> {
     let change = keep_separate_change(&names, &faces);
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 #[tauri::command(async)]
 pub fn families_move(state: State<'_, AppState>, faces: Vec<String>, family: String, style: Option<String>) -> AppResult<FamilyChange> {
     let change = move_change(&faces, &family, style.as_deref());
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 #[tauri::command(async)]
 pub fn families_reset(state: State<'_, AppState>, faces: Vec<String>, name_keys: Vec<String>) -> AppResult<FamilyChange> {
     let change = reset_change(&faces, &name_keys);
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 /// Applies a change another command returned: Undo, and Undo again (redo).
 #[tauri::command(async)]
 pub fn families_undo(state: State<'_, AppState>, change: FamilyChange) -> AppResult<FamilyChange> {
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 /// Several changes as one, with one undo.
 #[tauri::command(async)]
 pub fn families_apply(state: State<'_, AppState>, change: FamilyChange) -> AppResult<FamilyChange> {
-    state.write_local(|conn| apply(conn, &change))
+    state.write(|conn| apply(conn, &change))
 }
 
 // ------------------------------------------------------------------------ names backfill

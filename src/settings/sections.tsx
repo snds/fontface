@@ -35,6 +35,7 @@ import { Switch } from "@/components/ui/switch";
 import { createTipHandle, CutShort, Tip, TipHost } from "@/components/Tip";
 import { openTagDialog } from "@/tags/dialogs";
 import { ago, useSyncSection } from "@/sync/SyncSection";
+import { useSync } from "@/sync/store";
 import { AppTile } from "@/components/AppTile";
 import { PLATFORM, TRANSLUCENCY_LABEL, TRANSLUCENCY_OPTIONS, translucencyDescription, translucencyDisabledReason, translucencyShown } from "@/translucency";
 import { ConfirmButton, describe, NumberField, SECTION_LIST, TextSetting, type GroupDef, type RowDef, type RowIds, type SectionDef, type SectionId } from "./parts";
@@ -385,7 +386,9 @@ const SIDEBAR_NEEDS: Partial<Record<SidebarKey, SidebarKey>> = { builtinTags: "t
 export function useSections(props: SectionProps): SectionDef[] | null {
   const { settings: s, update, reset } = useSettings();
   const outside = useOutsideState();
+  const { status: sync } = useSync();
   const syncSection = useSyncSection();
+  const settingsSync = !!sync?.enabled && sync.settings;
   const removed = useRemovedFonts(props.onPutBack);
   const translucency = useTranslucency();
   const updates = useUpdates();
@@ -502,6 +505,13 @@ export function useSections(props: SectionProps): SectionDef[] | null {
       {
         id: "startup",
         title: "Opening and closing",
+        // While settings sync, the ones on this page that don't are marked.
+        action: settingsSync && (
+          <span className="type-caption flex items-center gap-1 px-1 text-text-label">
+            <Icon name="laptop" size={14} />
+            This {COMPUTER} only
+          </span>
+        ),
         rows: [
           {
             id: "restoreLastView",
