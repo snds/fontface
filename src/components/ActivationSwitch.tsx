@@ -154,7 +154,7 @@ export function LockBadge({ kind, compact = false, inSlot, handle }: { kind: Loc
 export function StateMark({ mark, name, handle, words }: { mark: Mark; name: string; handle?: TipHandle; words?: boolean }) {
   if (words) {
     return (
-      <span aria-hidden className={cn("type-caption flex items-center gap-1 whitespace-nowrap", mark === "waiting" ? "text-destructive" : "text-text-label")}>
+      <span aria-hidden className={cn("type-caption flex items-center gap-1 whitespace-nowrap", mark === "waiting" ? "text-status-failed-word" : "text-text-label")}>
         <Icon name={MARK_ICONS[mark]} size={14} />
         {name}
       </span>

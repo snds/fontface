@@ -334,7 +334,7 @@ const BlockGroup = memo(function BlockGroup({
           aria-expanded={open}
           aria-controls={open ? `${id}-cells` : undefined}
           onClick={() => onOpenChange(block.name, !open)}
-          className="type-label -ml-1 flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-1 text-left text-text-label select-none hover:bg-surface-hover"
+          className="type-label -ml-1 flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded pr-2 pl-1 text-left text-text-label select-none hover:bg-state-hover"
         >
           <Icon name="chevron--right" size={16} className={cn("shrink-0 transition-transform", open && "rotate-90")} />
           <span className="min-w-0 fade-truncate">{block.name}</span>

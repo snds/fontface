@@ -310,6 +310,16 @@ const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
   { name: "library-table", layout: "table" },
+  {
+    // A selected row, with a red, a purple and a gray tag on it.
+    name: "row-selected",
+    layout: "rows",
+    async open(page) {
+      const name = await familyName(page, "Futura");
+      await page.click(name.x, name.y);
+      await page.mouse("mouseMoved", WIDTH + 10, HEIGHT + 10);
+    },
+  },
   { name: "font-page", layout: "rows", open: openFontPage },
   {
     name: "characters",

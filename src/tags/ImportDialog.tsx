@@ -299,7 +299,7 @@ export function ImportDialog({
                   key={s.kind}
                   aria-disabled={loading || undefined}
                   onClick={() => !loading && choose(s.kind)}
-                  className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-surface-hover aria-disabled:opacity-50"
+                  className="flex items-start gap-3 rounded-lg border p-3 text-left hover:bg-state-hover aria-disabled:opacity-50"
                 >
                   {loading && source?.kind === s.kind ? (
                     <Spinner aria-hidden className="mt-0.5 size-5 text-muted-foreground" />

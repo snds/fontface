@@ -157,7 +157,7 @@ function FontControls({
         type="button"
         onClick={onChoose}
         aria-label={`${ROLES[role]} font: ${face?.family.name ?? "none"}. Choose another`}
-        className="flex h-14 w-full items-center gap-2 rounded-lg border bg-surface-raised pr-2.5 pl-3.5 text-left hover:bg-surface-hover"
+        className="flex h-14 w-full items-center gap-2 rounded-lg border bg-surface-raised pr-2.5 pl-3.5 text-left hover:bg-state-hover"
       >
         <span className="min-w-0 flex-1">{face ? <FontName face={face} /> : <span className="type-ui text-text-label">Choose…</span>}</span>
         <Icon name="chevron--sort" size={16} className="text-text-label" />

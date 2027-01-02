@@ -4,7 +4,7 @@
  *
  * They're drawn as icons, dots and chip markers next to text, never as the text itself, so a color
  * is never the only thing that tells two tags apart. src/tagColors.test.ts checks them for 3:1
- * against the page, the sidebar, cards and selected rows (WCAG 1.4.11), and names the misses.
+ * against the page, the sidebar, cards and selected rows (WCAG 1.4.11).
  * Chip text stays in the text color on a light tint of the tag color.
  */
 :root, .light, .dark, [data-theme] {

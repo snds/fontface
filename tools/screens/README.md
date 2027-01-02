@@ -62,6 +62,7 @@ pixels.
 | `library-tiles` | All Fonts as Tiles |
 | `library-rows` | All Fonts as Rows |
 | `library-table` | All Fonts as a Table |
+| `row-selected` | A selected row, with a red, a purple and a gray tag on it |
 | `compare-lines`, `compare-columns` | Two families in Compare, each way |
 | `pair` | Two families in Pair |
 | `font-page` | IBM Plex Sans's page, on the Specimen tab |

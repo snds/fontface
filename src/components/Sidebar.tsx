@@ -167,7 +167,7 @@ function SourceRow({ label, icon, missing, scan, count, badge, selected, onOpen,
             </span>
           )}
           {missing && !scan && (
-            <span className="type-caption fade-truncate pb-1 text-destructive" aria-hidden>
+            <span className="type-caption fade-truncate pb-1 text-status-failed-word" aria-hidden>
               Can't be found
             </span>
           )}
@@ -472,7 +472,7 @@ export function Sidebar(props: Props) {
       )}
       <div className="flex h-12 shrink-0 items-center gap-2.5 border-t pr-2.5 pl-5">
         {userName && (
-          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-selected text-[11px] leading-none font-semibold">
+          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-quiet-strong text-[11px] leading-none font-semibold">
             {[...userName][0].toUpperCase()}
           </span>
         )}

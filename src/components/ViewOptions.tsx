@@ -81,7 +81,7 @@ export function LayoutSwitch({
               onClick={() => !off && onChange(l.id)}
               className={cn(
                 "flex h-7 w-7.5 items-center justify-center rounded",
-                checked ? "bg-surface-selected text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
+                checked ? "bg-state-pressed text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
                 off && "opacity-40 hover:text-muted-foreground",
               )}
             >
@@ -146,7 +146,7 @@ export function ViewOptions(props: Props) {
       <Tip tip="View options">
         <PopoverTrigger
           // Shaded while it narrows the list; the toolbar says how beside the place's name.
-          render={<Button variant="ghost" size="icon-sm" aria-label="View options" className={cn(((showStatus && status !== "any") || variableOnly) && "bg-surface-selected")} />}
+          render={<Button variant="ghost" size="icon-sm" aria-label="View options" className={cn(((showStatus && status !== "any") || variableOnly) && "bg-state-pressed")} />}
         >
           <Icon name="filter" size={18} />
         </PopoverTrigger>

@@ -161,7 +161,7 @@ test("the frosted menus stay readable over the see-through window", () => {
       const map = tokens(mode);
       for (const [place, behind] of [["sidebar", sidebarPaint], ["content", pane]] as const) {
         const menu = over(color(map, "--surface-popover-frost"), behind);
-        const row = over(color(map, "--surface-hover"), menu);
+        const row = over(color(map, "--surface-quiet"), menu);
         for (const [text, back, floor] of [
           ["--text-body", menu, MAIN_TEXT],
           ["--text-body", row, MAIN_TEXT],
