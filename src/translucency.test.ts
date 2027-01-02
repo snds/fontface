@@ -152,6 +152,39 @@ test("faint text stays at WCAG AA, and main text at AAA, wherever the desktop sh
   }
 });
 
+test("the frosted menus stay readable over the see-through window", () => {
+  // The menu's blur softens the page behind it, not the desktop, so at worst it's the frost over a
+  // tinted surface over the worst desktop.
+  for (const mode of ["light", "dark"] as const) {
+    for (const look of ["blur", "plain"] as const) {
+      const { sidebarPaint, pane } = seeThrough(mode, look);
+      const map = tokens(mode);
+      for (const [place, behind] of [["sidebar", sidebarPaint], ["content", pane]] as const) {
+        const menu = over(color(map, "--surface-popover-frost"), behind);
+        const row = over(color(map, "--surface-hover"), menu);
+        for (const [text, back, floor] of [
+          ["--text-body", menu, MAIN_TEXT],
+          ["--text-body", row, MAIN_TEXT],
+          ["--text-label", menu, FAINT_TEXT],
+          ["--critical-text", menu, FAINT_TEXT],
+        ] as const) {
+          const r = ratio(color(map, text), back);
+          assert.ok(r >= floor, `${mode}, ${look}: ${text} on a menu over the ${place} is ${r.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
+});
+
+test("menus turn solid while anything asks for less transparency", () => {
+  for (const mode of ["light", "dark"] as const) {
+    assert.equal(color(tokens(mode, ["[data-reduce-transparency]"]), "--surface-popover-frost").a, 1, mode);
+    assert.ok(color(tokens(mode), "--surface-popover-frost").a < 1, `${mode}: frosted otherwise`);
+  }
+  const page = readFileSync(new URL("./settings/translucent.ts", import.meta.url), "utf8");
+  assert.match(page, /toggleAttribute\("data-reduce-transparency", current\.reduced\)/);
+});
+
 test("the solid window's text holds the same floors", () => {
   for (const mode of ["light", "dark"] as const) {
     const map = tokens(mode);

@@ -51,7 +51,8 @@
    the tints are heavier.
    Contrast: sidebar and faint text get stronger wherever the desktop shows through.
    src/translucency.test.ts checks every tint here keeps text at WCAG AA or better against a
-   worst-case desktop; change these values and it says if they still do.
+   worst-case desktop, and the frosted menus over them; change these values and it says if they
+   still do. That worst case is a cautious guess, kept on purpose (not measured on a Mac).
    Unicron has no see-through window yet, so this stays Fontface's (a recorded gap). */
 :root {
   --sidebar-tint: 62%;
@@ -81,6 +82,13 @@
 
 [data-translucent="plain"][data-translucent-window] {
   --pane: color-mix(in srgb, var(--surface-ground) var(--pane-tint-plain), transparent);
+}
+
+/* Unicron's menus turn solid when the web view says to reduce transparency. This covers what only
+   the back end knows (macOS's own switch in some WebKit versions, Windows' Transparency effects). */
+[data-reduce-transparency] {
+  --surface-popover-frost: var(--surface-popover);
+  --blur-frost: 0px;
 }
 
 [data-translucent] body {

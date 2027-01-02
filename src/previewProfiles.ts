@@ -171,6 +171,3 @@ export const isSampleKind = (profile: PreviewInfo | undefined, row: "family" | "
   return kind === "script" || kind === "symbols" || kind === "expert" || kind === "partial";
 };
 
-/** Kinds whose preview still reads as the font's name. */
-export const drawsName = (profile: PreviewInfo | null | undefined) =>
-  !profile || profile.kind === "name" || profile.kind === "trim" || profile.kind === "case";

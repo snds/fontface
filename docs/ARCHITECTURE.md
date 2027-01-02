@@ -573,7 +573,9 @@ them and keeps their fonts' activation state. This guarantees each file belongs 
   Windows: the Transparency effects registry value, read when the window comes to the front), and
   sends `translucency-changed`. The page (`src/settings/translucent.ts`) sets `data-translucent`
   and `data-translucent-window` on `<html>`; `src/app-extension.css` swaps `--sidebar` and `--pane` for
-  tinted ones and clears the body, and `src/translucency.test.ts` checks the text contrast left.
+  tinted ones and clears the body, and `src/translucency.test.ts` checks the text contrast left,
+  on the window and on the frosted menus over it. While anything asks for less transparency or
+  more contrast, `data-reduce-transparency` makes the menus solid too.
   macOS windows are always made see-through (`tauri.macos.conf.json`), so it switches live; on
   Windows and Linux setup makes the window (`"create": false`), see-through only if the setting
   is on at launch.

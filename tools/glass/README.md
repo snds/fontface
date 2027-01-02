@@ -1,7 +1,7 @@
 # Glass: measuring the backdrop
 
 These tools measure what Fontface's see-through window (Settings › General › Translucent window)
-can sit on at worst. The tints in `src/index.css` are checked for readable text against that
+can sit on at worst. The tints in `src/app-extension.css` are checked for readable text against that
 worst case (`src/translucency.test.ts`). For the blur look, today's worst cases are guesses. This
 folder replaces them with numbers measured on a real Mac.
 

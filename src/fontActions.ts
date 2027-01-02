@@ -277,8 +277,6 @@ export function createShortcutGuard(windowMs = 250) {
   };
 }
 
-export type ShortcutGuard = ReturnType<typeof createShortcutGuard>;
-
 /**
  * Cmd+T on a font page opens that page's Tags popover. App counts the asks (the count only
  * grows) and hands the count to the page that was asked; every other font page gets undefined,
