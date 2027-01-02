@@ -133,14 +133,14 @@ export function variationSettings(values: Readonly<Record<string, number>>): str
 /**
  * The theme's colors, from Unicron's tokens: its text (`--text-body`) and page
  * (`--surface-ground`), and every surface a preview without a paper of its own is drawn on: the
- * page, Tiles' cards (`--surface-raised`), and a selected row or tile on either
- * (`--surface-selected`; hovered ones are between). In the dark theme those are lighter than the
- * page, in the light theme darker. previewStyle.test.ts checks them against the tokens, and
+ * page, Tiles' cards (`--surface-raised`, the page's own color since Unicron 3.0), and a selected row
+ * or tile (`--surface-selected`; hovered ones are between). That is lighter than the page in the
+ * dark theme, and darker in the light one. previewStyle.test.ts checks them against the tokens, and
  * src-tauri's settings_tests.rs checks the window's background against `paper`.
  */
 export const THEME_COLORS = {
-  light: { ink: "#1a1b1e", paper: "#ffffff", surfaces: ["#ffffff", "#ededed"] },
-  dark: { ink: "#ededed", paper: "#171717", surfaces: ["#171717", "#1d1d1d", "#282828", "#2d2d2d"] },
+  light: { ink: "#1f2024", paper: "#ffffff", surfaces: ["#ffffff", "#e7e8ec"] },
+  dark: { ink: "#eeeeee", paper: "#191919", surfaces: ["#191919", "#2a2a2a"] },
 } as const;
 
 /** "#rrggbb" (any case), or null. */

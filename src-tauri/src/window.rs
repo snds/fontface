@@ -521,10 +521,10 @@ pub fn title_bar_double_click(app: AppHandle) -> AppResult<()> {
 // ------------------------------------------------------------------------------ background
 
 /// The page's background (Unicron's `--surface-ground`), for the window behind it: white, or
-/// #171717 in dark. The same as `THEME_COLORS`' paper in src/previewStyle.ts, whose test checks
+/// #191919 in dark. The same as `THEME_COLORS`' paper in src/previewStyle.ts, whose test checks
 /// it against Unicron's tokens.
 pub const LIGHT_BACKGROUND: [u8; 3] = [0xFF, 0xFF, 0xFF];
-pub const DARK_BACKGROUND: [u8; 3] = [0x17, 0x17, 0x17];
+pub const DARK_BACKGROUND: [u8; 3] = [0x19, 0x19, 0x19];
 
 /// The background for an Appearance setting. With "system", `system_dark` says what macOS uses.
 pub fn background(theme: Theme, system_dark: bool) -> [u8; 3] {

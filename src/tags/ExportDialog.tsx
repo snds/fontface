@@ -2,7 +2,7 @@ import { useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { toast } from "@unicron/ui/sonner";
 import { Button } from "@unicron/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { tagsApi, type FileExportFormat, type Tag } from "./api";
 
@@ -97,21 +97,23 @@ export function ExportDialog({ open, tag, onClose }: { open: boolean; tag?: Tag;
           <DialogTitle>Export tags</DialogTitle>
           <DialogDescription>{tag ? `“${tag.name}” and the tags inside it.` : "All your tags."}</DialogDescription>
         </DialogHeader>
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="sr-only">Format</legend>
-          {FORMATS.map((f) => (
-            <label
-              key={f.value}
-              className={cn("flex cursor-default items-start gap-3 rounded-lg border p-3", format === f.value ? "border-ring bg-surface-selected" : "hover:bg-surface-hover")}
-            >
-              <input type="radio" name="export-format" value={f.value} checked={format === f.value} onChange={() => setFormat(f.value)} className="mt-1 accent-primary" />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-sm font-medium">{f.title}</span>
-                <span className="text-xs text-muted-foreground">{f.hint}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <DialogBody>
+          <fieldset className="flex flex-col gap-1.5">
+            <legend className="sr-only">Format</legend>
+            {FORMATS.map((f) => (
+              <label
+                key={f.value}
+                className={cn("flex cursor-default items-start gap-3 rounded-lg border p-3", format === f.value ? "border-ring bg-surface-selected" : "hover:bg-surface-hover")}
+              >
+                <input type="radio" name="export-format" value={f.value} checked={format === f.value} onChange={() => setFormat(f.value)} className="mt-1 accent-primary" />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-sm font-medium">{f.title}</span>
+                  <span className="text-xs text-muted-foreground">{f.hint}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel

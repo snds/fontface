@@ -1052,7 +1052,7 @@ fn double_clicking_the_title_bar_follows_the_macos_setting() {
 #[test]
 fn the_window_background_matches_the_page_for_each_appearance() {
     assert_eq!(window::background(Theme::Light, true), [0xFF, 0xFF, 0xFF]);
-    assert_eq!(window::background(Theme::Dark, false), [0x17, 0x17, 0x17]);
+    assert_eq!(window::background(Theme::Dark, false), [0x19, 0x19, 0x19]);
     assert_eq!(window::background(Theme::System, true), window::DARK_BACKGROUND);
     assert_eq!(window::background(Theme::System, false), window::LIGHT_BACKGROUND);
 

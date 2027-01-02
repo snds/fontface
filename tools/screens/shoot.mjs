@@ -304,7 +304,8 @@ async function openPlace(page, label) {
 
 /** Each screen: its name, the library layout it starts from, and what opens it.
  *  `query`: more fonts for it to show (mock.ts): "purchases=some", "variable=1", "busy=1" (sync on, an
- *  update ready), or "first=1" (a first run). */
+ *  update ready), "first=1" (a first run), or "message=1" (a rescan that ends with a message).
+ *  `height`: the window's, when it isn't the usual 800. */
 const SCREENS = [
   { name: "library-tiles", layout: "tiles" },
   { name: "library-rows", layout: "rows" },
@@ -373,6 +374,18 @@ const SCREENS = [
       await waitFor(page, `document.querySelector("nav[aria-label=Settings] [aria-current=page]")?.textContent.includes("Activation")`, "Activation");
     },
   },
+  {
+    name: "message",
+    layout: "rows",
+    query: "message=1",
+    async open(page) {
+      const row = await find(page, "aside button, aside [role=treeitem]", "Client work");
+      await page.click(row.x, row.y, { button: "right" });
+      const rescan = await find(page, "[role=menuitem]", "Rescan");
+      await page.click(rescan.x, rescan.y);
+      await waitFor(page, `document.querySelector("[data-sonner-toast]")`, "the message");
+    },
+  },
   { name: "menu", layout: "rows", open: openRowMenu },
   {
     name: "dialog",
@@ -382,6 +395,21 @@ const SCREENS = [
       const item = await find(page, "[role=menuitem]", "Remove from Library");
       await page.click(item.x, item.y);
       await waitFor(page, `document.querySelector("[role=alertdialog]")`, "the Remove from Library dialog");
+    },
+  },
+  {
+    // The smallest window Fontface allows (900 × 560 in tauri.conf.json), where a long dialog scrolls.
+    name: "dialog-long",
+    layout: "rows",
+    query: "busy=1",
+    height: 560,
+    async open(page) {
+      await openSettings(page, "Backups");
+      await page.eval(`document.querySelector('[aria-label^="Restore tags"]')?.scrollIntoView({ block: "center" })`);
+      await settle(page);
+      const restore = await find(page, "button", "Restore tags");
+      await page.click(restore.x, restore.y);
+      await waitFor(page, `document.querySelector("[role=dialog] table")`, "the Restore tags dialog");
     },
   },
 ];
@@ -480,6 +508,7 @@ try {
     const file = `${name}.png`;
     const logStart = page.logs.length;
     try {
+      await page.size(WIDTH, screen.height ?? HEIGHT, SCALE);
       await page.clearStorage(ORIGIN);
       await page.media({
         "prefers-color-scheme": theme,

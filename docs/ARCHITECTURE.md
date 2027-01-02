@@ -611,7 +611,7 @@ them and keeps their fonts' activation state. This guarantees each file belongs 
   pattern are ever deleted.
 - **Appearance:** System, Light or Dark (see **Front end**). At setup, and whenever the setting
   changes, `window::paint_background` colors the main window with the page's background:
-  #FFFFFF, or #171717 for dark (Unicron's `--surface-ground`, as in `THEME_COLORS` in
+  #FFFFFF, or #191919 for dark (Unicron's `--surface-ground`, as in `THEME_COLORS` in
   `src/previewStyle.ts`). With System it reads macOS's `AppleInterfaceStyle` then. This only matters
   before the page's first paint, so a dark launch doesn't flash white; a later macOS change is
   the page's to follow.

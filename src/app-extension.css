@@ -13,15 +13,19 @@
  */
 [data-theme="fontface"] {
   --g-theme-graphite-primary-fill: #0F766E;
+  --g-theme-graphite-primary-fill-hover: #17665F;
   --g-theme-graphite-primary-on-fill: #FFFFFF;
-  --g-theme-graphite-primary-text: #5EC4B6;
-  --g-theme-graphite-primary-soft: #0F766E2E;
-  --g-theme-graphite-primary-display: #5EC4B6;
+  --g-theme-graphite-primary-text: #75CCC3;
+  --g-theme-graphite-primary-strong: #A9F0E7;
+  --g-theme-graphite-primary-soft: #0D2D2A;
+  --g-theme-graphite-primary-display: #75CCC3;
   --g-theme-stone-primary-fill: #0F766E;
+  --g-theme-stone-primary-fill-hover: #006860;
   --g-theme-stone-primary-on-fill: #FFFFFF;
-  --g-theme-stone-primary-text: #0F766E;
-  --g-theme-stone-primary-soft: #0F766E1A;
-  --g-theme-stone-primary-display: #0F766E;
+  --g-theme-stone-primary-text: #10766E;
+  --g-theme-stone-primary-strong: #1A423E;
+  --g-theme-stone-primary-soft: #DEF8F4;
+  --g-theme-stone-primary-display: #10766E;
 }
 
 /* Roles that only point at Unicron's: declared once, on the selectors Unicron's own roles use. */
@@ -29,15 +33,13 @@
   /* The font lists, pages and settings: the only content that can go see-through (below). */
   --pane: var(--surface-ground);
   /* Table rows. Unicron's hover and selected fills are see-through, but a table's pinned cells
-     cover what scrolls under them, so a row needs the same colors solid. */
-  --row-hover: color-mix(in srgb, var(--text-body) 5%, var(--surface-ground));
-  --row-selected: color-mix(in srgb, var(--text-body) 8%, var(--surface-ground));
+     cover what scrolls under them. So these are images, drawn over the row's solid background. */
+  --row-hover: linear-gradient(var(--surface-hover), var(--surface-hover));
+  --row-selected: linear-gradient(var(--surface-selected), var(--surface-selected));
 }
 
 @theme inline {
   --color-pane: var(--pane);
-  --color-row-hover: var(--row-hover);
-  --color-row-selected: var(--row-selected);
 }
 
 /* The see-through window: Settings › General › Translucent window. The window is see-through and
@@ -49,7 +51,9 @@
    Unicron's frosted ones, over the window's own content.
    "blur": the OS softens what's behind (macOS, Windows 11). "plain": nothing does (Linux), so
    the tints are heavier.
-   Contrast: sidebar and faint text get stronger wherever the desktop shows through.
+   Contrast: the sidebar's text gets stronger while the desktop shows through it: faint text goes
+   halfway to Unicron's secondary (the same as its main text since 3.0), so it still looks
+   fainter. The content's tint is heavy enough for Unicron's own faint text.
    src/translucency.test.ts checks every tint here keeps text at WCAG AA or better against a
    worst-case desktop, and the frosted menus over them; change these values and it says if they
    still do. That worst case is a cautious guess, kept on purpose (not measured on a Mac).
@@ -98,19 +102,8 @@
 /* --muted-foreground-on-fill is what Unicron gives faint text on a selected or hovered row. */
 [data-translucent] aside {
   --sidebar-foreground: var(--text-body);
-  --muted-foreground: var(--text-secondary);
-  --muted-foreground-on-fill: var(--text-secondary);
-}
-
-[data-translucent][data-translucent-window] main {
-  --muted-foreground: var(--text-secondary);
-  --muted-foreground-on-fill: var(--text-secondary);
-}
-
-/* Unicron's checkbox takes its large corner, which at 16px is a full circle and reads as a radio
-   button. A gap to fix in Unicron; until then, square with soft corners here. */
-[data-slot="checkbox"] {
-  border-radius: 4px;
+  --muted-foreground: color-mix(in srgb, var(--text-secondary) 50%, var(--text-label));
+  --muted-foreground-on-fill: var(--muted-foreground);
 }
 
 /* A caption wraps by balancing its lines, which also undoes the one line `fade-truncate` keeps. */

@@ -16,8 +16,8 @@
 const DARK_MAX = 0x40;
 /** Larger palettes aren't icon fonts drawn in shades of one color; they're left alone. */
 const MAX_ENTRIES = 256;
-/** The dark theme's text color (`THEME_COLORS.dark.ink`, #ededed), as RGB channels. */
-const LIGHT = "237 237 237";
+/** The dark theme's text color (`THEME_COLORS.dark.ink`, #eeeeee), as RGB channels. */
+const LIGHT = "238 238 238";
 
 const SFNT_VERSIONS = new Set([0x00010000, 0x4f54544f /* OTTO */, 0x74727565 /* true */]);
 

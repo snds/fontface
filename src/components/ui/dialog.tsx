@@ -9,7 +9,7 @@ import { DialogDragStrip, useTitleBar } from "@/components/TitleBar"
 import { Tip } from "@/components/Tip"
 import { cn } from "@/lib/utils"
 
-export { Dialog, DialogDescription, DialogFooter, DialogTitle } from "@unicron/ui/dialog"
+export { Dialog, DialogBody, DialogDescription, DialogFooter, DialogTitle } from "@unicron/ui/dialog"
 
 /**
  * Unicron's dialog in Fontface's window. On macOS the app's top row is the title bar, so the
